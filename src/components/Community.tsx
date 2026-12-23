@@ -3,7 +3,7 @@ import { Bookmark, Flag, Heart, MessageCircle, Search, Send, ShieldCheck, Sparkl
 import { supabase } from '../lib/supabase';
 
 type PostRow = { id:string; author_id:string; post_type:string; body:string; work_id:string|null; status:string; created_at:string };
-type Profile = { user_id:string; name:string; photo:string };
+type Profile = { user_id:string; name:string; photo:string; show_name:boolean };
 type ReactionRow = { post_id:string; user_id:string; reaction:string };
 type CommentRow = { id:string; post_id:string; author_id:string; body:string; created_at:string; authorName?:string };
 type ReportRow = { id:string; post_id:string; reporter_id:string; reason:string; details:string; created_at:string; postBody:string; reporterName:string };
@@ -87,7 +87,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
    const authors=[...new Set(rows.map(x=>x.author_id))];
    const workIds=[...new Set(rows.map(x=>x.work_id).filter(Boolean))] as string[];
    const [profileRes,workRes,reactionRes,commentRes,saveRes,followRes]=await Promise.all([
-    supabase.from('profiles').select('user_id,name,photo').in('user_id',authors),
+    supabase.from('profiles').select('user_id,name,photo,show_name').in('user_id',authors),
     workIds.length?supabase.from('published_works').select('work_id,title,author').in('work_id',workIds):Promise.resolve({data:[],error:null}),
     supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id',ids),
     supabase.from('community_comments').select('post_id').in('post_id',ids).eq('hidden',false),
@@ -108,7 +108,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
     const own=reactionRows.find(r=>r.post_id===row.id&&r.user_id===userId);
     const counts:Record<string,number>={};
     for(const r of reactionRows.filter(x=>x.post_id===row.id))counts[r.reaction]=(counts[r.reaction]||0)+1;
-    return {...row,authorName:profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
+    return {...row,authorName:profile?.show_name===false?'Reader':profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
    }));
   }catch(error){notify(error instanceof Error?error.message:'The community feed could not load.');}
   finally{setLoading(false);}
@@ -175,8 +175,8 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   if(error){notify('Comments could not load: '+error.message);return;}
   const rows=(data??[]) as CommentRow[];
   const ids=[...new Set(rows.map(x=>x.author_id))];
-  const profiles=ids.length?await supabase.from('profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};
-  const map=new Map<string,string>(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name] as [string,string]));
+  const profiles=ids.length?await supabase.from('profiles').select('user_id,name,show_name').in('user_id',ids):{data:[],error:null};
+  const map=new Map<string,string>(((profiles.data??[]) as {user_id:string;name:string;show_name:boolean}[]).map(x=>[x.user_id,x.show_name===false?'Reader':x.name] as [string,string]));
   setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));
  }
  async function openComments(post:Post){
