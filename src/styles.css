@@ -148,3 +148,30 @@
 .theme-dark .annotation-compose textarea{color:#e8e3d8;border-color:#686d60}
 .theme-dark .annotation-list article{border-color:#55594f}
 @media(max-width:600px){.reader-annotations{padding:16px;margin-top:38px}.reader-annotations-head{display:block}.reader-annotations-head button{margin:10px 0}.annotation-compose blockquote,.annotation-list blockquote{font-size:14px}}
+
+/* Project collaboration and invitation inbox */
+.creative-inbox{width:100%;margin-top:18px;padding-top:14px;border-top:1px solid #d8cfbf}
+.creative-inbox-title{display:flex;align-items:center;justify-content:space-between}
+.creative-inbox-title h3{display:flex;align-items:center;gap:7px;font-size:17px;margin:0 0 9px}
+.creative-inbox-title button{border:0;background:transparent;color:#756a58;padding:5px;cursor:pointer}
+.creative-inbox article{padding:10px 0;border-top:1px solid #e1d9cc;display:grid;gap:6px}
+.creative-inbox article b{font:500 14px 'Playfair Display',Georgia,serif}
+.creative-inbox article small{font-size:10px;color:#8a806f}
+.creative-inbox article>div{display:flex;gap:7px}
+.creative-inbox article button{padding:6px 9px;border:1px solid #c9bda9;background:transparent;color:#554d40;font-size:10px;cursor:pointer}
+.creative-inbox article button:first-child{background:#394333;color:#fff;border-color:#394333}
+.creative-collaboration{display:grid;gap:10px}
+.creative-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.creative-team article,.creative-match{display:flex;align-items:center;gap:9px;padding:9px;background:#fffdf8;border:1px solid #e0d8ca}
+.creative-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex:none;background:#e7dece;color:#66583f;font:600 12px 'DM Sans'}
+.creative-avatar img{width:100%;height:100%;object-fit:cover}
+.creative-team article>div:nth-child(2),.creative-match>div{display:grid;gap:3px;min-width:0;flex:1}
+.creative-team b,.creative-match b{font-size:11px;overflow-wrap:anywhere}
+.creative-team small,.creative-match small{font-size:9px;color:#897e6d;line-height:1.4}
+.creative-team article>button{margin-left:auto}
+.creative-match{margin-top:7px}
+.creative-match button{white-space:nowrap;font-size:10px}
+.creative-sent-invites{padding-top:9px;border-top:1px solid #e1d9cc}
+.creative-sent-invites>small{font-size:10px;color:#8a806f}
+.creative-sent-invites p{font-size:10px;color:#756b5d}
+@media(max-width:720px){.creative-inbox{margin-top:8px}.creative-team{grid-template-columns:1fr}.creative-collaboration{padding:15px}}
