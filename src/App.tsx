@@ -27,14 +27,15 @@ async function extractPdf(file:File):Promise<string>{
       row.items.push({x,text:item.str});
     }
     rows.sort((a,b)=>b.y-a.y);
-    const lines=rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>v.text).join(' ').replace(/[ \\t]+/g,' ').trim()).filter(Boolean);
-    pages.push(lines.join('\\n'));
+    const lines=rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>v.text).join(' ').replace(/ {2,}/g,' ').trim()).filter(Boolean);
+    pages.push(lines.join('\n'));
   }
-  return pages.join('\\n\\n');
+  return pages.join('\n\n');
 }
 async function jpegFile(file:File):Promise<File>{
   if(file.type==='image/jpeg')return file;
-  if(file.size>5*1024*1024)throw new Error('Choose a cover image under 5 MB.');\n  const bitmap=await createImageBitmap(file);
+  if(file.size>5*1024*1024)throw new Error('Choose a cover image under 5 MB.');
+  const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Could not prepare this image.');
