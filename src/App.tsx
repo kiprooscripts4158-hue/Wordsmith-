@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, MessageCircle, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, MessageCircle, Share2, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 import CreativeStudio from './components/CreativeStudio';
@@ -157,10 +157,38 @@ export default function App(){
    setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'The catalogue is unavailable while offline.');
   }finally{setLoading(false);}
  },[]);
+ useEffect(()=>{
+  const syncReaderFromHash=async()=>{
+   const match=window.location.hash.match(/^#read\/([^/?#]+)/);
+   if(!match)return;
+   const workId=decodeURIComponent(match[1]);
+   const local=works.find(item=>item.work_id===workId);
+   if(local){setSelected(current=>current?.work_id===workId?current:local);return;}
+   const client=supabase;
+   if(!client)return;
+   const {data,error}=await client.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').eq('work_id',workId).maybeSingle();
+   if(data)setSelected(data as PublishedWork);
+   else if(error)setNotice('This shared work could not be opened: '+error.message);
+  };
+  void syncReaderFromHash();
+  window.addEventListener('hashchange',syncReaderFromHash);
+  return()=>window.removeEventListener('hashchange',syncReaderFromHash);
+ },[works]);
  const loadDashboard=useCallback(async()=>{if(!supabase||!uid)return;const [mineRes,ownerRes,profileRes]=await Promise.all([supabase.from('works').select('*').eq('writer_id',uid).order('updated_at',{ascending:false}),supabase.rpc('am_i_owner'),supabase.from('profiles').select('name,bio,interests,photo,show_name').eq('user_id',uid).maybeSingle()]);setMine((mineRes.data??[]) as Work[]);const owner=ownerRes.data===true;setIsOwner(owner);setProfileName(profileRes.data?.name??'');setProfileBio(profileRes.data?.bio??'');setProfileInterests(profileRes.data?.interests??'');setProfilePhoto(profileRes.data?.photo??'');setShowName(profileRes.data?.show_name??true);if(owner){const {data}=await supabase.from('works').select('*').neq('status','draft').order('updated_at',{ascending:false});setAdminWorks((data??[]) as Work[]);}else setAdminWorks([]);},[uid]);
  useEffect(()=>{void loadCatalogue();if(!supabase)return;supabase.auth.getSession().then(({data})=>{setUser(data.session?.user.email??null);setUid(data.session?.user.id??null);});const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')setRecoveryMode(true);setUser(session?.user.email??null);setUid(session?.user.id??null);});return()=>listener.subscription.unsubscribe();},[loadCatalogue]);
  useEffect(()=>{if(uid)void loadDashboard();else{setMine([]);setIsOwner(false);setAdminWorks([]);}},[uid,loadDashboard]);
  const persistReaderProgress=useCallback(()=>{const client=supabase;const reader=selected;if(!client||!uid||!reader||!readerTouchedRef.current)return;if(progressTimer.current)clearTimeout(progressTimer.current);readerTouchedRef.current=false;const pct=readerProgressRef.current;void client.from('reading_progress').upsert({user_id:uid,work_id:reader.work_id,progress_percent:pct,updated_at:new Date().toISOString()},{onConflict:'user_id,work_id'}).then(({error})=>{if(error)readerTouchedRef.current=true;else window.dispatchEvent(new Event('wordsmith-reading-progress-updated'));},()=>{readerTouchedRef.current=true;});},[selected,uid]);
+ const shareWork=async()=>{
+  if(!selected)return;
+  const url=window.location.origin+window.location.pathname+'#read/'+selected.work_id;
+  const shareData={title:selected.title,text:'Read '+selected.title+' by '+selected.author+' on WORDSMITH.',url};
+  if(navigator.share){
+   try{await navigator.share(shareData);return;}
+   catch(error){if(error instanceof DOMException&&error.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(url);setNotice('Reading link copied. Share it with another reader.');}
+  catch{setNotice('Share link: '+url);}
+ };
  const openWork=(work:PublishedWork)=>{setSelected(work);window.history.pushState({reader:true},'',`#read/${work.work_id}`);};
  const closeReader=()=>{persistReaderProgress();if(window.location.hash.startsWith('#read/'))window.history.back();else setSelected(null);};
  useEffect(()=>{const onPop=()=>{persistReaderProgress();setSelected(null);};window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[persistReaderProgress]);
