@@ -6,7 +6,7 @@ type SharedQuote={id:string;quote:string;work_id:string;user_id:string;created_a
 type Work={work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string};
 type QuoteCard=SharedQuote&{readerName:string;work:Work|null};
 
-export default function QuoteWall({notify,onOpenWork}:{notify:(message:string)=>void;onOpenWork:(work:Work)=>void}){
+export default function QuoteWall({notify,onOpenWork,refreshKey=0}:{notify:(message:string)=>void;onOpenWork:(work:Work)=>void;refreshKey?:number}){
  const [quotes,setQuotes]=useState<QuoteCard[]>([]);
  const [loading,setLoading]=useState(true);
 
@@ -31,11 +31,11 @@ export default function QuoteWall({notify,onOpenWork}:{notify:(message:string)=>
    setQuotes(rows.map(row=>({ ...row,readerName:profileMap.get(row.user_id)?.show_name===false?'Reader':profileMap.get(row.user_id)?.name||'Reader',work:workMap.get(row.work_id)||null })).filter(row=>row.work));
   }catch(error){notify(error instanceof Error?error.message:'The Quote Wall could not load.');}
   finally{setLoading(false);}
- },[notify]);
+ },[notify,refreshKey]);
 
  useEffect(()=>{void load();},[load]);
 
  if(loading)return <section id="quote-wall" className="quote-wall section"><div className="quote-wall-heading"><span className="eyebrow">WORDS THAT STAY</span><h2>The Quote <em>Wall.</em></h2></div><p className="muted">Gathering shared passages…</p></section>;
  if(!quotes.length)return null;
- return <section id="quote-wall" className="quote-wall section"><div className="quote-wall-heading"><div><span className="eyebrow">WORDS THAT STAY</span><h2>The Quote <em>Wall.</em></h2><p>Passages readers chose to share from published WORDSMITH works.</p></div><span className="quote-wall-count">{quotes.length} SHARED PASSAGES</span></div><div className="quote-wall-grid">{quotes.map(item=><article className="quote-wall-card" key={item.id}><Quote size={19}/><blockquote>{item.quote}</blockquote><div className="quote-wall-credit"><span>{item.readerName}</span><small>From <b>{item.work?.title}</b> · {item.work?.author}</small></div>{item.work&&<button onClick={()=>onOpenWork(item.work!)}>Read the work <ArrowUpRight size={14}/></button>}</article>)}</div></section>;
+ return <section id="quote-wall" className="quote-wall section"><div className="quote-wall-heading"><div><span className="eyebrow">WORDS THAT STAY</span><h2>The Quote <em>Wall.</em></h2><p>Passages readers chose to share from published WORDSMITH works.</p></div><span className="quote-wall-count">{quotes.length} RECENT SHARED PASSAGES</span></div><div className="quote-wall-grid">{quotes.map(item=><article className="quote-wall-card" key={item.id}><Quote size={19}/><blockquote>{item.quote}</blockquote><div className="quote-wall-credit"><span>{item.readerName}</span><small>From <b>{item.work?.title}</b> · {item.work?.author}</small></div>{item.work&&<button onClick={()=>onOpenWork(item.work!)}>Read the work <ArrowUpRight size={14}/></button>}</article>)}</div></section>;
 }
