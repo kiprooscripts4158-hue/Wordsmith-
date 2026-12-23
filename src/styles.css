@@ -475,3 +475,6 @@
 .quote-wall-card>button{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:8px 10px;border:1px solid #d3c7b4;background:transparent;color:#645944;font-size:10px;cursor:pointer}
 @media(max-width:780px){.quote-wall-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quote-wall-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:540px){.quote-wall-grid{grid-template-columns:1fr}.quote-wall-card blockquote{font-size:18px}.profile-name-privacy{grid-column:auto}}
+
+.profile-name-privacy span{display:grid;gap:3px}
+.profile-name-privacy small{font-size:8px;color:#8a806f;font-weight:400}
