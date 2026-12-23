@@ -31,14 +31,14 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
    if(!posts.length){setCards([]);return;}
    const campaignIds=[...new Set(posts.map(post=>post.campaign_id))];
    const personaIds=[...new Set(posts.map(post=>post.persona_id))];
-   const workIds=[...new Set([...posts.map(post=>post.work_id),...((campaignRes.data??[]) as Campaign[]).map(campaign=>campaign.featured_work_id).filter((id):id is string=>Boolean(id))])];
-   const [campaignRes,personaRes,workRes]=await Promise.all([
+   const [campaignRes,personaRes]=await Promise.all([
     supabase.from('promotion_campaigns').select('id,title,featured_work_id').in('id',campaignIds),
-    supabase.from('promotional_personas').select('id,display_name,bio,disclosure_label').in('id',personaIds),
-    supabase.from('published_works').select('work_id,title,author,category,summary,body,cover,published_at').in('work_id',workIds)
+    supabase.from('promotional_personas').select('id,display_name,bio,disclosure_label').in('id',personaIds)
    ]);
    if(campaignRes.error)throw campaignRes.error;
    if(personaRes.error)throw personaRes.error;
+   const workIds=[...new Set([...posts.map(post=>post.work_id),...((campaignRes.data??[]) as Campaign[]).map(campaign=>campaign.featured_work_id).filter((id):id is string=>Boolean(id))])];
+   const workRes=await supabase.from('published_works').select('work_id,title,author,category,summary,body,cover,published_at').in('work_id',workIds);
    if(workRes.error)throw workRes.error;
    const campaignMap=new Map<string,Campaign>(((campaignRes.data??[]) as Campaign[]).map(item=>[item.id,item] as [string,Campaign]));
    const personaMap=new Map<string,Persona>(((personaRes.data??[]) as Persona[]).map(item=>[item.id,item] as [string,Persona]));
