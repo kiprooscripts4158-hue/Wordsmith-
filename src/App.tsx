@@ -145,7 +145,7 @@ export default function App(){
  useEffect(()=>{const onPop=()=>setSelected(null);window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[]);
  useEffect(()=>{if(!selected||!uid||!supabase){setIsBookmarked(false);setReaderProgress(0);return;}let alive=true;Promise.all([supabase.from('marks').select('work_id').eq('user_id',uid).eq('work_id',selected.work_id).eq('kind','save').maybeSingle(),supabase.from('reading_progress').select('progress_percent').eq('user_id',uid).eq('work_id',selected.work_id).maybeSingle()]).then(([markRes,progressRes])=>{if(!alive)return;setIsBookmarked(Boolean(markRes.data));const pct=Number(progressRes.data?.progress_percent??0);setReaderProgress(pct);if(pct>0)window.setTimeout(()=>{const el=readerContainer.current;if(el){const max=el.scrollHeight-el.clientHeight;el.scrollTop=max*pct/100;}},180);});return()=>{alive=false;if(progressTimer.current)clearTimeout(progressTimer.current);};},[selected,uid]);
  useEffect(()=>{
-  setOfflineSaved(false);
+  setOfflineSaved(false);setOfflineMessage('');
   if(!selected)return;
   let live=true;
   hasOfflineWork(selected.work_id).then(value=>{if(live)setOfflineSaved(value);}).catch(()=>{if(live)setOfflineSaved(false);});
