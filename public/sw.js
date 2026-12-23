@@ -7,7 +7,7 @@ self.addEventListener('install',event=>{
   await cache.addAll(SHELL_URLS);
   const response=await fetch('/');
   const html=await response.text();
-  const assets=[...html.matchAll(/(?:src|href)="([^"]+\/assets/[^"]+)"/g)].map(match=>match[1]);
+  const assets=[...html.matchAll(/(?:src|href)="([^"]*assets[^"]*)"/g)].map(match=>match[1]);
   if(assets.length)await cache.addAll(assets);
   await self.skipWaiting();
  })());
