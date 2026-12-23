@@ -22,15 +22,17 @@ export default function Magazine({isOwner,notify,onOpenWork}:{isOwner:boolean;no
  const loadMagazine=useCallback(async()=>{
   if(!supabase){setLoading(false);return;}
   setLoading(true);
-  const [editionRes,workRes]=await Promise.all([
-   supabase.from('editions').select('id,kind,number,title,body,work_ids,published,created_at').order('created_at',{ascending:false}).limit(100),
-   supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(300)
-  ]);
-  if(editionRes.error)notify('Magazine editions could not load: '+editionRes.error.message);
-  else setEditions((editionRes.data??[]) as Edition[]);
-  if(workRes.error)notify('Magazine contents could not load: '+workRes.error.message);
-  else setWorks((workRes.data??[]) as MagazineWork[]);
-  setLoading(false);
+  try{
+   const [editionRes,workRes]=await Promise.all([
+    supabase.from('editions').select('id,kind,number,title,body,work_ids,published,created_at').order('created_at',{ascending:false}).limit(100),
+    supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(300)
+   ]);
+   if(editionRes.error)notify('Magazine editions could not load: '+editionRes.error.message);
+   else setEditions((editionRes.data??[]) as Edition[]);
+   if(workRes.error)notify('Magazine contents could not load: '+workRes.error.message);
+   else setWorks((workRes.data??[]) as MagazineWork[]);
+  }catch(error){notify(error instanceof Error?error.message:'The magazine is unavailable right now.');}
+  finally{setLoading(false);}
  },[notify]);
 
  useEffect(()=>{void loadMagazine();},[loadMagazine]);
@@ -58,13 +60,15 @@ export default function Magazine({isOwner,notify,onOpenWork}:{isOwner:boolean;no
   if(formKind==='issue'&&(!number||!Number.isInteger(number)||number<1))return notify('An issue needs a positive whole number.');
   if(formKind==='issue'&&publish&&formWorkIds.length===0)return notify('Add at least one published work before releasing an issue.');
   setSaving(true);
-  const payload={kind:formKind,number:formKind==='issue'?number:null,title:formTitle.trim(),body:formBody.trim(),work_ids:formKind==='issue'?formWorkIds:[],published:publish};
-  const result=editingId
-   ?await supabase.from('editions').update(payload).eq('id',editingId)
-   :await supabase.from('editions').insert(payload);
-  if(result.error)notify('Edition could not be saved: '+result.error.message);
-  else{notify(publish?'Magazine edition published.':'Edition saved as a draft.');setEditorOpen(false);setEditingId(null);await loadMagazine();}
-  setSaving(false);
+  try{
+   const payload={kind:formKind,number:formKind==='issue'?number:null,title:formTitle.trim(),body:formBody.trim(),work_ids:formKind==='issue'?formWorkIds:[],published:publish};
+   const result=editingId
+    ?await supabase.from('editions').update(payload).eq('id',editingId)
+    :await supabase.from('editions').insert(payload);
+   if(result.error)notify('Edition could not be saved: '+result.error.message);
+   else{notify(publish?'Magazine edition published.':'Edition saved as a draft.');setEditorOpen(false);setEditingId(null);await loadMagazine();}
+  }catch(error){notify(error instanceof Error?error.message:'Edition could not be saved.');}
+  finally{setSaving(false);}
  }
  async function setPublication(edition:Edition,published:boolean){
   if(!supabase)return;
