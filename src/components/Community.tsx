@@ -117,8 +117,9 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
  useEffect(()=>{const timer=window.setTimeout(()=>void loadFeed(),250);return()=>window.clearTimeout(timer);},[loadFeed]);
  // Keep every signed-in member's feed in sync across devices without polling or manual refresh.
  useEffect(()=>{
-  if(!supabase)return;
-  const channel=supabase.channel('community-live-'+userId)
+  const client=supabase;
+  if(!client)return;
+  const channel=client.channel('community-live-'+userId)
    .on('postgres_changes',{event:'*',schema:'public',table:'community_posts'},()=>{void loadFeed();})
    .on('postgres_changes',{event:'*',schema:'public',table:'community_reactions'},()=>{void loadFeed();})
    .on('postgres_changes',{event:'*',schema:'public',table:'community_comments'},(payload)=>{
@@ -127,7 +128,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
     if(commentsFor&&postId===commentsFor)void loadComments(postId);
    })
    .subscribe();
-  return()=>{void supabase.removeChannel(channel);};
+  return()=>{void client.removeChannel(channel);};
  },[userId,loadFeed,commentsFor]);
  useEffect(()=>{
   if(tab!=='moderation'||!isOwner||!supabase){setReports([]);return;}
