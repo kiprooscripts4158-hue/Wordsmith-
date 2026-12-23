@@ -588,3 +588,6 @@
 .theme-dark .reader-share:hover{background:#30382f}
 
 .searching-label{flex:none;color:#8d7c5e;font:9px 'DM Sans';white-space:nowrap}
+
+.creative-export-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media(max-width:560px){.creative-export-actions{width:100%}.creative-export-actions button{flex:1;justify-content:center}}
