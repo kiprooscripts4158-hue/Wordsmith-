@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bookmark, Flag, Heart, MessageCircle, Search, Send, ShieldCheck, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+type PostRow = { id:string; author_id:string; post_type:string; body:string; work_id:string|null; status:string; created_at:string };
+type Profile = { user_id:string; name:string; photo:string };
+type ReactionRow = { post_id:string; user_id:string; reaction:string };
+type CommentRow = { id:string; post_id:string; author_id:string; body:string; created_at:string; authorName?:string };
+type Post = PostRow & { authorName:string; authorPhoto:string; workTitle:string; workAuthor:string; reactions:Record<string,number>; myReaction:string; saved:boolean; following:boolean; commentCount:number };
+type Tab = 'for-you'|'following'|'saved'|'mine'|'moderation';
+const REACTIONS = [
+ {value:'love',label:'Love',icon:Heart},
+ {value:'powerful',label:'Powerful',icon:Sparkles},
+ {value:'applause',label:'Applause',icon:ThumbsUp},
+ {value:'moved',label:'Moved',icon:Heart},
+ {value:'insightful',label:'Insightful',icon:Sparkles},
+];
+const TYPES = [
+ {value:'thought',label:'Thought'},
+ {value:'question',label:'Question'},
+ {value:'experience',label:'Experience'},
+ {value:'opinion',label:'Opinion'},
+ {value:'poem',label:'Poem'},
+ {value:'idea',label:'Idea'},
+];
+const REPORT_REASONS = [
+ {value:'spam',label:'Spam or promotion'},
+ {value:'harassment',label:'Harassment'},
+ {value:'hate',label:'Hateful content'},
+ {value:'sexual_content',label:'Sexual content'},
+ {value:'violence',label:'Violence or threats'},
+ {value:'copyright',label:'Copyright or plagiarism'},
+ {value:'impersonation',label:'Impersonation'},
+ {value:'other',label:'Other'},
+];
+
+export default function Community({userId,isOwner,notify}:{userId:string;isOwner:boolean;notify:(message:string)=>void}){
+ const [tab,setTab]=useState<Tab>('for-you');
+ const [posts,setPosts]=useState<Post[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [search,setSearch]=useState('');
+ const [postType,setPostType]=useState('thought');
+ const [body,setBody]=useState('');
+ const [ownershipConfirmed,setOwnershipConfirmed]=useState(false);
+ const [workId,setWorkId]=useState('');
+ const [works,setWorks]=useState<{work_id:string;title:string;author:string}[]>([]);
+ const [commentsFor,setCommentsFor]=useState('');
+ const [comments,setComments]=useState<CommentRow[]>([]);
+ const [commentDraft,setCommentDraft]=useState('');
+ const [reporting,setReporting]=useState('');
+ const [reportReason,setReportReason]=useState('spam');
+ const [reportDetails,setReportDetails]=useState('');
+
+ const loadFeed=useCallback(async()=>{
+  if(!supabase){setLoading(false);return;}
+  setLoading(true);
+  try{
+   let authorIds:string[]=[];
+   let savedIds:string[]=[];
+   if(tab==='following'){
+    const {data,error}=await supabase.from('community_follows').select('followed_id').eq('follower_id',userId);
+    if(error)throw error;
+    authorIds=(data??[]).map(x=>x.followed_id);
+    if(!authorIds.length){setPosts([]);setLoading(false);return;}
+   }
+   if(tab==='saved'){
+    const {data,error}=await supabase.from('community_saves').select('post_id').eq('user_id',userId);
+    if(error)throw error;
+    savedIds=(data??[]).map(x=>x.post_id);
+    if(!savedIds.length){setPosts([]);setLoading(false);return;}
+   }
+   let request=supabase.from('community_posts').select('id,author_id,post_type,body,work_id,status,created_at').order('created_at',{ascending:false}).limit(40);
+   if(tab==='following')request=request.eq('status','published').in('author_id',authorIds);
+   else if(tab==='saved')request=request.eq('status','published').in('id',savedIds);
+   else if(tab==='mine')request=request.eq('author_id',userId);
+   else if(tab==='moderation'&&isOwner)request=request.eq('status','pending');
+   else request=request.eq('status','published');
+   if(search.trim())request=request.ilike('body','%'+search.trim().replace(/[%_]/g,'\\$&')+'%');
+   const {data,error}=await request;
+   if(error)throw error;
+   const rows=(data??[]) as PostRow[];
+   if(!rows.length){setPosts([]);setLoading(false);return;}
+   const ids=rows.map(x=>x.id);
+   const authors=[...new Set(rows.map(x=>x.author_id))];
+   const workIds=[...new Set(rows.map(x=>x.work_id).filter(Boolean))] as string[];
+   const [profileRes,workRes,reactionRes,commentRes,saveRes,followRes]=await Promise.all([
+    supabase.from('profiles').select('user_id,name,photo').in('user_id',authors),
+    workIds.length?supabase.from('published_works').select('work_id,title,author').in('work_id',workIds):Promise.resolve({data:[],error:null}),
+    supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id',ids),
+    supabase.from('community_comments').select('post_id').in('post_id',ids).eq('hidden',false),
+    supabase.from('community_saves').select('post_id').eq('user_id',userId).in('post_id',ids),
+    supabase.from('community_follows').select('followed_id').eq('follower_id',userId).in('followed_id',authors),
+   ]);
+   for(const result of [profileRes,workRes,reactionRes,commentRes,saveRes,followRes])if(result.error)throw result.error;
+   const profileMap=new Map(((profileRes.data??[]) as Profile[]).map(p=>[p.user_id,p]));
+   const workMap=new Map(((workRes.data??[]) as {work_id:string;title:string;author:string}[]).map(w=>[w.work_id,w]));
+   const reactionRows=(reactionRes.data??[]) as ReactionRow[];
+   const commentCounts=new Map<string,number>();
+   for(const c of commentRes.data??[])commentCounts.set(c.post_id,(commentCounts.get(c.post_id)||0)+1);
+   const savedSet=new Set((saveRes.data??[]).map(x=>x.post_id));
+   const followSet=new Set((followRes.data??[]).map(x=>x.followed_id));
+   setPosts(rows.map(row=>{
+    const profile=profileMap.get(row.author_id);
+    const work=row.work_id?workMap.get(row.work_id):null;
+    const own=reactionRows.find(r=>r.post_id===row.id&&r.user_id===userId);
+    const counts:Record<string,number>={};
+    for(const r of reactionRows.filter(x=>x.post_id===row.id))counts[r.reaction]=(counts[r.reaction]||0)+1;
+    return {...row,authorName:profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
+   }));
+  }catch(error){notify(error instanceof Error?error.message:'The community feed could not load.');}
+  finally{setLoading(false);}
+ },[tab,userId,isOwner,search,notify]);
+
+ useEffect(()=>{const timer=window.setTimeout(()=>void loadFeed(),250);return()=>window.clearTimeout(timer);},[loadFeed]);
+ useEffect(()=>{if(!supabase)return;supabase.from('published_works').select('work_id,title,author').order('published_at',{ascending:false}).limit(60).then(({data,error})=>{if(error)notify('Work tags could not load: '+error.message);else setWorks((data??[]) as {work_id:string;title:string;author:string}[]);});},[notify]);
+
+ const wordCount=useMemo(()=>body.trim()?body.trim().split(/\s+/).length:0,[body]);
+ async function publishPost(){
+  if(!supabase)return;
+  if(body.trim().length<2||body.trim().length>5000)return notify('A community post must be between 2 and 5,000 characters.');
+  if(postType==='poem'&&!ownershipConfirmed)return notify('Confirm that this is your original poem or that you have permission to share it.');
+  setBusy(true);
+  const {data,error}=await supabase.from('community_posts').insert({author_id:userId,post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,status:'published'}).select('id,status').single();
+  if(error)notify('Your post could not be published: '+error.message);
+  else{setBody('');setWorkId('');setOwnershipConfirmed(false);setTab(data.status==='pending'?'mine':'for-you');notify(data.status==='pending'?'Your first community post is waiting for editorial approval.':'Your post is now in the community feed.');}
+  setBusy(false);
+ }
+ async function react(post:Post,reaction:string){
+  if(!supabase)return;
+  const {error}=post.myReaction===reaction
+   ?await supabase.from('community_reactions').delete().eq('post_id',post.id).eq('user_id',userId)
+   :await supabase.from('community_reactions').upsert({post_id:post.id,user_id:userId,reaction},{onConflict:'post_id,user_id'});
+  if(error)notify('Reaction could not be saved: '+error.message);else void loadFeed();
+ }
+ async function toggleFollow(post:Post){
+  if(!supabase||post.author_id===userId)return;
+  const {error}=post.following
+   ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',post.author_id)
+   :await supabase.from('community_follows').insert({follower_id:userId,followed_id:post.author_id});
+  if(error)notify('Follow action failed: '+error.message);else void loadFeed();
+ }
+ async function toggleSave(post:Post){
+  if(!supabase)return;
+  const {error}=post.saved
+   ?await supabase.from('community_saves').delete().eq('user_id',userId).eq('post_id',post.id)
+   :await supabase.from('community_saves').insert({user_id:userId,post_id:post.id});
+  if(error)notify('Post could not be saved: '+error.message);else{notify(post.saved?'Removed from your saved posts.':'Saved privately to your library.');void loadFeed();}
+ }
+ async function openComments(post:Post){
+  if(commentsFor===post.id){setCommentsFor('');setComments([]);return;}
+  if(!supabase)return;
+  setCommentsFor(post.id);
+  const {data,error}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',post.id).eq('hidden',false).order('created_at',{ascending:true}).limit(100);
+  if(error){notify('Comments could not load: '+error.message);return;}
+  const rows=(data??[]) as CommentRow[];
+  const ids=[...new Set(rows.map(x=>x.author_id))];
+  const profiles=ids.length?await supabase.from('profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};
+  const map=new Map(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name]));
+  setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));
+ }
+ async function sendComment(post:Post){
+  if(!supabase||!commentDraft.trim())return;
+  const {error}=await supabase.from('community_comments').insert({post_id:post.id,author_id:userId,body:commentDraft.trim()});
+  if(error)notify('Comment could not be posted: '+error.message);
+  else{setCommentDraft('');await openComments({...post,id:''} as Post);setCommentsFor(post.id);const {data}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',post.id).eq('hidden',false).order('created_at',{ascending:true}).limit(100);const rows=(data??[]) as CommentRow[];const ids=[...new Set(rows.map(x=>x.author_id))];const profiles=ids.length?await supabase.from('profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};const map=new Map(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name]));setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));void loadFeed();}
+ }
+ async function reportPost(post:Post){
+  if(!supabase)return;
+  const {error}=await supabase.from('community_reports').insert({post_id:post.id,reporter_id:userId,reason:reportReason,details:reportDetails.trim()});
+  if(error)notify(error.code==='23505'?'You have already reported this post.':'Report could not be submitted: '+error.message);
+  else{notify('Report sent privately to the editorial team.');setReporting('');setReportDetails('');}
+ }
+ async function moderatePost(post:Post,status:'published'|'rejected'|'hidden'){
+  if(!supabase||!isOwner)return;
+  const {error}=await supabase.from('community_posts').update({status,updated_at:new Date().toISOString()}).eq('id',post.id);
+  if(error)notify('Moderation action failed: '+error.message);else{notify(status==='published'?'Post approved and published.':status==='hidden'?'Post hidden from the public feed.':'Post declined.');void loadFeed();}
+ }
+
+ return <section className="community-room">
+  <div className="community-header"><div><span className="eyebrow">THE WRITERS' CIRCLE</span><h2>Community <em>Exchange.</em></h2><p>A thoughtful place to share ideas, ask questions, celebrate literature and meet the people behind the words.</p></div><span className="community-member-count"><Users size={15}/> MEMBER SPACE</span></div>
+  <div className="community-composer"><div className="community-compose-title"><span className="eyebrow">START A CONVERSATION</span><span>{wordCount.toLocaleString()} words · {body.length.toLocaleString()} characters</span></div><div className="community-compose-row"><select value={postType} onChange={e=>{setPostType(e.target.value);setOwnershipConfirmed(false);}}>{TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select><select value={workId} onChange={e=>setWorkId(e.target.value)}><option value="">Connect a published work (optional)</option>{works.map(w=><option key={w.work_id} value={w.work_id}>{w.title} · {w.author}</option>)}</select></div><textarea rows={4} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder={postType==='question'?'Ask a question about writing, reading or literature…':postType==='poem'?'Share a poem you wrote…':'Share something worth discussing…'}/>{postType==='poem'&&<label className="community-consent"><input type="checkbox" checked={ownershipConfirmed} onChange={e=>setOwnershipConfirmed(e.target.checked)}/> I confirm this is my original writing or I have permission to share it.</label>}<div className="community-compose-bottom"><small>Be generous with ideas. Be careful with people. First posts are reviewed before appearing publicly.</small><button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/> Publish post</button></div></div>
+  <div className="community-toolbar"><div className="community-tabs"><button className={tab==='for-you'?'active':''} onClick={()=>setTab('for-you')}>For you</button><button className={tab==='following'?'active':''} onClick={()=>setTab('following')}>Following</button><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>My posts</button>{isOwner&&<button className={tab==='moderation'?'active':''} onClick={()=>setTab('moderation')}><ShieldCheck size={14}/> Review queue</button>}</div><div className="community-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search conversations"/></div></div>
+  {loading?<div className="community-loading"><span/><span/><span/></div>:posts.length?<div className="community-feed">{posts.map(post=><article className="community-post" key={post.id}><div className="community-post-top"><div className="community-author">{post.authorPhoto?<img src={post.authorPhoto} alt=""/>:<span>{post.authorName.slice(0,1).toUpperCase()}</span>}<div><b>{post.authorName}</b><small>{new Date(post.created_at).toLocaleString()} · {post.post_type}</small></div></div>{tab==='moderation'?<span className="community-status">Awaiting review</span>:post.author_id!==userId&&<button className="community-follow" onClick={()=>toggleFollow(post)}>{post.following?'Following':<><UserPlus size={13}/> Follow</>}</button>}</div><p className="community-post-body">{post.body}</p>{post.workTitle&&<div className="community-work-tag"><span>CONNECTED WORK</span><b>{post.workTitle}</b><small>by {post.workAuthor}</small></div>}<div className="community-actions"><div className="community-reactions">{REACTIONS.map(r=>{const Icon=r.icon;return <button key={r.value} className={post.myReaction===r.value?'active':''} onClick={()=>react(post,r.value)} title={r.label}><Icon size={14}/><span>{post.reactions[r.value]||0}</span></button>;})}</div><button onClick={()=>openComments(post)}><MessageCircle size={14}/> {post.commentCount}</button><button onClick={()=>toggleSave(post)} className={post.saved?'active':''}><Bookmark size={14}/>{post.saved?'Saved':'Save'}</button>{post.author_id!==userId&&tab!=='moderation'&&<button onClick={()=>setReporting(post.id)}><Flag size={14}/> Report</button>}</div>{commentsFor===post.id&&<div className="community-comments"><div className="community-comment-compose"><textarea rows={2} maxLength={1500} value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a thoughtful response…"/><button className="quiet" onClick={()=>sendComment(post)} disabled={!commentDraft.trim()}>Reply</button></div>{comments.map(c=><article key={c.id}><b>{c.authorName}</b><small>{new Date(c.created_at).toLocaleDateString()}</small><p>{c.body}</p></article>)}</div>}{tab==='moderation'&&isOwner&&<div className="community-moderation"><button onClick={()=>moderatePost(post,'published')}><Check size={14}/> Approve</button><button onClick={()=>moderatePost(post,'rejected')}><X size={14}/> Decline</button><button onClick={()=>moderatePost(post,'hidden')}><EyeOff size={14}/> Hide</button></div>}{reporting===post.id&&<div className="community-report"><div className="community-report-head"><b>Report this post</b><button onClick={()=>setReporting('')}><X size={15}/></button></div><select value={reportReason} onChange={e=>setReportReason(e.target.value)}>{REPORT_REASONS.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select><textarea rows={2} maxLength={1000} value={reportDetails} onChange={e=>setReportDetails(e.target.value)} placeholder="Additional details (optional)"/><button className="quiet" onClick={()=>reportPost(post)}>Send private report</button></div>}</article>)}</div>:<div className="community-empty"><Users size={26}/><h3>{tab==='following'?'Your circle is waiting.':tab==='saved'?'No saved conversations yet.':tab==='moderation'?'The review queue is clear.':tab==='mine'?'Your first post is waiting.':'A thoughtful conversation starts somewhere.'}</h3><p>{tab==='following'?'Follow writers whose work or ideas you enjoy.':tab==='saved'?'Save a useful post and it will live here.':tab==='moderation'?'New first-time posts will appear here for review.':'Share a thought, ask a question or start a discussion.'}</p></div>}
+ </section>;
+}
