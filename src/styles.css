@@ -478,3 +478,6 @@
 
 .profile-name-privacy span{display:grid;gap:3px}
 .profile-name-privacy small{font-size:8px;color:#8a806f;font-weight:400}
+
+.annotation-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.annotation-actions button{float:none!important;padding:5px 7px}
