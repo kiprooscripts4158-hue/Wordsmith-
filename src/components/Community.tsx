@@ -95,8 +95,8 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
     supabase.from('community_follows').select('followed_id').eq('follower_id',userId).in('followed_id',authors),
    ]);
    for(const result of [profileRes,workRes,reactionRes,commentRes,saveRes,followRes])if(result.error)throw result.error;
-   const profileMap=new Map(((profileRes.data??[]) as Profile[]).map(p=>[p.user_id,p]));
-   const workMap=new Map(((workRes.data??[]) as {work_id:string;title:string;author:string}[]).map(w=>[w.work_id,w]));
+   const profileMap=new Map<string,Profile>(((profileRes.data??[]) as Profile[]).map(p=>[p.user_id,p] as [string,Profile]));
+   const workMap=new Map<string,{work_id:string;title:string;author:string}>(((workRes.data??[]) as {work_id:string;title:string;author:string}[]).map(w=>[w.work_id,w] as [string,{work_id:string;title:string;author:string}]));
    const reactionRows=(reactionRes.data??[]) as ReactionRow[];
    const commentCounts=new Map<string,number>();
    for(const c of commentRes.data??[])commentCounts.set(c.post_id,(commentCounts.get(c.post_id)||0)+1);
@@ -176,7 +176,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   const rows=(data??[]) as CommentRow[];
   const ids=[...new Set(rows.map(x=>x.author_id))];
   const profiles=ids.length?await supabase.from('profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};
-  const map=new Map(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name]));
+  const map=new Map<string,string>(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name] as [string,string]));
   setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));
  }
  async function openComments(post:Post){
