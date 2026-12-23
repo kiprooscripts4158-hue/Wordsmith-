@@ -257,9 +257,36 @@ export default function App(){
 
  const handleReaderScroll=(event:React.UIEvent<HTMLDivElement>)=>{const el=event.currentTarget;const max=el.scrollHeight-el.clientHeight;const pct=max>0?Math.min(100,Math.round(el.scrollTop/max*10000)/100):0;setReaderProgress(pct);readerProgressRef.current=pct;readerTouchedRef.current=true;if(progressTimer.current)clearTimeout(progressTimer.current);progressTimer.current=setTimeout(persistReaderProgress,900);};
  const toggleBookmark=async()=>{if(!supabase||!uid){setNotice('Sign in to save this work to your library.');return;}if(isBookmarked){const {error}=await supabase.from('marks').delete().eq('user_id',uid).eq('work_id',selected?.work_id).eq('kind','save');if(error)setNotice('Bookmark could not be removed: '+error.message);else setIsBookmarked(false);}else{const {error}=await supabase.from('marks').insert({user_id:uid,work_id:selected?.work_id,kind:'save'});if(error)setNotice('Bookmark could not be saved: '+error.message);else setIsBookmarked(true);}};
- useEffect(()=>{if(!selected||!uid||!supabase){setAnnotations([]);return;}let live=true;supabase.from('reading_annotations').select('id,quote,note,shared,created_at').eq('user_id',uid).eq('work_id',selected.work_id).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(!live)return;if(error)setNotice('Reading notes could not load: '+error.message);else setAnnotations((data??[]) as ReadingAnnotation[]);});return()=>{live=false;};},[selected,uid]);
+ useEffect(()=>{
+  if(!selected||!uid||!supabase){setAnnotations([]);return;}
+  let live=true;
+  (async()=>{
+   const {data,error}=await supabase.from('reading_annotations').select('id,quote,shared,created_at').eq('user_id',uid).eq('work_id',selected.work_id).order('created_at',{ascending:false}).limit(100);
+   if(!live)return;
+   if(error){setNotice('Reading notes could not load: '+error.message);return;}
+   const rows=(data??[]) as Omit<ReadingAnnotation,'note'>[];
+   const ids=rows.map(row=>row.id);
+   const notes=ids.length?await supabase.from('reading_annotation_notes').select('annotation_id,note').eq('user_id',uid).in('annotation_id',ids):{data:[],error:null};
+   if(!live)return;
+   if(notes.error){setNotice('Private notes could not load: '+notes.error.message);return;}
+   const noteMap=new Map<string,string>(((notes.data??[]) as {annotation_id:string;note:string}[]).map(item=>[item.annotation_id,item.note] as [string,string]));
+   setAnnotations(rows.map(row=>({...row,note:noteMap.get(row.id)||''})));
+  })();
+  return()=>{live=false;};
+ },[selected,uid]);
  const captureSelection=()=>{const quote=window.getSelection()?.toString().trim()??'';if(!quote){setNotice('Select a passage in the manuscript first.');return;}setAnnotationQuote(quote);setAnnotationNote('');};
- const saveAnnotation=async()=>{if(!supabase||!uid||!selected)return;if(!annotationQuote.trim())return setNotice('Select a passage before saving a highlight.');const {data,error}=await supabase.from('reading_annotations').insert({user_id:uid,work_id:selected.work_id,quote:annotationQuote.trim(),note:annotationNote.trim(),shared:false}).select('id,quote,note,shared,created_at').single();if(error)setNotice('Highlight could not be saved: '+error.message);else{setAnnotations(old=>[data as ReadingAnnotation,...old]);setAnnotationQuote('');setAnnotationNote('');setNotice('Passage saved to your private reading notes.');}};
+ const saveAnnotation=async()=>{
+  if(!supabase||!uid||!selected)return;
+  if(!annotationQuote.trim())return setNotice('Select a passage before saving a highlight.');
+  const {data,error}=await supabase.from('reading_annotations').insert({user_id:uid,work_id:selected.work_id,quote:annotationQuote.trim(),shared:false}).select('id,quote,shared,created_at').single();
+  if(error){setNotice('Highlight could not be saved: '+error.message);return;}
+  const note=annotationNote.trim();
+  if(note){
+   const {error:noteError}=await supabase.from('reading_annotation_notes').insert({annotation_id:data.id,user_id:uid,note});
+   if(noteError){await supabase.from('reading_annotations').delete().eq('id',data.id).eq('user_id',uid);setNotice('The private note could not be saved, so the highlight was not kept: '+noteError.message);return;}
+  }
+  setAnnotations(old=>[{...(data as Omit<ReadingAnnotation,'note'>),note},...old]);setAnnotationQuote('');setAnnotationNote('');setNotice('Passage saved to your private reading notes.');
+ };
  const toggleAnnotationShare=async(annotation:ReadingAnnotation)=>{
   if(!supabase||!uid)return;
   const {error}=await supabase.from('reading_annotations').update({shared:!annotation.shared}).eq('id',annotation.id).eq('user_id',uid);
