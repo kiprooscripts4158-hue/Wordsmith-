@@ -14,7 +14,7 @@ function words(value:string){return value.trim()?value.trim().split(/\s+/).lengt
 function downloadText(name:string,value:string){
  const safe=name.replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'').slice(0,80)||'wordsmith-manuscript';
  const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
- const a=document.createElement('a');a.href=url;a.download=safe+'.txt';a.click();URL.revokeObjectURL(url);
+ const a=document.createElement('a');a.href=url;a.download=safe+'.txt';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 export default function CreativeStudio({userId,notify}:{userId:string;notify:(message:string)=>void}){
@@ -82,7 +82,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setPrivateRecords((data??[]) as PrivateRecord[]);
  },[userId,notify]);
  useEffect(()=>{void loadProjects();void loadPrivate();void loadPendingInvites();},[loadProjects,loadPrivate,loadPendingInvites]);
- useEffect(()=>{if(projectId)void loadProject(projectId);else{setParts([]);setComments([]);setRevisions([]);}},[projectId,loadProject]);
+ useEffect(()=>{if(projectId){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
 
  const selected=projects.find(p=>p.id===projectId)||null;
  const nextSequence=useMemo(()=>parts.reduce((n,p)=>Math.max(n,p.sequence),0)+1,[parts]);
