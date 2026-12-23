@@ -257,3 +257,14 @@
 .community-report-queue blockquote{margin:10px 0;padding-left:12px;border-left:2px solid #9b805a;white-space:pre-wrap;font:14px/1.6 'Playfair Display',Georgia,serif}
 .community-report-queue>article>p{font-size:11px;color:#686356}
 .community-report-queue .community-moderation{border-top:0;padding-top:4px}
+
+/* Installable app and offline reading controls */
+.install-app{display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #c9bea9;background:transparent;color:#625943;font:10px 'DM Sans';cursor:pointer;white-space:nowrap}
+.reader-offline{display:flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #cfc5b4;background:transparent;color:#6c604e;font-size:10px;white-space:nowrap;cursor:pointer}
+.reader-offline.active{background:#e8e1d4;border-color:#b6a486;color:#394333}
+.reader-offline:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.install-app{padding:7px 8px;font-size:9px}.topbar nav{gap:12px}.reader-offline{font-size:9px;padding:6px}}
+@media(max-width:560px){.topbar nav .install-app{display:none}.reader-tools{gap:5px}.reader-offline{font-size:0;gap:0}.reader-offline svg{width:15px;height:15px}}
+
+.reader-offline-message{max-width:900px;margin:10px auto 0;padding:8px 14px;border:1px solid #cfc5b4;background:#f3eee4;color:#665b48;font-size:10px;line-height:1.5}
+.theme-dark .reader-offline-message{background:#272d25;color:#d7ccb7;border-color:#55594f}

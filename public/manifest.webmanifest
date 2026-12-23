@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "WORDSMITH | The Literary House",
+  "short_name": "WORDSMITH",
+  "description": "A home for stories, poems, plays and the people who make them.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f1e9",
+  "theme_color": "#30372b",
+  "categories": ["books", "education", "entertainment"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
