@@ -45,21 +45,34 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
    const workMap=new Map<string,Work>(((workRes.data??[]) as Work[]).map(item=>[item.work_id,item] as [string,Work]));
    const mapped=posts.map(post=>({...post,campaign:campaignMap.get(post.campaign_id)||null,persona:personaMap.get(post.persona_id)||null,work:workMap.get(post.work_id)||null})).filter(item=>item.campaign&&item.persona&&item.work) as Card[];
    setCards(mapped);
-   try{
-    const seenKey='wordsmith-promotion-views';
-    const seen=JSON.parse(sessionStorage.getItem(seenKey)||'[]') as string[];
-    const unseen=mapped.filter(item=>!seen.includes(item.id));
-    if(unseen.length){
-     const sid=sessionId();
-     await supabase.from('promotion_events').insert(unseen.map(item=>({post_id:item.id,campaign_id:item.campaign_id,event_type:'view',session_id:sid})));
-     sessionStorage.setItem(seenKey,JSON.stringify([...seen,...unseen.map(item=>item.id)]));
-    }
-   }catch{/* Analytics are optional; reading must never depend on them. */}
+
   }catch(error){notify(error instanceof Error?error.message:'Promotions could not load.');}
   finally{setLoading(false);}
  },[notify]);
 
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
+  if(!cards.length||!supabase||typeof IntersectionObserver==='undefined')return;
+  const seenKey='wordsmith-promotion-views';
+  let seen=new Set<string>();
+  try{seen=new Set(JSON.parse(sessionStorage.getItem(seenKey)||'[]') as string[]);}catch{}
+  const cardMap=new Map(cards.map(item=>[item.id,item] as [string,Card]));
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const id=(entry.target as HTMLElement).dataset.promotionId;
+    const item=id?cardMap.get(id):undefined;
+    if(item&&!seen.has(item.id)){
+     seen.add(item.id);
+     try{sessionStorage.setItem(seenKey,JSON.stringify([...seen]));}catch{}
+     void supabase.from('promotion_events').insert({post_id:item.id,campaign_id:item.campaign_id,event_type:'view',session_id:sessionId()});
+    }
+    observer.unobserve(entry.target);
+   }
+  },{threshold:0.5});
+  document.querySelectorAll<HTMLElement>('.promotion-card[data-promotion-id]').forEach(element=>observer.observe(element));
+  return()=>observer.disconnect();
+ },[cards]);
 
  async function openPromotion(item:Card){
   if(supabase){try{await supabase.from('promotion_events').insert({post_id:item.id,campaign_id:item.campaign_id,event_type:'click',session_id:sessionId()});}catch{/* Analytics are optional. */}}
@@ -67,5 +80,5 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
  }
 
  if(loading||!cards.length)return null;
- return <section id="promotions" className="promotion-spotlight section"><div className="promotion-heading"><div><span className="eyebrow">EDITORIAL SPOTLIGHT</span><h2>Promoted <em>Stories.</em></h2><p>Discover selected WORDSMITH works through our fictional promotional characters.</p></div><span className="promotion-mark"><Megaphone size={15}/> PROMOTIONAL CONTENT</span></div><p className="promotion-disclosure">These are fictional promotional personas created by WORDSMITH. They are not readers, reviewers or community members, and their posts are not customer testimonials.</p><div className="promotion-grid">{cards.map(item=><article className="promotion-card" key={item.id}><div className="promotion-card-label"><span>WORDSMITH PROMOTION</span><span>{item.persona?.disclosure_label}</span></div><div className="promotion-persona"><b>{item.persona?.display_name}</b><small>{item.persona?.bio}</small></div><h3>{item.headline}</h3><p className="promotion-copy">{item.body}</p>{item.work&&<div className="promotion-work">{item.work.cover?<img src={item.work.cover} alt=""/>:<div className="promotion-cover-placeholder"/>}<div><small>{item.work.category}</small><b>{item.work.title}</b><span>by {item.work.author}</span></div></div>}<button onClick={()=>openPromotion(item)}>Read the work <ArrowUpRight size={14}/></button></article>)}</div></section>;
+ return <section id="promotions" className="promotion-spotlight section"><div className="promotion-heading"><div><span className="eyebrow">EDITORIAL SPOTLIGHT</span><h2>Promoted <em>Stories.</em></h2><p>Discover selected WORDSMITH works through our fictional promotional characters.</p></div><span className="promotion-mark"><Megaphone size={15}/> PROMOTIONAL CONTENT</span></div><p className="promotion-disclosure">These are fictional promotional personas created by WORDSMITH. They are not readers, reviewers or community members, and their posts are not customer testimonials.</p><div className="promotion-grid">{cards.map(item=><article className="promotion-card" data-promotion-id={item.id} key={item.id}><div className="promotion-card-label"><span>WORDSMITH PROMOTION</span><span>{item.persona?.disclosure_label}</span></div><div className="promotion-persona"><b>{item.persona?.display_name}</b><small>{item.persona?.bio}</small></div><h3>{item.headline}</h3><p className="promotion-copy">{item.body}</p>{item.work&&<div className="promotion-work">{item.work.cover?<img src={item.work.cover} alt=""/>:<div className="promotion-cover-placeholder"/>}<div><small>{item.work.category}</small><b>{item.work.title}</b><span>by {item.work.author}</span></div></div>}<button onClick={()=>openPromotion(item)}>Read the work <ArrowUpRight size={14}/></button></article>)}</div></section>;
 }
