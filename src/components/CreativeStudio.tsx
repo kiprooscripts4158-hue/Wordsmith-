@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Clapperboard, Plus, Save, Download, Pencil, Trash2, MessageSquare, History, FileText, X, Users, UserPlus, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
 
 type Project = { id:string; owner_id:string; kind:'story'|'film'; title:string; description:string; genre:string; target_parts:number; cover:string; created_at:string; updated_at:string };
 type Part = { id:string; project_id:string; author_id:string; kind:'chapter'|'scene'; sequence:number; title:string; body:string; created_at:string; updated_at:string };
@@ -29,7 +30,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [inviteSearch,setInviteSearch]=useState('');
  const [profileMatches,setProfileMatches]=useState<ProfileMatch[]>([]);
  const [inviteBusy,setInviteBusy]=useState(false);
- const [busy,setBusy]=useState(false);
+ const [busy,setBusy]=useState(false);const [exportingDocx,setExportingDocx]=useState(false);
  const [kind,setKind]=useState<'story'|'film'>('story');
  const [title,setTitle]=useState('');
  const [description,setDescription]=useState('');
@@ -168,6 +169,31 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
   if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
  }
+ async function exportProjectDocx(){
+  if(!selected||!parts.length||exportingDocx)return;
+  setExportingDocx(true);
+  try{
+   const title=selected.title||'Untitled project';
+   const children:Paragraph[]=[
+    new Paragraph({children:[new TextRun({text:title,font:'Georgia',bold:true,size:36})],alignment:AlignmentType.CENTER,spacing:{after:300}}),
+    new Paragraph({children:[new TextRun({text:selected.description||'WORDSMITH Creative Studio project',font:'Times New Roman',italics:true,size:22})],alignment:AlignmentType.CENTER,spacing:{after:600}})
+   ];
+   for(const part of [...parts].sort((a,b)=>a.sequence-b.sequence)){
+    const label=(selected.kind==='film'?'SCENE ':'CHAPTER ')+part.sequence+' · '+part.title;
+    children.push(new Paragraph({text:label,heading:HeadingLevel.HEADING_1,spacing:{before:360,after:180},keepNext:true}));
+    for(const line of (part.body||'').replace(/\r\n/g,'\n').split('\n')){
+     children.push(new Paragraph({children:[new TextRun({text:line||' ',font:'Times New Roman',size:24})],spacing:{line:360,after:0},keepLines:true}));
+    }
+   }
+   const doc=new Document({creator:'WORDSMITH',title,subject:selected.kind==='film'?'Screenplay':'Manuscript',description:'Project export from WORDSMITH Creative Studio.',sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children}]});
+   const blob=await Packer.toBlob(doc);
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');link.href=url;link.download=(title.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'wordsmith-project')+'.docx';
+   document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),10000);
+   notify('Complete project exported as a Word document. Chapter and scene headings and manuscript line breaks are included.');
+  }catch(error){notify(error instanceof Error?'Word export failed: '+error.message:'Word export failed.');}
+  finally{setExportingDocx(false);}
+ }
  function exportProject(){
   if(!selected)return;
   const text=[selected.title,selected.description,...parts.map(p=>(selected.kind==='film'?'SCENE ':'CHAPTER ')+p.sequence+'\n'+p.title+'\n\n'+p.body)].filter(Boolean).join('\n\n');
@@ -180,7 +206,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    <aside className="creative-sidebar"><h3>Your projects</h3>{projects.map(p=><button key={p.id} className={projectId===p.id?'creative-project active':'creative-project'} onClick={()=>setProjectId(p.id)}><span>{p.kind==='film'?<Clapperboard size={16}/>:<BookOpen size={16}/>}</span><b>{p.title}</b><small>{p.kind==='film'?'Film / screenplay':'Story project'}</small></button>)}{!projects.length&&<p className="muted">No projects yet.</p>}<button className="creative-new" onClick={()=>setProjectId('new')}><Plus size={15}/> New project</button><div className="creative-inbox"><div className="creative-inbox-title"><h3><Users size={15}/> Invitations</h3><button onClick={()=>void loadPendingInvites()} title="Refresh invitations"><RefreshCw size={13}/></button></div>{pendingInvites.length?pendingInvites.map(invite=><article key={invite.id}><b>{invite.project_title}</b><small>Invited to collaborate</small><div><button onClick={()=>respondToInvite(invite,'accepted')} disabled={inviteBusy}>Accept</button><button onClick={()=>respondToInvite(invite,'declined')} disabled={inviteBusy}>Decline</button></div></article>):<p className="muted">No pending invitations.</p>}</div></aside>
    <div className="creative-main">
     {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START SOMETHING</span><h3>New creative project</h3><div className="creative-kind"><button className={kind==='story'?'active':''} onClick={()=>setKind('story')}><BookOpen size={15}/> Story</button><button className={kind==='film'?'active':''} onClick={()=>setKind('film')}><Clapperboard size={15}/> Film / screenplay</button></div><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Working title"/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label><label>Project description<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Premise, logline or development notes"/></label>{kind==='story'&&<label>Target chapters<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label>}<button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
-    :selected?<><div className="creative-project-head"><div><span className="eyebrow">{selected.kind==='film'?'SCREENPLAY DEVELOPMENT':'STORY DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {selected.kind==='film'?'scenes':'chapters'} · {totalWords.toLocaleString()} words</small></div><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export manuscript</button></div>
+    :selected?<><div className="creative-project-head"><div><span className="eyebrow">{selected.kind==='film'?'SCREENPLAY DEVELOPMENT':'STORY DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {selected.kind==='film'?'scenes':'chapters'} · {totalWords.toLocaleString()} words</small></div><div className="creative-export-actions"><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export TXT</button><button className="quiet" onClick={exportProjectDocx} disabled={!parts.length||exportingDocx}><Download size={15}/> {exportingDocx?'Preparing Word…':'Export DOCX'}</button></div></div>
       <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
       <div className="creative-panel creative-collaboration"><div className="creative-panel-top"><h3><Users size={16}/> Project collaborators</h3><span>{projectInvites.filter(x=>x.status==='accepted').length} joined · {projectInvites.filter(x=>x.status==='pending').length} pending</span></div><div className="creative-team">{projectInvites.filter(x=>x.status==='accepted').map(member=><article key={member.id}><div className="creative-avatar">{member.invitee_photo?<img src={member.invitee_photo} alt=""/>:(member.invitee_name||'W').slice(0,1).toUpperCase()}</div><div><b>{member.invitee_name||'WORDSMITH member'}</b><small>Collaborator · joined {new Date(member.created_at).toLocaleDateString()}</small></div></article>)}</div>{selected.owner_id===userId&&<><label>Find a WORDSMITH writer<input value={inviteSearch} onChange={e=>{setInviteSearch(e.target.value);setProfileMatches([]);}} placeholder="Search by display name"/></label><button className="quiet" onClick={searchProfiles} disabled={inviteSearch.trim().length<2||inviteBusy}><UserPlus size={14}/> Find writers</button>{profileMatches.map(profile=><article className="creative-match" key={profile.user_id}><div><b>{profile.name}</b><small>{profile.bio||'WORDSMITH member'}</small></div><button className="quiet" onClick={()=>inviteMember(profile)} disabled={inviteBusy||projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))}>{projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))?'Already invited':'Invite'}</button></article>)}</>}{projectInvites.filter(x=>x.status==='pending').length>0&&<div className="creative-sent-invites"><small>Pending invitations</small>{projectInvites.filter(x=>x.status==='pending').map(x=><p key={x.id}>{x.invitee_name||'Writer'} · awaiting response</p>)}</div>}</div>
       {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise section {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>Section title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Manuscript<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
