@@ -6,3 +6,5 @@
 @media(max-width:650px){.dash-heading{align-items:flex-start;flex-direction:column}.profile-row{align-items:stretch;flex-direction:column}.admin-work{flex-direction:column}.admin-actions{width:100%}.two-fields{grid-template-columns:1fr}.editor-modal{padding:38px 18px}.editor-actions{flex-direction:column}.editor-actions button{justify-content:center}.dash-tabs button{font-size:10px;padding:11px 8px}.my-work{align-items:flex-start}.my-work strong{font-size:17px}}
 
 .password-reset{margin-top:12px;text-decoration:underline;text-underline-offset:3px}.signed-in{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.notice{overflow-wrap:anywhere}
+
+.reset-card{position:relative;max-width:480px;width:100%;padding:34px;background:#f8f5ec;display:grid;gap:14px}.reset-card h2{font:34px 'Playfair Display';margin:4px 0}.reset-card p{font-size:12px;color:#77766d}.reset-card label{font-size:11px;color:#716d60}.reset-card input{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #d9d2c4;background:#fbfaf5;color:#35362f;font:12px 'DM Sans'}.reset-card .primary{justify-self:start}
