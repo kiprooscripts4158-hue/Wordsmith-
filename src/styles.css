@@ -245,3 +245,15 @@
 .community-loading span{height:130px;background:linear-gradient(90deg,#eee9df,#f8f5ee,#eee9df);background-size:200% 100%;animation:community-shimmer 1.5s infinite}
 @keyframes community-shimmer{to{background-position:-200% 0}}
 @media(max-width:720px){.community-header{display:block}.community-member-count{display:inline-flex;margin-top:8px}.community-compose-row{grid-template-columns:1fr}.community-toolbar{display:block}.community-tabs{overflow-x:auto;flex-wrap:nowrap}.community-tabs button{white-space:nowrap;padding:11px 10px}.community-search{margin:10px 0;min-width:0}.community-post{padding:14px}.community-post-body{font-size:14px}.community-compose-bottom{align-items:flex-start;flex-direction:column}.community-compose-bottom button{align-self:flex-end}.community-reactions{flex-basis:100%}}
+
+.community-report-queue{margin:14px 0 20px;padding:16px;background:#f0ece3;border:1px solid #d8cfbf}
+.community-report-queue-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.community-report-queue-head h3{font:500 22px 'Playfair Display',Georgia,serif;margin:5px 0}
+.community-report-queue-head>span{font-size:10px;color:#8b7657}
+.community-report-queue>article{padding:13px 0;border-top:1px solid #ddd4c5}
+.community-report-queue>article>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.community-report-queue>article>div:first-child b{font-size:11px}
+.community-report-queue>article>div:first-child small{font-size:9px;color:#887d6c}
+.community-report-queue blockquote{margin:10px 0;padding-left:12px;border-left:2px solid #9b805a;white-space:pre-wrap;font:14px/1.6 'Playfair Display',Georgia,serif}
+.community-report-queue>article>p{font-size:11px;color:#686356}
+.community-report-queue .community-moderation{border-top:0;padding-top:4px}
