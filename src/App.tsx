@@ -141,7 +141,7 @@ export default function App(){
  const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
  const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [offlineMessage,setOfflineMessage]=useState('');const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const [speechSupported,setSpeechSupported]=useState(false);const [speechVoices,setSpeechVoices]=useState<SpeechSynthesisVoice[]>([]);const [speechVoiceName,setSpeechVoiceName]=useState('');const [speechRate,setSpeechRate]=useState(1);const [speechState,setSpeechState]=useState<'idle'|'speaking'|'paused'>('idle');const [speechProgress,setSpeechProgress]=useState({current:0,total:0});const [mobileActive,setMobileActive]=useState<'contents'|'read'|'community'|'write'|'library'|'me'>('contents');const speechVoiceRef=useRef<SpeechSynthesisVoice|null>(null);const speechRateRef=useRef(1);const speechSessionRef=useRef(0);const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const readerProgressRef=useRef(0);const readerTouchedRef=useRef(false);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
- const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
+ const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
  const [profileName,setProfileName]=useState('');const [profileBio,setProfileBio]=useState('');const [profileInterests,setProfileInterests]=useState('');const [profilePhoto,setProfilePhoto]=useState('');const [profilePhotoFile,setProfilePhotoFile]=useState<File|null>(null);const [showName,setShowName]=useState(true);const [profileVersion,setProfileVersion]=useState(0);const [ideaTitle,setIdeaTitle]=useState('');const [ideaBody,setIdeaBody]=useState('');
  const [tab,setTab]=useState<'works'|'ideas'|'admin'|'studio'|'community'|'forbidden'>('works');const [reviewNote,setReviewNote]=useState<Record<string,string>>({});
  const loadCatalogue=useCallback(async()=>{
@@ -345,6 +345,77 @@ export default function App(){
  const submitIdea=async()=>{if(!supabase||!uid)return;if(!ideaTitle.trim()||!ideaBody.trim()){setNotice('Add both an idea title and description.');return;}setBusy(true);const {error}=await supabase.from('ideas').insert({user_id:uid,title:ideaTitle.trim(),body:ideaBody.trim()});setNotice(error?error.message:'Your idea has been submitted. Thank you.');if(!error){setIdeaTitle('');setIdeaBody('');}setBusy(false);};
  const review=async(w:Work,status:'returned'|'approved'|'declined')=>{if(!supabase)return;setBusy(true);const {error}=await supabase.from('works').update({status,review_feedback:reviewNote[w.id]??w.review_feedback??w.note??''}).eq('id',w.id);setNotice(error?error.message:'Editorial status updated.');if(!error)await loadDashboard();setBusy(false);};
  const publish=async(w:Work)=>{if(!supabase)return;setBusy(true);const {error}=await supabase.rpc('publish_work',{p_id:w.id,p_version:w.version});setNotice(error?error.message:'Work published to the public library.');if(!error){await loadDashboard();await loadCatalogue();}setBusy(false);};
+ const exportMyData=async()=>{
+  if(!supabase||!uid||exporting)return;
+  setExporting(true);
+  const warnings:string[]=[];
+  const fetchRows=async(name:string,query:any)=>{
+   try{const result=await query;if(result.error){warnings.push(name+': '+result.error.message);return [];}return result.data??[];}
+   catch(error){warnings.push(name+': '+(error instanceof Error?error.message:'unavailable'));return [];}
+  };
+  try{
+   const [authResult,profileResult]=await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from('profiles').select('*').eq('user_id',uid).maybeSingle()
+   ]);
+   if(authResult.error)warnings.push('account email: '+authResult.error.message);
+   if(profileResult.error)warnings.push('profile: '+profileResult.error.message);
+   const [works,published,ideas,marks,progress,annotations,notes,readerComments,communityPosts,communityComments,reactions,following,followers,saves,projects,members,invitesSent,invitesReceived,parts,projectComments,revisions,campaigns,personas,promotionalPosts,promotionActivity]=await Promise.all([
+    fetchRows('manuscripts',supabase.from('works').select('*').eq('writer_id',uid)),
+    fetchRows('published works',supabase.from('published_works').select('*').eq('writer_id',uid)),
+    fetchRows('ideas',supabase.from('ideas').select('*').eq('user_id',uid)),
+    fetchRows('bookmarks',supabase.from('marks').select('*').eq('user_id',uid)),
+    fetchRows('reading progress',supabase.from('reading_progress').select('*').eq('user_id',uid)),
+    fetchRows('reading highlights',supabase.from('reading_annotations').select('*').eq('user_id',uid)),
+    fetchRows('private reading notes',supabase.from('reading_annotation_notes').select('*').eq('user_id',uid)),
+    fetchRows('reader comments',supabase.from('comments').select('*').eq('user_id',uid)),
+    fetchRows('community posts',supabase.from('community_posts').select('*').eq('author_id',uid)),
+    fetchRows('community replies',supabase.from('community_comments').select('*').eq('author_id',uid)),
+    fetchRows('community reactions',supabase.from('community_reactions').select('*').eq('user_id',uid)),
+    fetchRows('following',supabase.from('community_follows').select('*').eq('follower_id',uid)),
+    fetchRows('followers',supabase.from('community_follows').select('*').eq('followed_id',uid)),
+    fetchRows('saved community posts',supabase.from('community_saves').select('*').eq('user_id',uid)),
+    fetchRows('owned writing projects',supabase.from('studio_projects').select('*').eq('owner_id',uid)),
+    fetchRows('project memberships',supabase.from('studio_project_members').select('*').eq('user_id',uid)),
+    fetchRows('sent project invitations',supabase.from('studio_project_invites').select('*').eq('inviter_id',uid)),
+    fetchRows('received project invitations',supabase.from('studio_project_invites').select('*').eq('invitee_id',uid)),
+    fetchRows('authored project sections',supabase.from('studio_parts').select('*').eq('author_id',uid)),
+    fetchRows('project comments',supabase.from('studio_project_comments').select('*').eq('author_id',uid)),
+    fetchRows('revision snapshots',supabase.from('studio_part_revisions').select('*').eq('editor_id',uid)),
+    fetchRows('promotional campaigns',supabase.from('promotion_campaigns').select('*').eq('created_by',uid)),
+    fetchRows('promotional personas',supabase.from('promotional_personas').select('*').eq('created_by',uid)),
+    fetchRows('promotional posts',supabase.from('promotion_posts').select('*').eq('created_by',uid)),
+    fetchRows('promotional admin activity',supabase.from('promotion_activity').select('*').eq('actor_id',uid))
+   ]);
+   const workIds=(works as Work[]).map(item=>item.id);
+   const submissionEvents=workIds.length?await fetchRows('submission history',supabase.from('submission_events').select('*').in('work_id',workIds)):[];
+   const exportData={
+    format:'WORDSMITH personal data export',
+    version:1,
+    exported_at:new Date().toISOString(),
+    account:{user_id:uid,email:authResult.data.user?.email??null},
+    profile:profileResult.data??null,
+    manuscripts:works,
+    published_works:published,
+    ideas,
+    reading:{bookmarks:marks,progress,highlights:annotations,private_notes:notes,comments:readerComments},
+    community:{posts:communityPosts,replies:communityComments,reactions,following,followers,saved_posts:saves},
+    studio:{owned_projects:projects,memberships:members,sent_invitations:invitesSent,received_invitations:invitesReceived,authored_sections:parts,comments:projectComments,revision_snapshots:revisions},
+    submissions:{events:submissionEvents},
+    promotions:{campaigns,personas,posts:promotionalPosts,administrative_activity:promotionActivity},
+    export_warnings:warnings
+   };
+   const blob=new Blob([JSON.stringify(exportData,null,2)],{type:'application/json;charset=utf-8'});
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=url;
+   link.download='wordsmith-personal-data-'+new Date().toISOString().slice(0,10)+'.json';
+   document.body.appendChild(link);link.click();link.remove();
+   window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setNotice(warnings.length?'Your data export was created; see export_warnings for any sections that could not be retrieved.':'Your WORDSMITH data export is ready. It includes your manuscripts, reading data, community activity and writing projects.');
+  }catch(error){setNotice(error instanceof Error?'Data export failed: '+error.message:'Data export failed.');}
+  finally{setExporting(false);}
+ };
  const saveProfile=async()=>{
   if(!supabase||!uid)return;
   if(!profileName.trim())return setNotice('Choose a public author name before saving your profile.');
