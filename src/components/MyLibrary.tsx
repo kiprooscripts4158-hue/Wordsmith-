@@ -13,7 +13,7 @@ export default function MyLibrary({userId,notify,onOpenWork}:{userId:string;noti
   if(!supabase){setLoading(false);return;}
   setLoading(true);
   try{
-   const {data:marks,error}=await supabase.from('marks').select('work_id').eq('user_id',userId).eq('kind','save').order('created_at',{ascending:false});
+   const {data:marks,error}=await supabase.from('marks').select('work_id').eq('user_id',userId).eq('kind','save');
    if(error)throw error;
    const ids=[...new Set((marks??[]).map(row=>row.work_id as string))];
    if(!ids.length){setSaved([]);return;}
