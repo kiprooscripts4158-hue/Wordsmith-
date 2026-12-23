@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Upload, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, RefreshCw, Eye, X, ShieldCheck, Lightbulb } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Lightbulb } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 
 type Work = { id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; status:string; note:string; version:number; created_at:string; updated_at:string };
@@ -48,8 +48,8 @@ export default function App(){
  const saveWork=async(submit=false)=>{
   if(!supabase||!uid||!editor)return; if(!editor.title?.trim()){setNotice('Add a title before saving.');return;}if(!editor.body?.trim()&&!pdfFile){setNotice('Add manuscript text or import a PDF.');return;}
   setBusy(true);setNotice('Saving your manuscript…');
-  try{let body=editor.body??'';let manuscriptPath='';
-   if(pdfFile){if(pdfFile.type!=='application/pdf'||pdfFile.size>25*1024*1024)throw new Error('Choose a PDF under 25 MB.');const parsed=await extractPdf(pdfFile);if(!parsed.trim())throw new Error('No selectable text was found in this PDF. Scanned pages need OCR; paste the text into the editor for now.');body=parsed;const path=uid+'/'+(editorId??crypto.randomUUID())+'/'+crypto.randomUUID()+'.pdf';const {error}=await supabase.storage.from('manuscripts').upload(path,pdfFile,{contentType:'application/pdf',upsert:false});if(error)throw error;manuscriptPath=path;}
+  try{let body=editor.body??'';
+   if(pdfFile){if(pdfFile.type!=='application/pdf'||pdfFile.size>25*1024*1024)throw new Error('Choose a PDF under 25 MB.');const parsed=await extractPdf(pdfFile);if(!parsed.trim())throw new Error('No selectable text was found in this PDF. Scanned pages need OCR; paste the text into the editor for now.');body=parsed;const path=uid+'/'+(editorId??crypto.randomUUID())+'/'+crypto.randomUUID()+'.pdf';const {error}=await supabase.storage.from('manuscripts').upload(path,pdfFile,{contentType:'application/pdf',upsert:false});if(error)throw error;void path;}
    const cover=await uploadCover();const payload={title:editor.title.trim(),category:editor.category??'Short story',author:(editor.author??'').trim()||'Writer',summary:editor.summary??'',body,cover:cover||editor.cover||'',status:submit?'submitted':(editor.status==='submitted'?'submitted':'draft'),note:editor.note??''};
    if(editorId){const {error}=await supabase.from('works').update({...payload,updated_at:new Date().toISOString()}).eq('id',editorId);if(error)throw error;}else{const {error}=await supabase.from('works').insert({...payload,writer_id:uid});if(error)throw error;}
    setNotice(submit?'Submitted for editorial review.':'Draft saved successfully.');setEditor(null);await loadDashboard();await loadCatalogue();
