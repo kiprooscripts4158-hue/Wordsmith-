@@ -26,6 +26,7 @@ A source-only copy of the current Worker HTML is preserved in branch `backup/liv
   - `images`: public, 5 MiB maximum, JPEG/PNG/WebP.
   - `manuscripts`: private, 25 MiB maximum, PDF only.
 - No Supabase development branches currently exist.
+- The inspected project currently has two Auth accounts (one owner), one non-owner account, two image objects and no objects in the private manuscripts bucket. This is not enough to run the requested five-role test with a visitor, two writers, an editor and an owner.
 - The full database export, Auth backup, and Storage object-byte backup have not been produced. The Worker HTML snapshot is not a substitute.
 
 ## Worker application: what is present in source
@@ -39,6 +40,7 @@ All statuses below are source-inspection findings, not end-to-end runtime test r
 | Accounts | Email/password sign-up and sign-in; age-18 checkbox on registration | Built but untested; sign-up explicitly waits for email confirmation when no access token is returned |
 | Google sign-in | Helper code exists, but no active sign-in control is present in the inspected UI | Not part of the current user journey; keep disabled |
 | Password recovery | No recovery flow found in Worker HTML | Not started; needs a configured email sender |
+| Navigation choices | Several native select controls appear in the Writer, Studio and Magazine flows | Must be replaced with visible tiles/chips to satisfy the no-dropdown rule |
 | Writer desk | Create/edit works, local browser recovery, autosave for existing drafts, optimistic version check, preview, PDF/TXT import, submit for review | Built but untested; generic textarea rather than form-specific editor; no structured chapters/scenes in this Worker UI |
 | Editorial desk | Owner check, review queue, return, decline, approve/publish, unpublish, writer note, audit history display | Partially built; no editor assignment, scheduling, rights-consent record, or full message thread |
 | Submission tracking | Database generates submission references and event history | Database-backed; Worker UI does not expose a complete reference/timeline workflow |
