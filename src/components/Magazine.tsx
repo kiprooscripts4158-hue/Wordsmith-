@@ -55,6 +55,7 @@ export default function Magazine({isOwner,notify,onOpenWork}:{isOwner:boolean;no
  async function saveEdition(publish:boolean){
   if(!supabase)return;
   if(!formTitle.trim())return notify('Give this edition a title.');
+  if(!formBody.trim())return notify('Add the editorial text or quotation before saving.');
   if(formTitle.trim().length>160||formBody.length>20000)return notify('The title or editorial text is too long.');
   const number=formNumber.trim()?Number(formNumber):null;
   if(formKind==='issue'&&(!number||!Number.isInteger(number)||number<1))return notify('An issue needs a positive whole number.');
