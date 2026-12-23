@@ -46,12 +46,14 @@ export default function ContributorDirectory({userId,notify,onOpenWork,refreshKe
  async function toggleFollow(person:ContributorCard){
   if(!supabase||!userId||person.user_id===userId)return;
   setBusyId(person.user_id);
-  const {error}=person.following
-   ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',person.user_id)
-   :await supabase.from('community_follows').insert({follower_id:userId,followed_id:person.user_id});
-  if(error)notify('Follow action failed: '+error.message);
-  else setContributors(old=>old.map(item=>item.user_id===person.user_id?{...item,following:!person.following}:item));
-  setBusyId('');
+  try{
+   const {error}=person.following
+    ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',person.user_id)
+    :await supabase.from('community_follows').insert({follower_id:userId,followed_id:person.user_id});
+   if(error)notify('Follow action failed: '+error.message);
+   else setContributors(old=>old.map(item=>item.user_id===person.user_id?{...item,following:!person.following}:item));
+  }catch(error){notify(error instanceof Error?error.message:'Follow action failed.');}
+  finally{setBusyId('');}
  }
 
  return <section id="writers" className="contributors-room section">
