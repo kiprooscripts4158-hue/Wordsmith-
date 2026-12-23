@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, MessageCircle, Share2, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
+import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
+import * as mammoth from 'mammoth';
 import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 import CreativeStudio from './components/CreativeStudio';
 import Community from './components/Community';
@@ -141,7 +143,7 @@ export default function App(){
  const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
  const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [offlineMessage,setOfflineMessage]=useState('');const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const [speechSupported,setSpeechSupported]=useState(false);const [speechVoices,setSpeechVoices]=useState<SpeechSynthesisVoice[]>([]);const [speechVoiceName,setSpeechVoiceName]=useState('');const [speechRate,setSpeechRate]=useState(1);const [speechState,setSpeechState]=useState<'idle'|'speaking'|'paused'>('idle');const [speechProgress,setSpeechProgress]=useState({current:0,total:0});const [mobileActive,setMobileActive]=useState<'contents'|'read'|'community'|'write'|'library'|'me'>('contents');const speechVoiceRef=useRef<SpeechSynthesisVoice|null>(null);const speechRateRef=useRef(1);const speechSessionRef=useRef(0);const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const readerProgressRef=useRef(0);const readerTouchedRef=useRef(false);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
- const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
+ const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [exportingDocx,setExportingDocx]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
  const [profileName,setProfileName]=useState('');const [profileBio,setProfileBio]=useState('');const [profileInterests,setProfileInterests]=useState('');const [profilePhoto,setProfilePhoto]=useState('');const [profilePhotoFile,setProfilePhotoFile]=useState<File|null>(null);const [showName,setShowName]=useState(true);const [profileVersion,setProfileVersion]=useState(0);const [ideaTitle,setIdeaTitle]=useState('');const [ideaBody,setIdeaBody]=useState('');
  const [tab,setTab]=useState<'works'|'ideas'|'admin'|'studio'|'community'|'forbidden'>('works');const [reviewNote,setReviewNote]=useState<Record<string,string>>({});
  const loadCatalogue=useCallback(async()=>{
@@ -360,6 +362,49 @@ export default function App(){
  };
  const openEdit=(w:Work)=>{setEditor({...w});setEditorId(w.id);setCoverFile(null);setPdfFile(null);setNotice('');};
  const uploadCover=async()=>{if(!supabase||!uid||!coverFile)return editor?.cover??'';const file=await jpegFile(coverFile);const path=uid+'/'+crypto.randomUUID()+'.jpg';const {error}=await supabase.storage.from('images').upload(path,file,{contentType:'image/jpeg',upsert:false});if(error)throw error;return supabase.storage.from('images').getPublicUrl(path).data.publicUrl;};
+ const importDocx=async(event:React.ChangeEvent<HTMLInputElement>)=>{
+  const file=event.target.files?.[0];if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.docx')||file.size>20*1024*1024){setNotice('Choose a DOCX file under 20 MB.');event.target.value='';return;}
+  setBusy(true);setNotice('Reading the Word document…');
+  try{
+   const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+   if(!result.value.trim())throw new Error('No readable text was found in this Word document.');
+   setEditor(current=>({...current,body:result.value.replace(/\r\n/g,'\n').trimEnd()}));
+   setNotice('Word text imported. Mammoth preserves paragraph text but not the original page design, fonts, images or complex layout. Review the manuscript before saving.');
+  }catch(error){setNotice(error instanceof Error?'DOCX import failed: '+error.message:'DOCX import failed.');}
+  finally{setBusy(false);event.target.value='';}
+ };
+ const exportDocx=async()=>{
+  if(!editor||!editor.body?.trim()||exportingDocx)return;
+  setExportingDocx(true);
+  try{
+   const title=editor.title?.trim()||'Untitled manuscript';
+   const author=editor.author?.trim()||'WORDSMITH contributor';
+   const lines=(editor.body??'').replace(/\r\n/g,'\n').split('\n');
+   const bodyParagraphs=lines.map(line=>new Paragraph({children:[new TextRun({text:line||' ',font:'Times New Roman',size:24})],spacing:{line:360,after:0},keepLines:true}));
+   const document=new Document({
+    creator:'WORDSMITH',
+    title,
+    subject:editor.category??'Literary manuscript',
+    description:'Manuscript exported from WORDSMITH.',
+    sections:[{properties:{page:{margin:{top:1440,right:1440,bottom:1440,left:1440}}},children:[
+     new Paragraph({children:[new TextRun({text:title,font:'Georgia',bold:true,size:32})],alignment:AlignmentType.CENTER,spacing:{after:240}}),
+     new Paragraph({children:[new TextRun({text:author,font:'Times New Roman',size:22})],alignment:AlignmentType.CENTER,spacing:{after:120}}),
+     new Paragraph({children:[new TextRun({text:editor.category??'',font:'Times New Roman',italics:true,size:18})],alignment:AlignmentType.CENTER,spacing:{after:360}}),
+     ...bodyParagraphs
+    ]}]
+   });
+   const blob=await Packer.toBlob(document);
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=url;
+   link.download=(title.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'wordsmith-manuscript')+'.docx';
+   document.body.appendChild(link);link.click();link.remove();
+   window.setTimeout(()=>URL.revokeObjectURL(url),10000);
+   setNotice('Word document exported. Your manuscript text and line breaks are included; review the document before submission.');
+  }catch(error){setNotice(error instanceof Error?'DOCX export failed: '+error.message:'DOCX export failed.');}
+  finally{setExportingDocx(false);}
+ };
  const saveWork=async(submit=false)=>{
   if(!supabase||!uid||!editor)return; if(!editor.title?.trim()){setNotice('Add a title before saving.');return;}if(!editor.body?.trim()&&!pdfFile){setNotice('Add manuscript text or import a PDF.');return;}
   setBusy(true);setNotice('Saving your manuscript…');
