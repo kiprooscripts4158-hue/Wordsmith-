@@ -127,11 +127,15 @@ export default function App(){
  const loadCatalogue=useCallback(async()=>{
   setLoading(true);
   const offline=(await getOfflineWorks().catch(()=>[])) as PublishedWork[];
-  if(!supabase){setWorks(offline);setLoading(false);return;}
-  const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(60);
-  if(error){setWorks(offline);setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'Catalogue error: '+error.message);}
-  else{const live=(data??[]) as PublishedWork[];const liveIds=new Set(live.map(w=>w.work_id));setWorks([...live,...offline.filter(w=>!liveIds.has(w.work_id))]);}
-  setLoading(false);
+  try{
+   if(!supabase){setWorks(offline);return;}
+   const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(60);
+   if(error){setWorks(offline);setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'Catalogue error: '+error.message);}
+   else{const live=(data??[]) as PublishedWork[];const liveIds=new Set(live.map(w=>w.work_id));setWorks([...live,...offline.filter(w=>!liveIds.has(w.work_id))]);}
+  }catch(error){
+   setWorks(offline);
+   setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'The catalogue is unavailable while offline.');
+  }finally{setLoading(false);}
  },[]);
  const loadDashboard=useCallback(async()=>{if(!supabase||!uid)return;const [mineRes,ownerRes,profileRes]=await Promise.all([supabase.from('works').select('*').eq('writer_id',uid).order('updated_at',{ascending:false}),supabase.rpc('am_i_owner'),supabase.from('profiles').select('name').eq('user_id',uid).maybeSingle()]);setMine((mineRes.data??[]) as Work[]);const owner=ownerRes.data===true;setIsOwner(owner);setProfileName(profileRes.data?.name??'');if(owner){const {data}=await supabase.from('works').select('*').neq('status','draft').order('updated_at',{ascending:false});setAdminWorks((data??[]) as Work[]);}else setAdminWorks([]);},[uid]);
  useEffect(()=>{void loadCatalogue();if(!supabase)return;supabase.auth.getSession().then(({data})=>{setUser(data.session?.user.email??null);setUid(data.session?.user.id??null);});const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY')setRecoveryMode(true);setUser(session?.user.email??null);setUid(session?.user.id??null);});return()=>listener.subscription.unsubscribe();},[loadCatalogue]);
