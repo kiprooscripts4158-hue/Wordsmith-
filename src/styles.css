@@ -586,3 +586,5 @@
 .reader-share:hover{background:#e9e3d8}
 .theme-dark .reader-share{border-color:#555d52}
 .theme-dark .reader-share:hover{background:#30382f}
+
+.searching-label{flex:none;color:#8d7c5e;font:9px 'DM Sans';white-space:nowrap}
