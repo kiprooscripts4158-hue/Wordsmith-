@@ -8,17 +8,33 @@ const CATEGORIES = ['Poetry','Short story','Novel','Play','Screenplay','Essay','
 const blankWork = ():Partial<Work> => ({title:'',category:'Short story',author:'',summary:'',body:'',cover:'',status:'draft',note:''});
 
 async function extractPdf(file:File):Promise<string>{
-  const pdfjs = await import(/* @vite-ignore */ 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs') as any;
-  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+  const pdfjs = await import('pdfjs-dist');
+  const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const bytes=await file.arrayBuffer();
   const pdf=await pdfjs.getDocument({data:bytes}).promise;
   const pages:string[]=[];
-  for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const content=await page.getTextContent();let line='';let lines:string[]=[];for(const item of content.items as any[]){if(!('str' in item))continue;line+=item.str+(item.hasEOL?'\n':' ');if(item.hasEOL){lines.push(line.trimEnd());line='';}}if(line.trim())lines.push(line.trim());pages.push(lines.join('\n'));}
-  return pages.join('\n\n');
+  for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);
+    const content=await page.getTextContent();
+    const rows:{y:number;items:{x:number;text:string}[]}[]=[];
+    for(const item of content.items as any[]){
+      if(!('str' in item)||!item.str)continue;
+      const x=Number(item.transform?.[4]??0);
+      const y=Number(item.transform?.[5]??0);
+      let row=rows.find(r=>Math.abs(r.y-y)<2.5);
+      if(!row){row={y,items:[]};rows.push(row);}
+      row.items.push({x,text:item.str});
+    }
+    rows.sort((a,b)=>b.y-a.y);
+    const lines=rows.map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>v.text).join(' ').replace(/[ \\t]+/g,' ').trim()).filter(Boolean);
+    pages.push(lines.join('\\n'));
+  }
+  return pages.join('\\n\\n');
 }
 async function jpegFile(file:File):Promise<File>{
   if(file.type==='image/jpeg')return file;
-  const bitmap=await createImageBitmap(file);
+  if(file.size>5*1024*1024)throw new Error('Choose a cover image under 5 MB.');\n  const bitmap=await createImageBitmap(file);
   const scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height));
   const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Could not prepare this image.');
@@ -58,7 +74,7 @@ export default function App(){
  const submitIdea=async()=>{if(!supabase||!uid)return;if(!ideaTitle.trim()||!ideaBody.trim()){setNotice('Add both an idea title and description.');return;}setBusy(true);const {error}=await supabase.from('ideas').insert({user_id:uid,title:ideaTitle.trim(),body:ideaBody.trim()});setNotice(error?error.message:'Your idea has been submitted. Thank you.');if(!error){setIdeaTitle('');setIdeaBody('');}setBusy(false);};
  const review=async(w:Work,status:'returned'|'approved'|'declined')=>{if(!supabase)return;setBusy(true);const {error}=await supabase.from('works').update({status,note:reviewNote[w.id]??w.note??''}).eq('id',w.id);setNotice(error?error.message:'Editorial status updated.');if(!error)await loadDashboard();setBusy(false);};
  const publish=async(w:Work)=>{if(!supabase)return;setBusy(true);const {error}=await supabase.rpc('publish_work',{p_id:w.id,p_version:w.version});setNotice(error?error.message:'Work published to the public library.');if(!error){await loadDashboard();await loadCatalogue();}setBusy(false);};
- const saveProfile=async()=>{if(!supabase||!uid)return;setBusy(true);const {error}=await supabase.from('profiles').upsert({user_id:uid,name:profileName.trim()||user?.split('@')[0]||'Writer',interests:'',bio:'',photo:''},{onConflict:'user_id'});setNotice(error?error.message:'Writer profile saved.');setBusy(false);};
+ const saveProfile=async()=>{if(!supabase||!uid)return;setBusy(true);const {error}=await supabase.from('profiles').upsert({user_id:uid,name:profileName.trim()||user?.split('@')[0]||'Writer'},{onConflict:'user_id'});setNotice(error?error.message:'Writer profile saved.');setBusy(false);};
  const logout=async()=>{await supabase?.auth.signOut();setEditor(null);setNotice('You have signed out.');};
  return <div className="site-shell">
   <header className="topbar"><a className="brand" href="#"><span className="brand-mark"><Feather size={22}/></span><span>WORDSMITH<small>THE LITERARY HOUSE</small></span></a><nav><a href="#library">Library</a><a href="#mission">Our world</a><a href="#write">For writers</a>{user&&<a href="#dashboard">My desk</a>}</nav><div className="account">{user?<><span className="signed-in">{user}</span><button className="quiet" onClick={logout}><LogOut size={14}/> Sign out</button></>:<a className="login" href="#account"><LogIn size={16}/> Sign in</a>}</div></header>
