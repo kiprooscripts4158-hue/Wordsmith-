@@ -382,7 +382,7 @@ export default function App(){
    const author=editor.author?.trim()||'WORDSMITH contributor';
    const lines=(editor.body??'').replace(/\r\n/g,'\n').split('\n');
    const bodyParagraphs=lines.map(line=>new Paragraph({children:[new TextRun({text:line||' ',font:'Times New Roman',size:24})],spacing:{line:360,after:0},keepLines:true}));
-   const document=new Document({
+   const doc=new Document({
     creator:'WORDSMITH',
     title,
     subject:editor.category??'Literary manuscript',
@@ -394,7 +394,7 @@ export default function App(){
      ...bodyParagraphs
     ]}]
    });
-   const blob=await Packer.toBlob(document);
+   const blob=await Packer.toBlob(doc);
    const url=URL.createObjectURL(blob);
    const link=document.createElement('a');
    link.href=url;
