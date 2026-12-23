@@ -256,13 +256,32 @@ export default function App(){
 
  const handleReaderScroll=(event:React.UIEvent<HTMLDivElement>)=>{const el=event.currentTarget;const max=el.scrollHeight-el.clientHeight;const pct=max>0?Math.min(100,Math.round(el.scrollTop/max*10000)/100):0;setReaderProgress(pct);readerProgressRef.current=pct;readerTouchedRef.current=true;if(progressTimer.current)clearTimeout(progressTimer.current);progressTimer.current=setTimeout(persistReaderProgress,900);};
  const toggleBookmark=async()=>{if(!supabase||!uid){setNotice('Sign in to save this work to your library.');return;}if(isBookmarked){const {error}=await supabase.from('marks').delete().eq('user_id',uid).eq('work_id',selected?.work_id).eq('kind','save');if(error)setNotice('Bookmark could not be removed: '+error.message);else setIsBookmarked(false);}else{const {error}=await supabase.from('marks').insert({user_id:uid,work_id:selected?.work_id,kind:'save'});if(error)setNotice('Bookmark could not be saved: '+error.message);else setIsBookmarked(true);}};
- useEffect(()=>{if(!selected||!uid||!supabase){setAnnotations([]);return;}let live=true;supabase.from('reading_annotations').select('id,quote,note,created_at').eq('user_id',uid).eq('work_id',selected.work_id).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(!live)return;if(error)setNotice('Reading notes could not load: '+error.message);else setAnnotations((data??[]) as ReadingAnnotation[]);});return()=>{live=false;};},[selected,uid]);
+ useEffect(()=>{if(!selected||!uid||!supabase){setAnnotations([]);return;}let live=true;supabase.from('reading_annotations').select('id,quote,note,shared,created_at').eq('user_id',uid).eq('work_id',selected.work_id).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(!live)return;if(error)setNotice('Reading notes could not load: '+error.message);else setAnnotations((data??[]) as ReadingAnnotation[]);});return()=>{live=false;};},[selected,uid]);
  const captureSelection=()=>{const quote=window.getSelection()?.toString().trim()??'';if(!quote){setNotice('Select a passage in the manuscript first.');return;}setAnnotationQuote(quote);setAnnotationNote('');};
  const saveAnnotation=async()=>{if(!supabase||!uid||!selected)return;if(!annotationQuote.trim())return setNotice('Select a passage before saving a highlight.');const {data,error}=await supabase.from('reading_annotations').insert({user_id:uid,work_id:selected.work_id,quote:annotationQuote.trim(),note:annotationNote.trim()}).select('id,quote,note,created_at').single();if(error)setNotice('Highlight could not be saved: '+error.message);else{setAnnotations(old=>[data as ReadingAnnotation,...old]);setAnnotationQuote('');setAnnotationNote('');setNotice('Passage saved to your private reading notes.');}};
+ const toggleAnnotationShare=async(annotation:ReadingAnnotation)=>{
+  if(!supabase||!uid)return;
+  const {error}=await supabase.from('reading_annotations').update({shared:!annotation.shared}).eq('id',annotation.id).eq('user_id',uid);
+  if(error)setNotice('Quote sharing could not be updated: '+error.message);
+  else setAnnotations(old=>old.map(item=>item.id===annotation.id?{...item,shared:!annotation.shared}:item));
+ };
  const deleteAnnotation=async(id:string)=>{if(!supabase||!uid)return;const {error}=await supabase.from('reading_annotations').delete().eq('id',id).eq('user_id',uid);if(error)setNotice('Could not remove this note: '+error.message);else setAnnotations(old=>old.filter(a=>a.id!==id));};
- const loadComments=useCallback(async(workId:string)=>{if(!supabase){setComments([]);return;}setCommentsLoading(true);const {data,error}=await supabase.from('comments').select('id,name,body,created_at').eq('work_id',workId).order('created_at',{ascending:false}).limit(30);if(error)setNotice('Comments could not be loaded: '+error.message);else setComments((data??[]) as ReaderComment[]);setCommentsLoading(false);},[]);
+ const loadComments=useCallback(async(workId:string)=>{
+  if(!supabase){setComments([]);return;}
+  setCommentsLoading(true);
+  const {data,error}=await supabase.from('comments').select('id,user_id,name,body,created_at').eq('work_id',workId).eq('hidden',false).order('created_at',{ascending:false}).limit(30);
+  if(error)setNotice('Comments could not be loaded: '+error.message);
+  else{
+   const rows=(data??[]) as ReaderComment[];
+   const ids=[...new Set(rows.map(row=>row.user_id))];
+   const profiles=ids.length?await supabase.from('profiles').select('user_id,name,show_name').in('user_id',ids):{data:[],error:null};
+   const profileMap=new Map<string,{name:string;show_name:boolean}>(((profiles.data??[]) as {user_id:string;name:string;show_name:boolean}[]).map(profile=>[profile.user_id,{name:profile.name,show_name:profile.show_name}] as [string,{name:string;show_name:boolean}]));
+   setComments(rows.map(row=>{const profile=profileMap.get(row.user_id);return {...row,name:profile?.show_name===false?'Reader':profile?.name||'Reader'};}));
+  }
+  setCommentsLoading(false);
+ },[]);
  useEffect(()=>{if(selected){setCommentDraft('');void loadComments(selected.work_id);}else setComments([]);},[selected,loadComments]);
- const addComment=async()=>{if(!supabase||!uid||!selected)return;const body=commentDraft.trim();if(body.length<2||body.length>1500){setNotice('A comment must be between 2 and 1,500 characters.');return;}setBusy(true);const name=profileName.trim()||user?.split('@')[0]||'Reader';const {error}=await supabase.from('comments').insert({work_id:selected.work_id,name,body});if(error)setNotice('Your comment could not be posted: '+error.message);else{setCommentDraft('');setNotice('Your comment has been posted.');await loadComments(selected.work_id);}setBusy(false);};
+ const addComment=async()=>{if(!supabase||!uid||!selected)return;const body=commentDraft.trim();if(body.length<2||body.length>1500){setNotice('A comment must be between 2 and 1,500 characters.');return;}setBusy(true);const name=showName?(profileName.trim()||'Reader'):'Reader';const {error}=await supabase.from('comments').insert({work_id:selected.work_id,name,body});if(error)setNotice('Your comment could not be posted: '+error.message);else{setCommentDraft('');setNotice('Your comment has been posted.');await loadComments(selected.work_id);}setBusy(false);};
  const shelfMatches=(category:string,shelf:string)=>shelf==='All'||categoryForm(category)===shelf;
  const filtered=useMemo(()=>works.filter(w=>shelfMatches(w.category,activeShelf)&&(activeGenre==='All'||w.category===activeGenre)&&[w.title,w.author,w.category,w.summary].join(' ').toLowerCase().includes(query.toLowerCase())),[works,query,activeShelf,activeGenre]);
  const shelfCounts=useMemo(()=>({Poetry:works.filter(w=>shelfMatches(w.category,'Poetry')).length,Stories:works.filter(w=>shelfMatches(w.category,'Stories')).length,Plays:works.filter(w=>shelfMatches(w.category,'Plays')).length,'Other forms':works.filter(w=>shelfMatches(w.category,'Other forms')).length}),[works]);
