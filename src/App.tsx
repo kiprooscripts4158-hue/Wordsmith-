@@ -12,7 +12,7 @@ async function extractPdf(file:File):Promise<string>{
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   const bytes=await file.arrayBuffer();
-  const pdf=await pdfjs.getDocument({data:bytes}).promise;
+  const pdf=await pdfjs.getDocument({data:bytes,isEvalSupported:false}).promise;
   const pages:string[]=[];
   for(let i=1;i<=pdf.numPages;i++){
     const page=await pdf.getPage(i);
