@@ -3,7 +3,8 @@ import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkle
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 
 type Work = { id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; status:string; note:string; version:number; created_at:string; updated_at:string };
-type PublishedWork = { work_id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; published_at:string };\ntype ReaderComment = { id:string; name:string; body:string; created_at:string };
+type PublishedWork = { work_id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; published_at:string };
+type ReaderComment = { id:string; name:string; body:string; created_at:string };
 const CATEGORIES = ['Poetry','Short story','Novel','Play','Screenplay','Essay','Memoir',"Children's",'Literary criticism','Experimental literature'];
 const blankWork = ():Partial<Work> => ({title:'',category:'Short story',author:'',summary:'',body:'',cover:'',status:'draft',note:''});
 
