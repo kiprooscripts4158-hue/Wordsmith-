@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, UserPlus, Users, BookOpen, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type Contributor = { user_id:string; name:string; bio:string; interests:string; photo:string };
+type Contributor = { user_id:string; name:string; bio:string; interests:string; photo:string; show_name:boolean };
 type PublishedWork = { work_id:string; writer_id:string|null; title:string; category:string; author:string; summary:string; body:string; cover:string; published_at:string };
 type ContributorCard = Contributor & { works:PublishedWork[]; following:boolean };
 
@@ -17,7 +17,7 @@ export default function ContributorDirectory({userId,notify,onOpenWork,refreshKe
   setLoading(true);
   try{
    const [profileRes,workRes]=await Promise.all([
-    supabase.from('profiles').select('user_id,name,bio,interests,photo').order('name').limit(200),
+    supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').order('name').limit(200),
     supabase.from('published_works').select('work_id,writer_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(500)
    ]);
    if(profileRes.error)throw profileRes.error;
@@ -28,7 +28,7 @@ export default function ContributorDirectory({userId,notify,onOpenWork,refreshKe
    if(followed.error)throw followed.error;
    const followedIds=new Set((followed.data??[]).map(x=>x.followed_id));
    const cards=profiles.map(profile=>({...profile,works:works.filter(work=>work.writer_id===profile.user_id||(!work.writer_id&&work.author.trim().toLowerCase()===profile.name.trim().toLowerCase())),following:followedIds.has(profile.user_id)}))
-    .filter(profile=>profile.bio.trim()||profile.photo||profile.works.length>0)
+    .filter(profile=>profile.show_name!==false&&(profile.bio.trim()||profile.photo||profile.works.length>0))
     .sort((a,b)=>b.works.length-a.works.length||a.name.localeCompare(b.name));
    setContributors(cards);
   }catch(error){notify(error instanceof Error?error.message:'Contributor profiles could not be loaded.');}
