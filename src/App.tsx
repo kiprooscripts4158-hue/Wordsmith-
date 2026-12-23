@@ -379,7 +379,8 @@ export default function App(){
  const openNew=()=>{setEditor({...blankWork(),author:profileName||'Writer'});setEditorId(null);setCoverFile(null);setPdfFile(null);setNotice('');};
  const navigatePortal=(destination:'home'|'read'|'community'|'studio'|'magazine'|'library'|'account'|'editorial')=>{
   setPortal(destination);
-  setMobileActive(destination==='home'?'contents':destination==='studio'?'write':destination==='account'?'me':destination==='library'?'library':destination==='read'?'read':destination==='community'?'community':destination==='magazine'?'magazine':destination==='editorial'?'editorial':'contents');
+  const needsAccount=!user&&['studio','community','library','editorial'].includes(destination)||destination==='editorial'&&!isOwner;
+  setMobileActive(needsAccount||destination==='account'?'me':destination==='home'?'contents':destination==='studio'?'write':destination==='library'?'library':destination==='read'?'read':destination==='community'?'community':destination==='magazine'?'magazine':destination==='editorial'?'editorial':'contents');
   if(destination==='home'){setActiveShelf('All');setActiveGenre('All');setTab('works');}
   if(destination==='read'){setActiveShelf('All');setActiveGenre('All');}
   if(destination==='studio'){setTab('studio');if(!user)setPortal('account');}
