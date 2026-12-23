@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 
 type Work={work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string};
 type Post={id:string;campaign_id:string;persona_id:string;work_id:string;headline:string;body:string;created_at:string};
-type Campaign={id:string;title:string};
+type Campaign={id:string;title:string;featured_work_id:string|null};
 type Persona={id:string;display_name:string;bio:string;disclosure_label:string};
 type Card=Post&{campaign:Campaign|null;persona:Persona|null;work:Work|null};
 
@@ -31,9 +31,9 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
    if(!posts.length){setCards([]);return;}
    const campaignIds=[...new Set(posts.map(post=>post.campaign_id))];
    const personaIds=[...new Set(posts.map(post=>post.persona_id))];
-   const workIds=[...new Set(posts.map(post=>post.work_id))];
+   const workIds=[...new Set([...posts.map(post=>post.work_id),...((campaignRes.data??[]) as Campaign[]).map(campaign=>campaign.featured_work_id).filter((id):id is string=>Boolean(id))])];
    const [campaignRes,personaRes,workRes]=await Promise.all([
-    supabase.from('promotion_campaigns').select('id,title').in('id',campaignIds),
+    supabase.from('promotion_campaigns').select('id,title,featured_work_id').in('id',campaignIds),
     supabase.from('promotional_personas').select('id,display_name,bio,disclosure_label').in('id',personaIds),
     supabase.from('published_works').select('work_id,title,author,category,summary,body,cover,published_at').in('work_id',workIds)
    ]);
@@ -43,7 +43,7 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
    const campaignMap=new Map<string,Campaign>(((campaignRes.data??[]) as Campaign[]).map(item=>[item.id,item] as [string,Campaign]));
    const personaMap=new Map<string,Persona>(((personaRes.data??[]) as Persona[]).map(item=>[item.id,item] as [string,Persona]));
    const workMap=new Map<string,Work>(((workRes.data??[]) as Work[]).map(item=>[item.work_id,item] as [string,Work]));
-   const mapped=posts.map(post=>({...post,campaign:campaignMap.get(post.campaign_id)||null,persona:personaMap.get(post.persona_id)||null,work:workMap.get(post.work_id)||null})).filter(item=>item.campaign&&item.persona&&item.work) as Card[];
+   const mapped=posts.map(post=>{const campaign=campaignMap.get(post.campaign_id)||null;const featuredWorkId=campaign?.featured_work_id||post.work_id;return {...post,campaign,persona:personaMap.get(post.persona_id)||null,work:workMap.get(featuredWorkId)||null};}).filter(item=>item.campaign&&item.persona&&item.work) as Card[];
    setCards(mapped);
 
   }catch(error){notify(error instanceof Error?error.message:'Promotions could not load.');}
