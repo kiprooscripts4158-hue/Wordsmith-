@@ -46,16 +46,20 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  },[notify]);
  const loadProject=useCallback(async(id:string)=>{
   if(!supabase||!id)return;
-  const [p,c,r]=await Promise.all([
+  const [p,c]=await Promise.all([
    supabase.from('studio_parts').select('*').eq('project_id',id).order('sequence'),
-   supabase.from('studio_project_comments').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(80),
-   supabase.from('studio_part_revisions').select('*').in('part_id',(parts.filter(x=>x.project_id===id).map(x=>x.id))).order('created_at',{ascending:false}).limit(100)
+   supabase.from('studio_project_comments').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(80)
   ]);
   if(p.error){notify('Project sections could not load: '+p.error.message);return;}
-  setParts((p.data??[]) as Part[]);
+  const loaded=(p.data??[]) as Part[];
+  setParts(loaded);
   setComments((c.data??[]) as Comment[]);
-  if(!r.error)setRevisions((r.data??[]) as Revision[]);
- },[notify,parts]);
+  if(loaded.length){
+   const {data:r,error}=await supabase.from('studio_part_revisions').select('*').in('part_id',loaded.map(x=>x.id)).order('created_at',{ascending:false}).limit(100);
+   if(!error)setRevisions((r??[]) as Revision[]);
+   else setRevisions([]);
+  }else setRevisions([]);
+ },[notify]);
  const loadPrivate=useCallback(async()=>{
   if(!supabase)return;
   const {data,error}=await supabase.from('studio').select('id,kind,title,body,updated_at').eq('user_id',userId).order('updated_at',{ascending:false}).limit(100);
