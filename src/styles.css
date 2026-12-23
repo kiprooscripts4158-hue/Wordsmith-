@@ -581,3 +581,8 @@
 
 .profile-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 @media(max-width:560px){.profile-editor-footer{align-items:flex-start;flex-direction:column}.profile-actions{width:100%}.profile-actions button{flex:1}}
+
+.reader-share{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #d8d0c1;background:transparent;color:inherit;font-size:10px;cursor:pointer}
+.reader-share:hover{background:#e9e3d8}
+.theme-dark .reader-share{border-color:#555d52}
+.theme-dark .reader-share:hover{background:#30382f}
