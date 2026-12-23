@@ -101,7 +101,9 @@ All inspected public application tables have RLS enabled and at least one policy
 
 - Tested: Worker HTML source snapshot can be fetched from the backup branch and restored into a temporary SQL table with an exact 47,108-character equality match. The SQL transaction was rolled back; production content was not changed.
 - Built but untested: the Worker features listed above, based on source and schema inspection only.
-- Inspected but not behavior-tested: RLS policies, storage policies, triggers and security findings.
+- Tested: a rolled-back SQL RLS simulation confirmed the owner can see the current work, an unrelated writer identity sees zero private works, and an anonymous visitor can read the published snapshot.
+- Tested: a temporary draft owned by the non-owner account could not be changed to `approved`; the RLS update was rejected and the row remained `draft`. The test row and all test changes were rolled back.
+- Inspected but not fully behavior-tested: remaining RLS policies, storage policies, triggers and security findings.
 - Blocked: live HTTP verification and phone testing; this environment could not resolve/reach the Worker URL.
 - Blocked: real multi-role test with a visitor, two writers, editor and owner. No safe test identities or live browser session are available here.
 - Blocked: full export and restore proof for database rows, Supabase Auth users, and Storage object bytes. Current source snapshot does not cover those.
