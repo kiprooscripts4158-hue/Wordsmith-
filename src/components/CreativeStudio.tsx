@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, Clapperboard, Plus, Save, Download, Pencil, Trash2, MessageSquare, History, FileText, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+type Project = { id:string; owner_id:string; kind:'story'|'film'; title:string; description:string; genre:string; target_parts:number; cover:string; created_at:string; updated_at:string };
+type Part = { id:string; project_id:string; author_id:string; kind:'chapter'|'scene'; sequence:number; title:string; body:string; created_at:string; updated_at:string };
+type Comment = { id:string; author_id:string; body:string; created_at:string };
+type Revision = { id:number; editor_id:string; title:string; body:string; created_at:string };
+type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
+
+function words(value:string){return value.trim()?value.trim().split(/\\s+/).length:0;}
+function downloadText(name:string,value:string){
+ const safe=name.replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'').slice(0,80)||'wordsmith-manuscript';
+ const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=safe+'.txt';a.click();URL.revokeObjectURL(url);
+}
+
+export default function CreativeStudio({userId,notify}:{userId:string;notify:(message:string)=>void}){
+ const [projects,setProjects]=useState<Project[]>([]);
+ const [projectId,setProjectId]=useState('');
+ const [parts,setParts]=useState<Part[]>([]);
+ const [comments,setComments]=useState<Comment[]>([]);
+ const [revisions,setRevisions]=useState<Revision[]>([]);
+ const [privateRecords,setPrivateRecords]=useState<PrivateRecord[]>([]);
+ const [busy,setBusy]=useState(false);
+ const [kind,setKind]=useState<'story'|'film'>('story');
+ const [title,setTitle]=useState('');
+ const [description,setDescription]=useState('');
+ const [genre,setGenre]=useState('');
+ const [target,setTarget]=useState('30');
+ const [partTitle,setPartTitle]=useState('');
+ const [partBody,setPartBody]=useState('');
+ const [editing,setEditing]=useState<Part|null>(null);
+ const [editTitle,setEditTitle]=useState('');
+ const [editBody,setEditBody]=useState('');
+ const [comment,setComment]=useState('');
+ const [privateKind,setPrivateKind]=useState<'poem'|'note'|'character'>('poem');
+ const [privateTitle,setPrivateTitle]=useState('');
+ const [privateBody,setPrivateBody]=useState('');
+
+ const loadProjects=useCallback(async()=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.from('studio_projects').select('*').order('updated_at',{ascending:false});
+  if(error){notify('Creative Studio could not load: '+error.message);return;}
+  setProjects((data??[]) as Project[]);
+ },[notify]);
+ const loadProject=useCallback(async(id:string)=>{
+  if(!supabase||!id)return;
+  const [p,c,r]=await Promise.all([
+   supabase.from('studio_parts').select('*').eq('project_id',id).order('sequence'),
+   supabase.from('studio_project_comments').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(80),
+   supabase.from('studio_part_revisions').select('*').in('part_id',(parts.filter(x=>x.project_id===id).map(x=>x.id))).order('created_at',{ascending:false}).limit(100)
+  ]);
+  if(p.error){notify('Project sections could not load: '+p.error.message);return;}
+  setParts((p.data??[]) as Part[]);
+  setComments((c.data??[]) as Comment[]);
+  if(!r.error)setRevisions((r.data??[]) as Revision[]);
+ },[notify,parts]);
+ const loadPrivate=useCallback(async()=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.from('studio').select('id,kind,title,body,updated_at').eq('user_id',userId).order('updated_at',{ascending:false}).limit(100);
+  if(error){notify('Private writing desk could not load: '+error.message);return;}
+  setPrivateRecords((data??[]) as PrivateRecord[]);
+ },[userId,notify]);
+ useEffect(()=>{void loadProjects();void loadPrivate();},[loadProjects,loadPrivate]);
+ useEffect(()=>{if(projectId)void loadProject(projectId);else{setParts([]);setComments([]);setRevisions([]);}},[projectId,loadProject]);
+
+ const selected=projects.find(p=>p.id===projectId)||null;
+ const nextSequence=useMemo(()=>parts.reduce((n,p)=>Math.max(n,p.sequence),0)+1,[parts]);
+ const totalWords=useMemo(()=>words(parts.map(p=>p.body).join(' ')),[parts]);
+
+ async function createProject(){
+  if(!supabase||!title.trim())return notify('Give the project a title first.');
+  const count=Number(target);
+  if(kind==='story'&&(!Number.isInteger(count)||count<1||count>1000))return notify('Set a chapter target between 1 and 1,000.');
+  setBusy(true);
+  const {data,error}=await supabase.from('studio_projects').insert({owner_id:userId,kind,title:title.trim(),description:description.trim(),genre:genre.trim(),target_parts:kind==='film'?1:count}).select('*').single();
+  if(error)notify('Project could not be created: '+error.message);
+  else{setProjects(old=>[data as Project,...old]);setProjectId(data.id);setTitle('');setDescription('');setGenre('');notify('Your project workspace is ready.');}
+  setBusy(false);
+ }
+ async function addPart(){
+  if(!supabase||!selected)return;
+  if(!partTitle.trim()||!partBody.trim())return notify('Add a section title and manuscript text.');
+  setBusy(true);
+  const {data,error}=await supabase.from('studio_parts').insert({project_id:selected.id,author_id:userId,kind:selected.kind==='film'?'scene':'chapter',sequence:nextSequence,title:partTitle.trim(),body:partBody}).select('*').single();
+  if(error)notify('Section could not be saved: '+error.message);
+  else{setParts(old=>[...old,data as Part].sort((a,b)=>a.sequence-b.sequence));setPartTitle('');setPartBody('');notify('Saved in the chapter binder.');}
+  setBusy(false);
+ }
+ function beginEdit(part:Part){setEditing(part);setEditTitle(part.title);setEditBody(part.body);}
+ async function saveEdit(){
+  if(!supabase||!editing||!editTitle.trim()||!editBody.trim())return notify('A title and text are required.');
+  setBusy(true);
+  const {data,error}=await supabase.from('studio_parts').update({title:editTitle.trim(),body:editBody,updated_at:new Date().toISOString()}).eq('id',editing.id).eq('updated_at',editing.updated_at).select('*').maybeSingle();
+  if(error||!data){notify(error?'Revision failed: '+error.message:'This section changed elsewhere. Reload it before editing again.');setBusy(false);return;}
+  const snapshot=await supabase.from('studio_part_revisions').insert({part_id:editing.id,editor_id:userId,title:editing.title,body:editing.body});
+  setParts(old=>old.map(p=>p.id===editing.id?data as Part:p));
+  setEditing(null);
+  if(snapshot.error)notify('The new text was saved, but the previous version could not be archived: '+snapshot.error.message);
+  else{notify('Saved. The previous version is in revision history.');const {data:r}=await supabase.from('studio_part_revisions').select('*').eq('part_id',editing.id).order('created_at',{ascending:false}).limit(50);setRevisions((r??[]) as Revision[]);}
+  setBusy(false);
+ }
+ async function deletePart(part:Part){
+  if(!supabase||!window.confirm('Delete this chapter or scene?'))return;
+  const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
+  if(error)notify('Could not delete section: '+error.message);
+  else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
+ }
+ async function addComment(){
+  if(!supabase||!selected||!comment.trim())return;
+  const {data,error}=await supabase.from('studio_project_comments').insert({project_id:selected.id,author_id:userId,body:comment.trim()}).select('*').single();
+  if(error)notify('Discussion comment failed: '+error.message);
+  else{setComments(old=>[data as Comment,...old]);setComment('');}
+ }
+ async function savePrivate(){
+  if(!supabase||!privateTitle.trim()||!privateBody.trim())return notify('Add a title and some text.');
+  const {data,error}=await supabase.from('studio').insert({user_id:userId,kind:privateKind,title:privateTitle.trim(),body:privateBody}).select('id,kind,title,body,updated_at').single();
+  if(error)notify('Private draft could not be saved: '+error.message);
+  else{setPrivateRecords(old=>[data as PrivateRecord,...old]);setPrivateTitle('');setPrivateBody('');notify('Saved privately to your writing desk.');}
+ }
+ async function deletePrivate(item:PrivateRecord){
+  if(!supabase||!window.confirm('Delete this private item?'))return;
+  const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
+  if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
+ }
+ function exportProject(){
+  if(!selected)return;
+  const text=[selected.title,selected.description,...parts.map(p=>(selected.kind==='film'?'SCENE ':'CHAPTER ')+p.sequence+'\n'+p.title+'\n\n'+p.body)].filter(Boolean).join('\n\n');
+  downloadText(selected.title+'-manuscript',text);
+ }
+
+ return <section className="creative-studio">
+  <div className="creative-heading"><div><span className="eyebrow">THE WRITER'S WORKSHOP</span><h2>Creative <em>Studio.</em></h2><p>Develop stories, screenplays, chapters, characters, poems and research without crowding your published catalogue.</p></div><span className="creative-private">PRIVATE BY DEFAULT</span></div>
+  <div className="creative-columns">
+   <aside className="creative-sidebar"><h3>Your projects</h3>{projects.map(p=><button key={p.id} className={projectId===p.id?'creative-project active':'creative-project'} onClick={()=>setProjectId(p.id)}><span>{p.kind==='film'?<Clapperboard size={16}/>:<BookOpen size={16}/>}</span><b>{p.title}</b><small>{p.kind==='film'?'Film / screenplay':'Story project'}</small></button>)}{!projects.length&&<p className="muted">No projects yet.</p>}<button className="creative-new" onClick={()=>setProjectId('new')}><Plus size={15}/> New project</button></aside>
+   <div className="creative-main">
+    {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START SOMETHING</span><h3>New creative project</h3><div className="creative-kind"><button className={kind==='story'?'active':''} onClick={()=>setKind('story')}><BookOpen size={15}/> Story</button><button className={kind==='film'?'active':''} onClick={()=>setKind('film')}><Clapperboard size={15}/> Film / screenplay</button></div><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Working title"/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label><label>Project description<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Premise, logline or development notes"/></label>{kind==='story'&&<label>Target chapters<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label>}<button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
+    :selected?<><div className="creative-project-head"><div><span className="eyebrow">{selected.kind==='film'?'SCREENPLAY DEVELOPMENT':'STORY DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {selected.kind==='film'?'scenes':'chapters'} · {totalWords.toLocaleString()} words</small></div><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export manuscript</button></div>
+      <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
+      {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise section {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>Section title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Manuscript<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
+      :<div className="creative-panel"><h3>Add {selected.kind==='film'?'scene':'chapter'} {nextSequence}</h3><label>{selected.kind==='film'?'Scene title':'Chapter title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder="Give this section a title"/></label><label>Manuscript text<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder="Write this section here. Line breaks are preserved."/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {selected.kind==='film'?'scene':'chapter'}</button></div>}
+      <div className="creative-panel"><div className="creative-panel-top"><h3>{selected.kind==='film'?'Scene':'Chapter'} binder</h3><span>{parts.length} saved</span></div>{parts.map(p=><details className="creative-part" key={p.id}><summary><span>{String(p.sequence).padStart(2,'0')}</span><b>{p.title}</b><small>{words(p.body)} words</small></summary><pre>{p.body}</pre><div className="creative-part-actions"><button onClick={()=>beginEdit(p)}><Pencil size={14}/> Revise</button><button onClick={()=>downloadText(p.title,p.body)}><Download size={14}/> Export</button><button onClick={()=>deletePart(p)}><Trash2 size={14}/> Delete</button></div></details>)}{!parts.length&&<p className="muted">Your saved sections will appear here.</p>}</div>
+      <div className="creative-panel"><div className="creative-panel-top"><h3><MessageSquare size={16}/> Project discussion</h3><span>{comments.length} notes</span></div><label>Share a project note<textarea rows={3} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Discuss structure, continuity, research or next steps"/></label><button className="quiet" onClick={addComment} disabled={!comment.trim()}>Post note</button>{comments.map(c=><article className="creative-comment" key={c.id}><small>{new Date(c.created_at).toLocaleString()}</small><p>{c.body}</p></article>)}</div>
+      <div className="creative-panel"><div className="creative-panel-top"><h3><History size={16}/> Revision history</h3><span>{revisions.length} snapshots</span></div>{revisions.map(r=><details className="creative-revision" key={r.id}><summary><b>{r.title}</b><small>{new Date(r.created_at).toLocaleString()}</small></summary><pre>{r.body}</pre></details>)}{!revisions.length&&<p className="muted">Previous text is saved here when a chapter or scene is revised.</p>}</div>
+     </>:<div className="creative-panel"><span className="eyebrow">PRIVATE WRITING</span><h3>Choose a project or start a new one.</h3><p>Your personal poems, character dossiers and research notes live below.</p></div>}
+    <div className="creative-panel"><div className="creative-panel-top"><h3><FileText size={16}/> Private writing desk</h3><span>{privateRecords.length} items</span></div><div className="creative-kind">{(['poem','note','character'] as const).map(k=><button className={privateKind===k?'active':''} key={k} onClick={()=>setPrivateKind(k)}>{k==='poem'?'Poem':k==='note'?'Research note':'Character dossier'}</button>)}</div><label>Title<input value={privateTitle} onChange={e=>setPrivateTitle(e.target.value)} placeholder="Untitled private work"/></label><label>Text / details<textarea className="creative-manuscript" value={privateBody} onChange={e=>setPrivateBody(e.target.value)} placeholder="Keep private drafts and research here."/></label><button className="quiet" onClick={savePrivate}><Save size={15}/> Save privately</button><div className="creative-private-list">{privateRecords.map(item=><article key={item.id}><div><b>{item.title}</b><small>{item.kind} · {words(item.body)} words</small></div><button className="quiet" onClick={()=>downloadText(item.title,item.body)}><Download size={14}/></button><button className="quiet" onClick={()=>deletePrivate(item)}><Trash2 size={14}/></button></article>)}</div></div>
+   </div>
+  </div>
+ </section>;
+}
