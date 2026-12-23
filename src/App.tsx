@@ -271,6 +271,16 @@ export default function App(){
  const updatePassword=async()=>{if(!supabase)return;if(newPassword.length<8){setNotice('Use at least 8 characters for your new password.');return;}if(newPassword!==confirmPassword){setNotice('The passwords do not match.');return;}setBusy(true);const {error}=await supabase.auth.updateUser({password:newPassword});setNotice(error?'Password update failed: '+error.message:'Your password has been updated.');setBusy(false);if(!error){setRecoveryMode(false);setNewPassword('');setConfirmPassword('');}};
  const register=async()=>{if(!supabase)return;if(password.length<8){setNotice('Use a password with at least 8 characters.');return;}setBusy(true);const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:email.split('@')[0]}}});setNotice(error?error.message:(data.session?'Account created and signed in.':'Account created. Check your email to confirm it.'));setBusy(false);};
  const openNew=()=>{setEditor({...blankWork(),author:profileName||'Writer'});setEditorId(null);setCoverFile(null);setPdfFile(null);setNotice('');};
+ const navigateMobile=(destination:'contents'|'read'|'community'|'write'|'library'|'me')=>{
+  setMobileActive(destination);
+  const scrollTo=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  if(destination==='contents'){scrollTo('contents');return;}
+  if(destination==='read'){scrollTo('library');return;}
+  if(destination==='community'){if(!user){scrollTo('account');return;}setTab('community');scrollTo('dashboard');return;}
+  if(destination==='write'){if(!user){scrollTo('account');return;}openNew();return;}
+  if(destination==='library'){if(!user){scrollTo('library');return;}setTab('works');scrollTo('dashboard');return;}
+  if(destination==='me'){if(!user){scrollTo('account');return;}setTab('works');scrollTo('dashboard');}
+ };
  const openEdit=(w:Work)=>{setEditor({...w});setEditorId(w.id);setCoverFile(null);setPdfFile(null);setNotice('');};
  const uploadCover=async()=>{if(!supabase||!uid||!coverFile)return editor?.cover??'';const file=await jpegFile(coverFile);const path=uid+'/'+crypto.randomUUID()+'.jpg';const {error}=await supabase.storage.from('images').upload(path,file,{contentType:'image/jpeg',upsert:false});if(error)throw error;return supabase.storage.from('images').getPublicUrl(path).data.publicUrl;};
  const saveWork=async(submit=false)=>{
