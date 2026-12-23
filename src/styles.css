@@ -268,3 +268,81 @@
 
 .reader-offline-message{max-width:900px;margin:10px auto 0;padding:8px 14px;border:1px solid #cfc5b4;background:#f3eee4;color:#665b48;font-size:10px;line-height:1.5}
 .theme-dark .reader-offline-message{background:#272d25;color:#d7ccb7;border-color:#55594f}
+
+/* Curated WORDSMITH magazine */
+.magazine-room{padding:68px 0 54px;border-top:1px solid #ded7ca;color:#34382f}
+.magazine-masthead{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:30px}
+.magazine-masthead h2{font:500 clamp(36px,5vw,58px)/1 'Playfair Display',Georgia,serif;margin:12px 0}
+.magazine-masthead h2 em{color:#927a58}
+.magazine-masthead p{color:#7a7568;font-size:13px;line-height:1.6}
+.magazine-owner-tools{display:flex;gap:7px;flex-wrap:wrap}
+.magazine-owner-tools button,.magazine-admin-list button{display:flex;align-items:center;gap:5px;padding:8px 10px;border:1px solid #cfc5b4;background:transparent;color:#635944;font-size:10px;cursor:pointer}
+.magazine-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.magazine-issue-card{display:block;text-align:left;border:1px solid #ddd5c7;background:#f7f4ec;padding:12px;cursor:pointer;min-width:0}
+.edition-cover{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:280px;overflow:hidden;padding:20px;color:#f4f1e9;background:radial-gradient(circle at 85% 15%,#a38b64 0,transparent 36%),linear-gradient(145deg,#30372b,#525b48 65%,#1f2822)}
+.edition-cover:before{content:"";position:absolute;width:180px;height:180px;border:1px solid #d5c39c66;border-radius:50%;right:-70px;bottom:-45px}
+.edition-cover:after{content:"";position:absolute;width:120px;height:120px;border:1px solid #d5c39c55;border-radius:50%;right:-38px;bottom:-15px}
+.edition-cover>span,.edition-cover>small,.edition-cover>strong,.edition-cover>i,.edition-cover-mark{position:relative;z-index:1}
+.edition-cover>span{font:700 10px 'DM Sans';letter-spacing:2px}
+.edition-cover>small{font:9px 'DM Sans';letter-spacing:1.2px;color:#d8c8a8}
+.edition-cover>strong{display:block;max-width:95%;font:500 clamp(24px,3vw,34px)/1.08 'Playfair Display',Georgia,serif;overflow-wrap:anywhere}
+.edition-cover>i{font:italic 11px 'Playfair Display',Georgia,serif;color:#dfd5c2}
+.edition-cover-mark{align-self:flex-end;font:italic 28px 'Playfair Display',Georgia,serif;color:#d4c39d}
+.edition-cover-1{background:radial-gradient(circle at 15% 15%,#b79b76 0,transparent 35%),linear-gradient(145deg,#5b403b,#8a6759 62%,#342c2a)}
+.edition-cover-2{background:radial-gradient(circle at 85% 10%,#b5a57b 0,transparent 34%),linear-gradient(145deg,#344c55,#607b7d 62%,#26343a)}
+.magazine-issue-meta{padding:13px 4px 5px}
+.magazine-issue-meta>span{font:700 8px 'DM Sans';letter-spacing:1.5px;color:#8f7958}
+.magazine-issue-meta h3{font:500 20px 'Playfair Display',Georgia,serif;margin:6px 0;color:#3e4137}
+.magazine-issue-meta small{font-size:9px;color:#887f6f}
+.magazine-empty{padding:44px 20px;text-align:center;background:#f3efe6;color:#897d69}
+.magazine-empty h3{font:500 25px 'Playfair Display',Georgia,serif;color:#3e4238;margin:12px 0 7px}
+.magazine-empty p{max-width:500px;margin:0 auto;font-size:11px;line-height:1.7}
+.magazine-side-contents{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;margin-top:32px}
+.magazine-letters,.magazine-quotes{padding:20px;background:#f7f4ec;border:1px solid #ddd5c7}
+.magazine-letters article{padding:15px 0;border-top:1px solid #e1d9cc}
+.magazine-letters h3{font:500 22px 'Playfair Display',Georgia,serif;margin:0 0 8px}
+.magazine-letters p{white-space:pre-wrap;color:#676458;font:13px/1.75 'Playfair Display',Georgia,serif}
+.magazine-letters small{font-size:9px;color:#8d806e}
+.magazine-quotes blockquote{padding:14px 0;margin:0;border-top:1px solid #e1d9cc;color:#88795f}
+.magazine-quotes blockquote p{font:italic 18px/1.55 'Playfair Display',Georgia,serif;color:#45483e}
+.magazine-quotes cite{font-size:10px;color:#8d806e}
+.magazine-editor{margin:20px 0;padding:20px;background:#f1ede4;border:1px solid #d7cebf}
+.magazine-editor-head,.magazine-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.magazine-editor-head h3{font:500 26px 'Playfair Display',Georgia,serif;margin:7px 0 14px}
+.magazine-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.magazine-editor label{display:grid;gap:6px;margin:12px 0;color:#6f6758;font-size:10px}
+.magazine-editor input,.magazine-editor select,.magazine-editor textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d3c8b7;background:#fffdf8;color:#383b33;font:12px 'DM Sans'}
+.magazine-editor textarea{resize:vertical;line-height:1.7}
+.magazine-work-picker{max-height:260px;overflow:auto;padding:12px;border:1px solid #d8cebd;background:#faf8f2}
+.magazine-work-picker>div{display:grid;gap:4px;margin-bottom:9px}
+.magazine-work-picker>div b{font-size:11px;color:#46473d}
+.magazine-work-picker>div small{font-size:9px;color:#8a806f}
+.magazine-work-option{display:flex!important;grid-template-columns:none!important;align-items:flex-start;gap:9px!important;padding:9px 0;margin:0!important;border-top:1px solid #e5ded2}
+.magazine-work-option input{width:auto;accent-color:#394333;margin-top:3px}
+.magazine-work-option span{display:grid;gap:3px}
+.magazine-work-option b{font-size:11px;color:#46473d}
+.magazine-work-option small{font-size:9px;color:#8a806f}
+.magazine-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.magazine-admin-list{margin-top:25px;padding:15px;background:#f7f4ec;border:1px solid #ddd5c7}
+.magazine-admin-head{margin-bottom:9px}
+.magazine-admin-list article{display:flex;align-items:center;gap:7px;padding:10px 0;border-top:1px solid #e1d9cc}
+.magazine-admin-list article>div{display:grid;gap:4px;flex:1;min-width:0}
+.magazine-admin-list article b{font-size:11px;overflow-wrap:anywhere}
+.magazine-admin-list article small{font-size:9px;color:#8a806f}
+.magazine-open-issue{margin-top:14px}
+.magazine-open-layout{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:28px;align-items:start;margin-top:18px}
+.edition-cover-large{min-height:480px;padding:28px}
+.edition-cover-large>strong{font-size:clamp(32px,4vw,48px)}
+.magazine-open-copy h3{font:500 clamp(27px,4vw,38px)/1.1 'Playfair Display',Georgia,serif;margin:10px 0 18px}
+.magazine-editorial-letter{white-space:pre-wrap;color:#696557;font:14px/1.8 'Playfair Display',Georgia,serif}
+.magazine-contents{margin-top:25px}
+.magazine-contents h4{font:700 9px 'DM Sans';letter-spacing:1.6px;text-transform:uppercase;color:#8c7857;padding-bottom:10px;border-bottom:1px solid #d8cfbf}
+.magazine-content-work{display:flex;align-items:flex-start;gap:13px;width:100%;padding:14px 0;text-align:left;border:0;border-bottom:1px solid #e0d8ca;background:transparent;color:#3c4036;cursor:pointer}
+.magazine-content-work>span{font:700 10px 'DM Sans';color:#987e58}
+.magazine-content-work>div{display:grid;gap:4px;flex:1}
+.magazine-content-work b{font:500 17px 'Playfair Display',Georgia,serif}
+.magazine-content-work small{font-size:9px;color:#887d6b}
+.magazine-content-work p{font-size:10px;line-height:1.5;color:#746e61;margin:3px 0}
+.magazine-content-work>svg{margin-top:3px;color:#8c7857}
+@media(max-width:780px){.magazine-masthead{display:block}.magazine-owner-tools{margin-top:14px}.magazine-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.magazine-side-contents{grid-template-columns:1fr}.magazine-open-layout{grid-template-columns:1fr}.edition-cover-large{min-height:350px;max-width:420px;width:100%;box-sizing:border-box}.magazine-admin-list article{flex-wrap:wrap}.magazine-admin-list article>div{flex-basis:100%}}
+@media(max-width:520px){.magazine-feature-grid{grid-template-columns:1fr}.edition-cover{min-height:320px}.magazine-editor{padding:14px}.magazine-form-grid{grid-template-columns:1fr}.magazine-admin-list article{gap:5px}.magazine-admin-list article button{padding:6px 8px}}
