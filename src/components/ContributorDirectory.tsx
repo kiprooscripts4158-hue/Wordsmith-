@@ -6,7 +6,7 @@ type Contributor = { user_id:string; name:string; bio:string; interests:string; 
 type PublishedWork = { work_id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; published_at:string };
 type ContributorCard = Contributor & { works:PublishedWork[]; following:boolean };
 
-export default function ContributorDirectory({userId,notify,onOpenWork}:{userId?:string|null;notify:(message:string)=>void;onOpenWork:(work:PublishedWork)=>void}){
+export default function ContributorDirectory({userId,notify,onOpenWork,refreshKey=0}:{userId?:string|null;notify:(message:string)=>void;onOpenWork:(work:PublishedWork)=>void;refreshKey?:number}){
  const [contributors,setContributors]=useState<ContributorCard[]>([]);
  const [loading,setLoading]=useState(true);
  const [search,setSearch]=useState('');
@@ -33,7 +33,7 @@ export default function ContributorDirectory({userId,notify,onOpenWork}:{userId?
    setContributors(cards);
   }catch(error){notify(error instanceof Error?error.message:'Contributor profiles could not be loaded.');}
   finally{setLoading(false);}
- },[userId,notify]);
+ },[userId,notify,refreshKey]);
 
  useEffect(()=>{void loadDirectory();},[loadDirectory]);
 
