@@ -120,7 +120,7 @@ async function jpegFile(file:File):Promise<File>{
 export default function App(){
  const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
- const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
+ const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [offlineMessage,setOfflineMessage]=useState('');const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
  const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
  const [profileName,setProfileName]=useState('');const [ideaTitle,setIdeaTitle]=useState('');const [ideaBody,setIdeaBody]=useState('');
  const [tab,setTab]=useState<'works'|'ideas'|'admin'|'studio'|'community'>('works');const [reviewNote,setReviewNote]=useState<Record<string,string>>({});
@@ -158,11 +158,11 @@ export default function App(){
  },[]);
  const toggleOfflineSave=async()=>{
   if(!selected)return;
-  setOfflineSaving(true);
+  setOfflineSaving(true);setOfflineMessage('');
   try{
-   if(offlineSaved){await removeOfflineWork(selected.work_id);setOfflineSaved(false);}
-   else{await saveOfflineWork(selected);setOfflineSaved(true);}
-  }catch(error){setNotice(error instanceof Error?error.message:'Offline storage could not be updated.');}
+   if(offlineSaved){await removeOfflineWork(selected.work_id);setOfflineSaved(false);setOfflineMessage('Offline copy removed from this device.');}
+   else{await saveOfflineWork(selected);setOfflineSaved(true);setOfflineMessage('Saved on this device. This manuscript will be available when you are offline.');}
+  }catch(error){setOfflineMessage(error instanceof Error?error.message:'Offline storage could not be updated.');}
   finally{setOfflineSaving(false);}
  };
  const installApp=async()=>{
@@ -244,6 +244,7 @@ export default function App(){
   {selected&&<div className={`reader-page theme-${readerTheme}`} ref={readerContainer} onScroll={handleReaderScroll}>
     <div className="reader-progress-track"><span style={{width:`${readerProgress}%`}}/></div>
     <header className="reader-toolbar"><button className="reader-back" onClick={closeReader} aria-label="Back to library">← <span>Library</span></button><div className="reader-tools"><button className={isBookmarked?'reader-bookmark active':'reader-bookmark'} onClick={toggleBookmark}>{isBookmarked?'Saved':'☆ Save'}</button><button className={offlineSaved?'reader-offline active':'reader-offline'} onClick={toggleOfflineSave} disabled={offlineSaving}><Download size={13}/>{offlineSaving?'Saving…':offlineSaved?'Offline ✓':'Save offline'}</button><div className="reader-theme-switch" aria-label="Reading theme"><button className={readerTheme==='light'?'active':''} onClick={()=>setReaderTheme('light')} title="Light theme">A</button><button className={readerTheme==='sepia'?'active':''} onClick={()=>setReaderTheme('sepia')} title="Sepia theme">Aa</button><button className={readerTheme==='dark'?'active':''} onClick={()=>setReaderTheme('dark')} title="Dark theme">◐</button></div><div className="reader-size"><button onClick={()=>setReaderFontSize(v=>Math.max(14,v-1))} aria-label="Decrease text size">A−</button><button onClick={()=>setReaderFontSize(v=>Math.min(28,v+1))} aria-label="Increase text size">A+</button></div></div></header>
+    {offlineMessage&&<div className="reader-offline-message" role="status">{offlineMessage}</div>}
     <article className={`reader-document reader-${categoryForm(selected.category).toLowerCase().replace(/[^a-z0-9]+/g,'-')} reader-${selected.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}>
       {selected.cover&&<img className="reader-cover" src={selected.cover} alt={selected.title}/>}
       <div className="reader-kicker">{selected.category} <span>·</span> WORDSMITH LIBRARY</div>
