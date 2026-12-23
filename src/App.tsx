@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, MessageCircle, Share2, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
 import * as mammoth from 'mammoth';
@@ -8,7 +8,6 @@ import CreativeStudio from './components/CreativeStudio';
 import Community from './components/Community';
 import Magazine from './components/Magazine';
 import ContributorDirectory from './components/ContributorDirectory';
-import ContinueReading from './components/ContinueReading';
 import QuoteWall from './components/QuoteWall';
 import PromotionSpotlight from './components/PromotionSpotlight';
 import ForbiddenPanel from './components/ForbiddenPanel';
