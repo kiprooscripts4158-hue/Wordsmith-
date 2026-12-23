@@ -369,7 +369,7 @@ export default function App(){
   try{
    const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
    if(!result.value.trim())throw new Error('No readable text was found in this Word document.');
-   setEditor(current=>({...current,body:result.value.replace(/\r\n/g,'\n').trimEnd()}));
+   setPdfFile(null);setEditor(current=>({...current,body:result.value.replace(/\r\n/g,'\n').trimEnd()}));
    setNotice('Word text imported. Mammoth preserves paragraph text but not the original page design, fonts, images or complex layout. Review the manuscript before saving.');
   }catch(error){setNotice(error instanceof Error?'DOCX import failed: '+error.message:'DOCX import failed.');}
   finally{setBusy(false);event.target.value='';}
