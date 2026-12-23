@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline' https://cdn.jsdelivr.net;worker-src blob:;connect-src https://iqzekkiikzszwepuxrkl.supabase.co;img-src data: blob: https://iqzekkiikzszwepuxrkl.supabase.co">
+<meta property="og:title" content="WORDSMITH — African writing"><meta property="og:description" content="Poetry, stories, plays and screenplays. A literary home for African voices."><meta property="og:type" content="website"><meta property="og:url" content="https://white-base-d130.kiprooscripts4158.workers.dev/">
+<title>WORDSMITH — African stories and poetry</title>
+<meta name="description" content="Poetry, stories, plays and screenplays from WORDSMITH, a home for African storytelling.">
+<style>
+:root{--bg:#d9d3c4;--paper:#fbf7ee;--soft:#f1ead9;--ink:#101c38;--text:#1f2433;--gold:#8a6414;--line:#cfc3a6;--size:1.1rem;color-scheme:light}
+[data-theme=dark]{--bg:#05080f;--paper:#111a2e;--soft:#1a2540;--ink:#f4ecd8;--text:#e3ded0;--gold:#d9b25a;--line:#38456a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 Georgia,"Noto Serif",serif}
+header,main,footer{max-width:46rem;margin:auto;background:var(--paper);padding:1rem clamp(1.1rem,5vw,3rem)}
+header{text-align:center;padding-bottom:0}
+header .brand{display:block;font-size:clamp(2.3rem,12vw,4.8rem);line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.issue{display:flex;justify-content:space-between;align-items:center;border-block:1px solid var(--ink);margin:.6rem 0 0;padding:.25rem 0;font-style:italic;font-size:.85rem}
+nav.top{display:flex;gap:1.1rem;overflow-x:auto;padding:.6rem 0;white-space:nowrap;border-bottom:3px double var(--ink);font-size:.95rem}
+a{color:var(--ink);text-underline-offset:.2em}nav.top a{text-decoration:none}
+h1,h2{color:var(--ink);line-height:1.15}h1{font-size:clamp(2rem,8vw,3rem);margin:1.25rem 0 .5rem}h2{font-size:1.35rem;margin:2rem 0 .5rem;border-bottom:1px solid var(--line)}
+button,input,select,textarea{font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:2px;padding:.55rem .8rem}
+button{cursor:pointer;border-color:var(--gold)}header button{border:0;padding:0 .3rem}
+form>button,form .row>button:first-child,#new{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;margin:.8rem 0}label>input:not([type=checkbox]),label>select,label>textarea{display:block;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}.row input{flex:1;min-width:10rem}
+.cover{display:block;text-align:center;text-decoration:none;border:1px solid var(--ink);outline:4px double var(--gold);outline-offset:-10px;padding:3rem 1.5rem;margin:1.5rem 0}
+.cover b{display:block;font-size:clamp(2.2rem,10vw,3.8rem);line-height:1.05;margin:.5rem 0;overflow-wrap:anywhere}.cover em{color:var(--gold)}
+.toc{list-style:none;padding:0}.toc li{padding:.7rem 0;border-bottom:1px solid var(--line)}
+.entry{display:flex;gap:.5rem;align-items:baseline}.entry a{font-size:1.2rem;font-weight:700;text-decoration:none}
+.dots{flex:1;min-width:1rem;border-bottom:2px dotted var(--line)}.muted{opacity:.75;font-size:.92rem;font-style:italic}
+article>h1,article>h1+p{text-align:center}
+.body{font-size:var(--size);line-height:1.8;overflow-wrap:break-word;margin-top:1.5rem}
+.body p{margin:0;text-align:left}.body p+p{text-indent:1.6em}
+.body:not(.verse)>p:first-child::first-letter{float:left;font-size:3.4em;line-height:.9;padding:.05em .1em 0 0;color:var(--gold)}
+.body.verse{max-width:30rem;margin-inline:auto}.verse p{margin:0 0 1.3em}.verse p+p{text-indent:0}
+.verse span{display:block;white-space:pre-wrap;padding-left:1.5em;text-indent:-1.5em}
+.Screenplay{font-family:"Courier Prime",Courier,monospace}.Children{font-size:calc(var(--size)*1.25)}
+.body h2{text-align:center;border:0}
+.book{overflow:hidden;border-block:1px solid var(--line);margin-top:1rem;padding:1rem 0;touch-action:pan-y}
+.book .body{position:relative;height:62vh;min-height:20rem;column-gap:3rem;column-fill:auto;margin:0;max-width:none;transition:transform .25s}
+.turn{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin:.5rem 0}
+@media(prefers-reduced-motion:reduce){.book .body{transition:none}}
+footer{border-top:3px double var(--ink);font-size:.85rem;text-align:center}
+[role=status]{font-weight:700;color:var(--gold)}
+.body{line-height:var(--lead,1.8)}
+@media print{header,footer,.turn,.row,main section,[role=status]{display:none!important}body,header,main{background:#fff;color:#000}.book{overflow:visible;border:0}.book .body{height:auto;column-width:auto!important;transform:none!important}}
+body{padding-bottom:4.5rem}#acct{background:var(--ink);color:var(--paper);padding:.35rem 1rem;border-radius:2rem;text-decoration:none;font-style:normal}
+.tabs{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(6,1fr);background:#101c38;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{color:#fff;text-align:center;padding:.9rem 0;font:600 .8rem system-ui,sans-serif;text-decoration:none;border-top:3px solid transparent}.tabs a.on{color:#e9b949;border-color:#e9b949}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:1rem;list-style:none;padding:0}
+.grid .tile,.grid .cover{display:flex;flex-direction:column;height:100%;margin:0;padding:.9rem;color:#fff;text-decoration:none;text-align:left;background:#1f3a6e;border:0;outline:0;border-radius:3px 9px 9px 3px;box-shadow:inset 6px 0 #0004}
+.grid .tile{min-height:6.5rem;justify-content:flex-end}.grid .cover{aspect-ratio:2/3;justify-content:space-between;overflow:hidden}
+.grid .cover b{font-size:1.15rem;line-height:1.2;margin:0}.grid span{font-size:.8rem}
+.grid li:nth-child(5n+2)>a{background:#6b2d5c}.grid li:nth-child(5n+3)>a{background:#14584f}.grid li:nth-child(5n+4)>a{background:#8a2b2b}.grid li:nth-child(5n)>a{background:#7a4d0b}
+.join{border:1px solid var(--gold);padding:0 1rem .5rem;text-align:center;margin-bottom:1rem}.join .row{justify-content:center}
+@media print{.tabs{display:none}}
+.choice-tiles{display:flex;flex-wrap:wrap;gap:.5rem;margin:.45rem 0}.choice-tile{border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:.45rem .8rem;font-size:.88rem}.choice-tile.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}select.tile-select-source{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}.community-card h3{font-size:1.05rem}.community-card form{border-top:1px solid var(--line);padding-top:.6rem}</style></head><body>
+<header><a class="brand" href="#/">WORDSMITH</a>
+<div class="issue"><button id="theme" aria-label="Switch light or dark">◐</button><span>African writing</span><a id="acct" href="#/me">Sign in</a></div>
+<nav class="tabs" aria-label="Main"><a href="#/">Home</a><a href="#/read">Read</a><a href="#/community">Community</a><a href="#/magazine">Magazine</a><a href="#/desk">Write</a><a href="#/me">Account</a></nav></header>
+<main id="app" aria-live="polite"></main>
+<footer>Every work remains the property of its author. <a href="#/terms">Terms</a> · <a href="#/privacy">Privacy</a></footer>
+<script>
+const URL_='https://iqzekkiikzszwepuxrkl.supabase.co',KEY='sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA';
+const CATS=['Poetry','Short story','Novel','Play','Screenplay','Essay','Memoir',"Children's",'Literary criticism','Experimental literature'];
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store=(s,k,v)=>{try{if(v===undefined)return s().getItem(k);v===null?s().removeItem(k):s().setItem(k,v)}catch{return null}};
+const local=()=>localStorage,tab=()=>sessionStorage;
+let session=JSON.parse(store(tab,'ws-session')||'null'),dirty=false;
+
+async function call(path,{method='GET',body,auth,prefer,retry=true}={}){
+  const h={apikey:KEY,'Content-Type':'application/json'};
+  if(auth&&session)h.Authorization='Bearer '+session.access_token;
+  if(prefer)h.Prefer=prefer;
+  const r=await fetch(URL_+path,{method,headers:h,body:body&&JSON.stringify(body)});
+  if(r.status===401&&auth&&retry&&session){await signIn('refresh_token',{refresh_token:session.refresh_token});return call(path,{method,body,auth,prefer,retry:false})}
+  const t=await r.text(),d=t?JSON.parse(t):null;
+  if(!r.ok)throw Error(d?.message||d?.msg||d?.error_description||'Request failed');
+  return d;
+}
+async function signIn(grant,body){
+  try{session=await call('/auth/v1/token?grant_type='+grant,{method:'POST',body})}
+  catch(e){session=null;store(tab,'ws-session',null);throw e}
+  store(tab,'ws-session',JSON.stringify(session));
+}
+const say=m=>{const s=document.getElementById('status');if(s)s.textContent=m};
+const date=d=>new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+
+const listing='/rest/v1/published_works?select=work_id,title,category,author,summary,published_at,cover&order=published_at.desc&limit=500';
+const line=w=>`<li><div class="entry"><a href="#/work/${w.work_id}">${esc(w.title)}</a><span class="dots"></span><span>${esc(w.author)}</span></div><div class="muted">${esc(w.summary)}</div></li>`;
+const NAMES={'Short story':'Stories',Novel:'Novels',Play:'Plays',Screenplay:'Screenplays',Essay:'Essays'};
+const cards=l=>l.map(w=>`<li><a class="cover" ${art(w.cover)} href="#/work/${w.work_id}"><b>${esc(w.title)}</b><span>${esc(w.author)}<br>${esc(w.category)}</span></a></li>`).join('');
+const tiles=works=>`<ul class="grid">${CATS.map(c=>{const n=works.filter(w=>w.category===c).length;return `<li><a class="tile" href="#/section/${esc(c)}"><b>${esc(NAMES[c]||c)}</b><span>${n} ${n===1?'piece':'pieces'}</span></a></li>`}).join('')}</ul>`;
+async function startGoogle(){
+  const x=await call('/auth/v1/settings').catch(()=>null);
+  if(x?.external?.google)return google();
+  alert('Google sign-in is not switched on yet. Please use email for now.');
+}
+async function home(){
+  const works=await call(listing);
+  app.innerHTML=`${session?'':'<div class="join"><h2>Welcome to WORDSMITH</h2><p>Read freely. Sign in to save, comment and write.</p><div class="row"><button id="em">Sign in</button><button id="reg">Create account</button></div></div>'}<div class="row"><input id="q" type="search" placeholder="Find a title or author" aria-label="Search"></div><h2>Latest</h2><ul class="grid" id="found"></ul><h2>Browse</h2>${tiles(works)}`;
+  const q=app.querySelector('#q'),draw=()=>{const t=q.value.trim().toLowerCase();app.querySelector('#found').innerHTML=cards(works.filter(w=>(w.title+w.author+w.summary).toLowerCase().includes(t)).slice(0,t?100:6))||`<li>${t?'Nothing matches.':'The first pieces are on their way.'}</li>`};
+  q.oninput=draw;draw();
+  act(app.querySelector('#reg'),()=>login(true));act(app.querySelector('#em'),()=>{location.hash='#/me'});
+}
+async function read(){
+  app.innerHTML=`<h1>Read</h1>${tiles(await call(listing))}<h2>More</h2><ul class="grid">${[['magazine','Magazine'],['people','Contributors'],['studio','Studio'],['about','About']].map(([h,t])=>`<li><a class="tile" href="#/${h}"><b>${t}</b></a></li>`).join('')}</ul>`;
+}
+async function section(raw){
+  const c=decodeURIComponent(raw||'');if(!CATS.includes(c))return read();
+  const works=(await call(listing)).filter(w=>w.category===c);
+  app.innerHTML=`<p><a href="#/read">‹ All sections</a></p><h1>${esc(NAMES[c]||c)}</h1>${works.length?`<ul class="grid">${cards(works)}</ul>`:'<p class="muted">Awaiting its first piece.</p>'}`;
+}
+function paginate(id){
+  const body=app.querySelector('article .body'),book=document.createElement('div'),bar=document.createElement('div');
+  book.className='book';bar.className='turn';body.before(book);book.append(body);
+  bar.innerHTML='<button>‹ Back</button><span aria-live="polite"></span><button>Turn page ›</button><button>Scroll view</button>';book.after(bar);
+  const [back,next,flat]=bar.querySelectorAll('button'),label=bar.querySelector('span'),key='ws-page-'+id;
+  let n=+store(local,key)||0,total=1,step=0,on=true;
+  const show=()=>{n=Math.max(0,Math.min(n,total-1));body.style.transform=`translateX(${-n*step}px)`;label.textContent=`${n+1} of ${total}`;back.disabled=!n;next.disabled=n>=total-1;store(local,key,n)};
+  const layout=()=>{if(!on||!body.isConnected)return;const w=book.clientWidth;body.style.columnWidth=w+'px';step=w+48;total=Math.max(1,Math.round((body.scrollWidth+48)/step));show()};
+  back.onclick=()=>{n--;show()};next.onclick=()=>{n++;show()};
+  flat.onclick=()=>{on=!on;book.className=on?'book':'';if(!on)body.style.transform='';back.hidden=next.hidden=label.hidden=!on;flat.textContent=on?'Scroll view':'Page view';layout()};
+  let x;book.ontouchstart=e=>x=e.touches[0].clientX;book.ontouchend=e=>{const d=e.changedTouches[0].clientX-x;if(on&&Math.abs(d)>50){n+=d<0?1:-1;show()}};
+  onkeydown=e=>{if(on&&body.isConnected&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&/^Arrow(Left|Right)$/.test(e.key)){n+=e.key==='ArrowRight'?1:-1;show()}};
+  onresize=layout;layout();
+  return {layout,go:h=>{if(on){n=Math.floor(h.offsetLeft/step);show()}else h.scrollIntoView()}};
+}
+let pager;
+const VERSE=['Poetry','Play','Screenplay','Experimental literature'];
+function format(w,heads){
+  const verse=VERSE.includes(w.category);let out='',st=[];
+  const flush=()=>{if(st.length)out+='<p>'+st.map(l=>'<span>'+esc(l)+'</span>').join('')+'</p>';st=[]};
+  for(const l of String(w.body).replace(/\r/g,'').split('\n')){
+    const h=l.match(/^## (.+)$/);
+    if(h){flush();heads.push(esc(h[1]));out+=`<h2 id="ch${heads.length}">${esc(h[1])}</h2>`}
+    else if(!l.trim())flush();
+    else if(verse)st.push(l);
+    else out+='<p>'+esc(l.trim())+'</p>';
+  }
+  flush();return out;
+}
+function render(w){
+  const heads=[],body=format(w,heads);
+  return `<article>${w.cover?`<img src="${esc(w.cover)}" alt="Cover of ${esc(w.title)}" style="display:block;max-width:60%;margin:1rem auto">`:''}<h1>${esc(w.title)}</h1><p class="muted">${esc(w.category)} by ${esc(w.author)}${w.published_at?', '+date(w.published_at):''} &middot; ${Math.max(1,Math.round(String(w.body).split(/\s+/).length/220))} min read</p>
+  ${heads.length>1?`<nav class="row">${heads.map((t,i)=>`<button data-ch="ch${i+1}">${t}</button>`).join('')}</nav>`:''}
+  <div class="row"><button data-size="-.1" aria-label="Smaller text">A−</button><button data-size=".1" aria-label="Larger text">A+</button><button data-lead>Spacing</button><button data-share>Share</button></div><p id="shared" role="status"></p>
+  <div class="body ${VERSE.includes(w.category)?'verse':''} ${esc(w.category.split(/[ ']/)[0])}">${body}</div></article>`;
+}
+app.addEventListener('click',e=>{
+  const {ch,size,share,lead}=e.target.dataset;
+  if(lead!==undefined){const v={'1.8':'2.2','2.2':'1.5','1.5':'1.8'}[store(local,'ws-lead')||'1.8'];store(local,'ws-lead',v);document.documentElement.style.setProperty('--lead',v);pager?.layout()}
+  if(share!==undefined){const d={title:document.title,url:location.href};
+    (navigator.share?navigator.share(d):navigator.clipboard.writeText(d.url).then(()=>{document.getElementById('shared').textContent='Link copied'})).catch(()=>{})}
+  if(ch){const h=document.getElementById(ch);pager?pager.go(h):h.scrollIntoView()}
+  if(size){const now=parseFloat(store(local,'ws-size'))||1.1,v=Math.min(1.8,Math.max(.9,now+ +size));store(local,'ws-size',v);document.documentElement.style.setProperty('--size',v+'rem');pager?.layout()}
+});
+async function work(id){
+  const [w]=await call('/rest/v1/published_works?work_id=eq.'+encodeURIComponent(id));
+  app.innerHTML=w?render(w):'<h1>This work is not available</h1><p><a href="#/">Back to the contents</a></p>';
+  if(!w)return;document.title=w.title+' — WORDSMITH';
+  pager=paginate(id);
+  await extras(id).catch(()=>{});
+}
+function about(){app.innerHTML=`<h1>About WORDSMITH</h1><p>A home for African literature, poetry and screen stories, founded by Kiprotich Aron, who writes as Wordsmith.</p>
+<h2>Your reading</h2><p>Reading needs no account. This site sets no advertising or analytics trackers. Your text size and theme stay on your device. Works are delivered by our database provider, Supabase, which keeps technical request logs.</p>
+<h2>Accounts</h2><p>Accounts are for people aged 18 or older. We store your email address, your sign-in record and the writing you save. Your drafts are private. When you submit a work, the site owner can read it, and after it is published the owner can see later changes. To have your account deleted, ask the site owner.</p><h2>Rights</h2><p>Authors keep their copyright. Please share a link instead of copying a work.</p>`}
+
+const b64=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function google(){
+  const v=b64(crypto.getRandomValues(new Uint8Array(48)));store(tab,'ws-pkce',v);
+  const c=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
+  location.assign(URL_+'/auth/v1/authorize?provider=google&code_challenge_method=s256&code_challenge='+c+'&redirect_to='+encodeURIComponent(location.origin+'/'));
+}
+async function returned(){
+  const q=new URLSearchParams(location.search),code=q.get('code'),err=q.get('error_description');
+  if(!code&&!err)return;
+  const v=store(tab,'ws-pkce');store(tab,'ws-pkce',null);history.replaceState(null,'','/#/desk');
+  if(err)return alert(err);
+  if(v)try{await signIn('pkce',{auth_code:code,code_verifier:v})}catch(e){alert(e.message)}
+}
+function login(joining){
+  app.innerHTML=`<h1>${joining?'Create your account':'Sign in'}</h1><form><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password${joining?' (10 characters or more)':''}<input name="password" type="password" required ${joining?'minlength="10" autocomplete="new-password"':'autocomplete="current-password"'}></label>${joining?'<label><input type="checkbox" required> I am 18 or older and have read the <a href="#/about">About page</a></label>':''}<button>${joining?'Create account':'Sign in'}</button></form><p><button id="swap">${joining?'I already have an account':'Create an account'}</button></p><p id="status" role="status"></p>`;
+  app.querySelector('#swap').onclick=()=>login(!joining);
+
+  app.querySelector('form').onsubmit=async e=>{e.preventDefault();try{
+    const body=Object.fromEntries(new FormData(e.target));
+    if(joining){const d=await call('/auth/v1/signup',{method:'POST',body});if(!d.access_token)return say('Check your email to confirm, then sign in.');session=d;store(tab,'ws-session',JSON.stringify(d))}
+    else await signIn('password',body);
+    route()}catch(x){say(x.message)}};
+}
+const isOwner=()=>call('/rest/v1/rpc/am_i_owner',{method:'POST',auth:true,body:{}});
+async function desk(){
+  if(!session)return login();
+  const owner=await isOwner();
+  const [works,pubs]=await Promise.all([call('/rest/v1/works?order=updated_at.desc',{auth:true}),call('/rest/v1/published_works?select=work_id,updated_at',{auth:true})]);
+  const state=w=>{if(w.status==='submitted')return 'Waiting for review';if(w.status==='declined')return 'Declined';if(w.status==='returned')return 'Returned with a note';const p=pubs.find(p=>p.work_id===w.id);return !p?'Draft':new Date(w.updated_at)>new Date(p.updated_at)?'Published, with unpublished changes':'Published'};
+  app.innerHTML=`<h1>${owner?'Owner desk':'Your writing'}</h1><div class="row"><button id="new">New work</button>${owner?'<button id="backup">Download backup</button><label>Import works from a backup<input type="file" id="imp" accept=".json"></label>':''}<button id="out">Sign out</button></div><p id="status" role="status"></p>
+  ${owner?`<p>${pubs.length} published · ${works.filter(w=>w.status==='submitted').length} waiting for review · ${works.filter(w=>w.status==='draft').length} of your drafts</p>`:''}
+  <ul class="toc">${works.map(w=>`<li><div class="entry"><a href="#/desk/${w.id}">${esc(w.title)}</a><span class="dots"></span><span class="muted">${state(w)}</span></div></li>`).join('')||'<li>No works yet. Choose New work to start.</li>'}</ul>`;
+  if(owner)api('audit_log?order=id.desc&limit=10').then(a=>{if(a.length&&app.querySelector('#new'))app.insertAdjacentHTML('beforeend','<h2>Recent activity</h2><ul class="toc">'+a.map(x=>`<li>${esc(x.action)}: ${esc(x.title)} <span class="muted">${date(x.at)}</span></li>`).join('')+'</ul>')}).catch(()=>{});
+  app.querySelector('#new').onclick=()=>location.hash='#/desk/new';
+  app.querySelector('#out').onclick=()=>{session=null;store(tab,'ws-session',null);route()};
+  if(owner)act(app.querySelector('#imp'),async e=>{
+    const file=JSON.parse(await e.target.files[0].text()),list=file.works||[];
+    const rows=list.filter(w=>!works.some(x=>x.title===w.title)).map(({title,category,author,summary,body})=>({title,category,author,summary,body}));
+    if(rows.length)await api('works','POST',rows);
+    const have=await api('studio?select=title,kind'),extra=(file.studio||[]).filter(x=>!have.some(h=>h.title===x.title&&h.kind===x.kind)).map(({kind,title,body})=>({kind,title,body}));
+    if(extra.length)await api('studio','POST',extra);
+    await desk();say(rows.length+' works imported as drafts, '+extra.length+' Studio items.')},'onchange');
+  if(owner)app.querySelector('#backup').onclick=async()=>{try{
+    const data={works,published:await call('/rest/v1/published_works',{auth:true}),revisions:await call('/rest/v1/work_revisions?order=id.desc&limit=1000',{auth:true})};
+    const a=document.createElement('a');a.href=window.URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='wordsmith-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();say('Backup downloaded')}catch(x){say(x.message)}};
+}
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+async function readPdf(file,verse){
+  const lib=await import(PDFJS+'pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';
+  const doc=await lib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,pages=[];
+  if(doc.numPages>300)throw Error('This PDF has more than 300 pages. Split it first.');
+  for(let n=1;n<=doc.numPages;n++){
+    const {items}=await (await doc.getPage(n)).getTextContent(),lines=[];
+    items.filter(i=>i.str&&i.str.trim()&&Math.abs(i.transform[1])<.01)
+     .sort((a,b)=>b.transform[5]-a.transform[5]||a.transform[4]-b.transform[4])
+     .forEach(i=>{const y=i.transform[5],h=i.height||10;let l=lines[lines.length-1];
+       if(!l||Math.abs(l.y-y)>h*.5)lines.push(l={y,h,parts:[]});l.parts.push(i)});
+    lines.forEach(l=>{l.parts.sort((a,b)=>a.transform[4]-b.transform[4]);l.x=l.parts[0].transform[4];let end=l.x,t='';
+      for(const i of l.parts){if(t&&i.transform[4]-end>l.h*.2&&!/\s$/.test(t))t+=' ';t+=i.str;end=i.transform[4]+i.width}
+      l.text=t.replace(/\s+$/,'');l.end=end});
+    pages.push(lines);
+  }
+  const key=l=>l.text.replace(/\d+/g,'#').trim(),seen={};
+  pages.forEach(p=>new Set([p[0],p[p.length-1]].filter(Boolean).map(key)).forEach(k=>seen[k]=(seen[k]||0)+1));
+  const clean=pages.map(p=>p.filter((l,i)=>!((i===0||i===p.length-1)&&(/^\s*(page\s*)?\d+(\s*(of|\/)\s*\d+)?\s*$/i.test(l.text)||seen[key(l)]>Math.max(2,pages.length/2)))));
+  const all=clean.flat();if(!all.length)throw Error('No text found. This looks like a scanned PDF (pictures of pages).');
+  const left=Math.min(...all.map(l=>l.x)),right=Math.max(...all.map(l=>l.end));
+  const gaps=clean.flatMap(p=>p.slice(1).map((l,i)=>p[i].y-l.y)).sort((a,b)=>a-b),usual=gaps[Math.floor(gaps.length*.3)]||14;
+  let out='',prev=null;
+  for(const p of clean)p.forEach((l,i)=>{
+    const gap=i>0&&p[i-1].y-l.y>usual*1.4;
+    if(verse){out+=(prev?(gap?'\n\n':'\n'):'')+' '.repeat(Math.max(0,Math.round((l.x-left)/(l.h*.3))))+l.text.trim()}
+    else{const fresh=!prev||gap||l.x-left>l.h*.8||(prev.end<left+(right-left)*.8&&/[.!?:"”’']$/.test(prev.text));
+      out+=(prev?(fresh?'\n\n':(/-$/.test(prev.text)?'':' ')):'')+l.text.trim()}
+    prev=l;
+  });
+  return out;
+}
+async function editor(id){
+  if(!session)return login();
+  let w={title:'',category:'Poetry',author:'',summary:'',body:''};
+  if(id!=='new'){[w]=await call('/rest/v1/works?id=eq.'+encodeURIComponent(id),{auth:true});if(!w)return desk()}
+  const owner=await isOwner(),key='ws-draft-'+id,kept=JSON.parse(store(local,key)||'null'),v={...w,...kept};if(id==='new'&&!v.author&&owner)v.author='Wordsmith';
+  app.innerHTML=`<p><a href="#/desk">Back to the desk</a></p><form>
+  <label>Title<input name="title" required maxlength="160" value="${esc(v.title)}"></label>
+  <label>Form<select name="category">${CATS.map(c=>`<option${c===v.category?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  <label>Author<input name="author" required maxlength="100" value="${esc(v.author)}"></label>
+  <label>Cover picture (public, even on a draft)<input type="file" data-pic="cover" accept="image/*"></label><input type="hidden" name="cover" value="${esc(v.cover||'')}">
+  <label>Short summary<input name="summary" maxlength="600" value="${esc(v.summary)}"></label>
+  <label>Upload a PDF or text file (choose the form first)<input type="file" id="doc" accept=".pdf,.txt"></label>
+  <label>Text (start a chapter heading with ##; leave a blank line between stanzas)<textarea name="body" rows="18">${'\n'+esc(v.body)}</textarea></label><p class="muted" id="count"></p>${id==='new'?'':'<p><button type="button" id="hist">Version history</button></p><ul class="toc" id="versions"></ul>'}
+  <label><input type="checkbox" id="rights"> I own this work or have the author’s permission, and it may be published here</label>
+  <div class="row"><button>Save draft</button><button type="button" id="pub">${owner?'Publish':'Submit for review'}</button><button type="button" id="prev">Preview</button>${owner?'<button type="button" id="un">Unpublish</button><button type="button" id="back">Return to writer</button><button type="button" id="decline">Decline</button>':''}</div>${w.note?`<p><strong>Note from the editor:</strong> ${esc(w.note)}</p>`:''}${owner?'<label>Note to the writer<input id="note" maxlength="1000"></label>':''}</form><p id="status" role="status">${kept?'Restored unsaved text from this device.':''}</p><div id="preview"></div>`;
+  const f=app.querySelector('form'),values=()=>{const o=Object.fromEntries(new FormData(f));o.body=o.body.replace(/\r\n/g,'\n');return o};
+  dirty=!!kept;
+  app.querySelector('#doc').onchange=async e=>{const file=e.target.files[0];if(!file)return;say('Reading the file…');
+    try{if(file.size>15e6)throw Error('Choose a file under 15 MB.');
+      const text=/\.pdf$/i.test(file.name)?await readPdf(file,VERSE.includes(f.category.value)):await file.text();
+      f.body.value=f.body.value.trim()?f.body.value+'\n\n'+text:text;if(!f.title.value)f.title.value=file.name.replace(/\.\w+$/,'').slice(0,160);
+      f.body.dispatchEvent(new Event('input',{bubbles:true}));app.querySelector('#preview').innerHTML=render(values());say('File added. Check the preview below, then save.')}
+    catch(x){say(x.message)}e.target.value=''};
+  f.oninput=e=>{if(e.target.id==='doc')return;if(e.target.id==='rights'||e.target.id==='note')return;dirty=true;store(local,key,JSON.stringify(values()));say('Not saved yet')};
+  const count=()=>{const t=f.body.value;app.querySelector('#count').textContent=(t.trim()?t.trim().split(/\s+/).length:0)+' words, '+t.length+' characters'};
+  let chain=Promise.resolve(),timer;
+  const save=status=>chain=chain.catch(()=>{}).then(()=>doSave(status));
+  f.addEventListener('input',e=>{if(!e.target.name)return;count();clearTimeout(timer);
+    timer=setTimeout(()=>{if(f.isConnected&&id!=='new'&&w.status==='draft'&&f.checkValidity())save().catch(x=>say(x.message+' Your text is kept on this device.'))},8000)});
+  count();
+  app.querySelector('#hist')?.addEventListener('click',async()=>{try{
+    const list=await api('work_revisions?order=id.desc&work_id=eq.'+w.id),ul=app.querySelector('#versions');
+    ul.innerHTML=list.map((x,i)=>`<li>${esc(new Date(x.saved_at).toLocaleString())}: ${esc(x.snapshot.title)} <button type="button" data-v="${i}">Restore</button></li>`).join('')||'<li>No earlier versions yet.</li>';
+    ul.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const o=list[b.dataset.v].snapshot;for(const k of ['title','category','author','summary','body'])f[k].value=o[k];f.body.dispatchEvent(new Event('input',{bubbles:true}));say('Old version loaded. Check it, then save.')})}catch(x){say(x.message)}});
+  async function doSave(status){
+    if(!f.reportValidity())return false;say('Saving…');
+    const data=values();if(!owner)data.status=status||'draft';
+    const rows=id==='new'
+      ?await call('/rest/v1/works',{method:'POST',auth:true,body:data,prefer:'return=representation'})
+      :await call(`/rest/v1/works?id=eq.${w.id}&version=eq.${w.version}`,{method:'PATCH',auth:true,body:data,prefer:'return=representation'});
+    if(!rows.length)throw Error('This work changed elsewhere. Copy your text, then reload.');
+    w=rows[0];if(['title','category','author','summary','body'].every(k=>values()[k]===data[k])){store(local,key,null);dirty=false}
+    if(id==='new'){id=w.id;history.replaceState(null,'','#/desk/'+id)}
+    say('Saved');return true;
+  }
+  const run=fn=>async e=>{e.preventDefault();try{await fn()}catch(x){say(x.message+' Your text is still here.')}};
+  f.onsubmit=run(()=>save());
+  app.querySelector('#prev').onclick=()=>app.querySelector('#preview').innerHTML=render(values());
+  app.querySelector('#pub').onclick=run(async()=>{
+    if(!app.querySelector('#rights').checked)return say('Tick the rights box first.');
+    if(!owner){if(!values().body.trim())return say('Write something first.');if(await save('submitted'))say('Sent for review.');return}
+    if(await save()){await call('/rest/v1/rpc/publish_work',{method:'POST',auth:true,body:{p_id:w.id,p_version:w.version}});say('Published')}});
+  if(owner)app.querySelector('#back').onclick=run(async()=>{if(id==='new'||w.status!=='submitted')return say('Only a submitted work can be returned.');[w]=await call('/rest/v1/works?id=eq.'+w.id,{method:'PATCH',auth:true,body:{status:'returned',note:app.querySelector('#note').value},prefer:'return=representation'});say('Returned to the writer.')});
+  if(owner)app.querySelector('#decline').onclick=run(async()=>{if(id==='new'||w.status!=='submitted')return say('Only a submitted work can be declined.');[w]=await api('works?id=eq.'+w.id,'PATCH',{status:'declined',note:app.querySelector('#note').value},'return=representation');say('Declined.')});
+  if(owner)app.querySelector('#un').onclick=run(async()=>{if(id==='new')return say('This work is not published.');await call('/rest/v1/published_works?work_id=eq.'+w.id,{method:'DELETE',auth:true});say('Unpublished. The draft is kept.')});
+}
+const api=(path,method='GET',body,prefer)=>call('/rest/v1/'+path,{method,body,prefer,auth:true});
+const $=q=>app.querySelector(q);
+const act=(el,fn,ev='onclick')=>el&&(el[ev]=async e=>{e.preventDefault();try{await fn(e)}catch(x){say(x.message)}});
+
+async function extras(id){
+  const me=session?.user?.id;
+  const [likes,comments,marks,owner]=await Promise.all([api('rpc/like_count','POST',{p:id}),api('comments?order=created_at&work_id=eq.'+id),me?api('marks?work_id=eq.'+id):[],me?isOwner():false]);
+  const has=k=>marks.some(m=>m.kind===k);
+  const box=document.createElement('section');
+  box.innerHTML=`<div class="row"><button id="like">${has('like')?'Liked':'Like'} (${+likes||0})</button><button id="keep">${has('save')?'On your shelf':'Save to shelf'}</button></div><p id="status" role="status"></p><h2>Comments</h2>
+  <ul class="toc">${comments.map(c=>`<li><strong>${esc(c.name)}</strong>${c.hidden?' (hidden)':''}${owner&&c.reported?' (reported)':''}<br>${esc(c.body)}<div class="row">${owner?`<button data-hide="${c.id}" data-now="${c.hidden}">${c.hidden?'Show':'Hide'}</button>`:''}${c.user_id===me||owner?`<button data-del="${c.id}">Delete</button>`:me?`<button data-rep="${c.id}">Report</button>`:''}</div></li>`).join('')||'<li>No comments yet.</li>'}</ul>
+  ${me?'<form><label>Your public name<input name="name" required maxlength="60"></label><label>Comment<textarea name="body" required maxlength="2000" rows="3"></textarea></label><button>Post comment</button></form>':'<p><a href="#/desk">Sign in</a> to like, save or comment.</p>'}`;
+  $('article').append(box);
+  const again=async()=>{box.remove();await extras(id)};
+  for(const k of ['like','save'])act(box.querySelector(k==='like'?'#like':'#keep'),async()=>{if(!me)return location.hash='#/desk';
+    has(k)?await api(`marks?work_id=eq.${id}&kind=eq.${k}`,'DELETE'):await api('marks','POST',{work_id:id,kind:k});await again()});
+  act(box.querySelector('form'),async e=>{await api('comments','POST',{work_id:id,...Object.fromEntries(new FormData(e.target))});await again()},'onsubmit');
+  box.querySelectorAll('[data-hide]').forEach(b=>act(b,async()=>{await api('comments?id=eq.'+b.dataset.hide,'PATCH',{hidden:b.dataset.now!=='true',reported:false});await again()}));
+  box.querySelectorAll('[data-del]').forEach(b=>act(b,async()=>{if(b.textContent!=='Tap again to delete')return b.textContent='Tap again to delete';await api('comments?id=eq.'+b.dataset.del,'DELETE');await again()}));
+  box.querySelectorAll('[data-rep]').forEach(b=>act(b,async()=>{await api('rpc/report_comment','POST',{p:b.dataset.rep});say('Reported to the owner.')}));
+}
+async function me(){
+  if(!session)return login();
+  const owner=await isOwner();
+  const [saved,ideas,flagged]=await Promise.all([api('marks?kind=eq.save&select=work_id,published_works(title,author)&user_id=eq.'+session.user.id),api('ideas?order=created_at.desc'),owner?api('comments?reported=is.true'):[]]);
+  app.innerHTML=`<h1>My shelf</h1><ul class="toc">${saved.map(m=>`<li><a href="#/work/${m.work_id}">${esc(m.published_works?.title)}</a> by ${esc(m.published_works?.author)}</li>`).join('')||'<li>Save a work to find it here.</li>'}</ul>
+  ${flagged.length?`<h2>Reported comments</h2><ul class="toc">${flagged.map(c=>`<li><a href="#/work/${c.work_id}">${esc(c.body.slice(0,80))}</a></li>`).join('')}</ul>`:''}
+  <h2>${owner?'Ideas and messages':'Send an idea or message'}</h2><form id="idea"><label>Subject<input name="title" required maxlength="160"></label><label>Details<textarea name="body" required maxlength="3000" rows="4"></textarea></label><button>Send</button></form>
+  <ul class="toc">${ideas.map(i=>`<li><strong>${esc(i.title)}</strong><br>${esc(i.body)}<br>${owner?`<select data-idea="${i.id}">${['New','Reviewed','Accepted','Declined'].map(x=>`<option${x===i.status?' selected':''}>${x}</option>`).join('')}</select>`:esc(i.status)}</li>`).join('')}</ul>
+  <h2>Account</h2><form id="pw"><label>New password<input name="password" type="password" required minlength="10" autocomplete="new-password"></label><button>Change password</button></form>
+  <div class="row"><button id="bye">Sign out</button><button id="erase">Delete my account</button></div><p id="status" role="status"></p>`;
+  act($('#idea'),async e=>{await api('ideas','POST',Object.fromEntries(new FormData(e.target)));await me();say('Sent.')},'onsubmit');
+  app.querySelectorAll('[data-idea]').forEach(el=>el.onchange=()=>api('ideas?id=eq.'+el.dataset.idea,'PATCH',{status:el.value}).then(()=>say('Updated.'),x=>say(x.message)));
+  act($('#pw'),async e=>{await call('/auth/v1/user',{method:'PUT',auth:true,body:Object.fromEntries(new FormData(e.target))});e.target.reset();say('Password changed.')},'onsubmit');
+  const out=()=>{session=null;store(tab,'ws-session',null);location.hash='#/'};
+  act($('#bye'),out);
+  act($('#erase'),async e=>{if(e.target.textContent!=='Tap again: this also removes your works')return e.target.textContent='Tap again: this also removes your works';await removeImages();await api('rpc/delete_my_account','POST',{});out()});
+}
+async function studio(id){
+  if(!session)return login();
+  const items=await api('studio?order=updated_at.desc'),cur=items.find(i=>i.id===id)||{kind:'Story project',title:'',body:''};
+  app.innerHTML=`<h1>Writing Studio</h1><p>Private to you: projects, characters, research and poems.</p><form><label>Type<select name="kind">${['Story project','Film project','Character','Research','Poem'].map(k=>`<option${k===cur.kind?' selected':''}>${k}</option>`).join('')}</select></label><label>Title<input name="title" required maxlength="160" value="${esc(cur.title)}"></label><label>Notes, chapters or scenes<textarea name="body" rows="12" maxlength="100000">${'\n'+esc(cur.body)}</textarea></label><div class="row"><button>Save</button>${cur.id?'<button type="button" id="new">New item</button><button type="button" id="del">Delete</button>':''}</div></form><p id="status" role="status"></p><ul class="toc">${items.map(i=>`<li><a href="#/studio/${i.id}">${esc(i.title)}</a> <span class="muted">${esc(i.kind)}</span></li>`).join('')}</ul>`;
+  $('form').oninput=()=>{dirty=true;say('Not saved yet')};
+  act($('form'),async e=>{const body={...Object.fromEntries(new FormData(e.target)),updated_at:new Date().toISOString()};
+    const [row]=await api(cur.id?'studio?id=eq.'+cur.id:'studio',cur.id?'PATCH':'POST',body,'return=representation');dirty=false;history.replaceState(null,'','#/studio/'+row.id);await studio(row.id);say('Saved')},'onsubmit');
+  act($('#new'),()=>{location.hash='#/studio'});
+  act($('#del'),async e=>{if(e.target.textContent!=='Tap again to delete')return e.target.textContent='Tap again to delete';await api('studio?id=eq.'+cur.id,'DELETE');location.hash='#/studio'});
+}
+const page_=(t,ps)=>app.innerHTML=`<h1>${t}</h1><p class="muted">Plain-language draft, 22 December 2026. Not yet reviewed by a lawyer.</p>${ps.map(x=>`<p>${x}</p>`).join('')}`;
+const terms=()=>page_('Terms',['You must be 18 or older to hold an account.','You keep the copyright in your work. By submitting it you allow WORDSMITH to display the approved version here. This permission is not exclusive.','Submit only work you wrote or have permission to share. No harassment, hatred, or content that breaks the law.','The owner may return, unpublish or hide material. To ask for removal or to dispute a decision, send a message from My shelf.','Sending an idea does not transfer ownership of it.']);
+const privacy=()=>page_('Privacy',['We store your email address, sign-in records, writing, comments, likes, shelf and messages.','Drafts you have not submitted and Studio items are hidden from other users and from the owner desk. The database administrator can technically access stored data.','Supabase stores the data in the European Union (Frankfurt). The website host and Supabase keep technical request logs. There are no advertising or analytics trackers.','You can delete your account from My shelf. This removes your works, comments and messages from the live database. You may also complain to the Office of the Data Protection Commissioner in Kenya.']);
+async function people(id){
+  const [list,works]=await Promise.all([api('profiles?order=name'),call(listing)]),p=list.find(x=>x.user_id===id);
+  if(p){app.innerHTML=`${face(p.photo)}<h1>${esc(p.name)}</h1><p class="muted">${esc(p.interests)}</p><p style="white-space:pre-wrap">${esc(p.bio)}</p><h2>Published works</h2><ul class="toc">${works.filter(w=>w.author.toLowerCase()===p.name.toLowerCase()).map(line).join('')||'<li>None yet.</li>'}</ul><p><a href="#/people">All contributors</a></p>`;return}
+  const uid=session?.user?.id,mine=list.find(x=>x.user_id===uid)||{name:'',interests:'',bio:''};
+  app.innerHTML=`<h1>Contributors</h1><ul class="toc">${list.map(x=>`<li><div class="entry"><a href="#/people/${x.user_id}">${esc(x.name)}</a><span class="dots"></span><span>${esc(x.interests)}</span></div></li>`).join('')||'<li class="muted">No profiles yet.</li>'}</ul>${uid?`<h2>Your public profile</h2><p class="muted">Anyone can read what you save here.</p><form><label>Name as it appears on your works<input name="name" required maxlength="80" value="${esc(mine.name)}"></label><label>Photo (public)<input type="file" data-pic="photo" accept="image/*"></label><input type="hidden" name="photo" value="${esc(mine.photo||'')}"><label>Literary interests<input name="interests" maxlength="300" value="${esc(mine.interests)}"></label><label>Biography<textarea name="bio" rows="6" maxlength="2000">${'\n'+esc(mine.bio)}</textarea></label><div class="row"><button>Save profile</button><button type="button" id="drop">Remove my profile</button></div></form><p id="status" role="status"></p>`:'<p><a href="#/desk">Sign in</a> to add your profile.</p>'}`;
+  act($('form'),async e=>{await api('profiles?on_conflict=user_id','POST',Object.fromEntries(new FormData(e.target)),'resolution=merge-duplicates');await people();say('Profile saved.')},'onsubmit');
+  act($('#drop'),async()=>{await api('profiles?user_id=eq.'+uid,'DELETE');await people()});
+}
+async function magazine(id){
+  const owner=session?await isOwner():false;
+  const [items,works]=await Promise.all([api('editions?order=created_at.desc'),call(listing)]);
+  const of=x=>x.work_ids.map(i=>works.find(w=>w.work_id===i)).filter(Boolean),one=items.find(x=>x.id===id);
+  const edit=x=>owner?` <a href="#/edit/${x.id}">Edit${x.published?'':' (draft)'}</a>`:'';
+  if(one){app.innerHTML=`<article><h1>${esc(one.title)}</h1><p class="muted">${one.kind==='issue'?'Issue '+(one.number||''):'Editorial letter'}, ${date(one.created_at)}</p><div style="white-space:pre-wrap">${esc(one.body)}</div>${one.work_ids.length?`<h2>Contents</h2><ul class="toc">${of(one).map(line).join('')}</ul>`:''}<p><a href="#/magazine">All issues and letters</a>${edit(one)}</p></article>`;return}
+  const list=k=>items.filter(x=>x.kind===k).map(x=>`<li><div class="entry"><a href="#/magazine/${x.id}">${esc(x.title)}</a><span class="dots"></span><span>${k==='issue'?'No. '+(x.number||''):date(x.created_at)}</span></div>${edit(x)}</li>`).join('')||'<li class="muted">None yet.</li>';
+  app.innerHTML=`<h1>Magazine</h1>${owner?'<p><a href="#/edit/new">New issue, letter or quote</a></p>':''}<h2>Issues</h2><ul class="toc">${list('issue')}</ul><h2>Editorial Letters</h2><ul class="toc">${list('letter')}</ul><h2>Quote Wall</h2><ul class="toc">${items.filter(x=>x.kind==='quote').map(x=>`<li><em>${esc(x.body)}</em><br>${esc(x.title)} ${of(x).map(w=>`, from <a href="#/work/${w.work_id}">${esc(w.title)}</a>`).join('')}${edit(x)}</li>`).join('')||'<li class="muted">None yet.</li>'}</ul>`;
+}
+async function edition(id){
+  if(!session||!await isOwner())return magazine();
+  const [items,works]=await Promise.all([api('editions'),call(listing)]),x=items.find(i=>i.id===id)||{kind:'issue',number:1,title:'',body:'',work_ids:[],published:false};
+  app.innerHTML=`<h1>${x.id?'Edit':'New'}</h1><form><label>Type<select name="kind">${['issue','letter','quote'].map(k=>`<option${k===x.kind?' selected':''}>${k}</option>`).join('')}</select></label><label>Issue number<input name="number" type="number" min="1" value="${x.number||''}"></label><label>Title (for a quote, who wrote it)<input name="title" required maxlength="160" value="${esc(x.title)}"></label><label>Text<textarea name="body" rows="10" maxlength="20000">${'\n'+esc(x.body)}</textarea></label><p>Works included (for a quote, its source)</p>${works.map(w=>`<label><input type="checkbox" name="w" value="${w.work_id}"${x.work_ids.includes(w.work_id)?' checked':''}> ${esc(w.title)}</label>`).join('')||'<p class="muted">Publish a work first to include it.</p>'}<label><input type="checkbox" name="published"${x.published?' checked':''}> Visible to the public</label><div class="row"><button>Save</button>${x.id?'<button type="button" id="del">Delete</button>':''}</div></form><p id="status" role="status"></p>`;
+  act($('form'),async e=>{const f=new FormData(e.target),body={kind:f.get('kind'),number:+f.get('number')||null,title:f.get('title'),body:f.get('body'),work_ids:f.getAll('w'),published:f.has('published')};
+    await api(x.id?'editions?id=eq.'+x.id:'editions',x.id?'PATCH':'POST',body);location.hash='#/magazine'},'onsubmit');
+  act($('#del'),async e=>{if(e.target.textContent!=='Tap again to delete')return e.target.textContent='Tap again to delete';await api('editions?id=eq.'+x.id,'DELETE');location.hash='#/magazine'});
+}
+const art=u=>u?`style="background:linear-gradient(#0007,#0007),url('${esc(u)}') center/cover"`:'';
+const face=u=>u?`<img src="${esc(u)}" alt="" style="width:6rem;height:6rem;object-fit:cover;border-radius:50%">`:'';
+const stored=(path,method,body,type)=>fetch(URL_+'/storage/v1/object/'+path,{method,body,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':type}});
+async function upload(file){
+  const img=await createImageBitmap(file),r=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));
+  await isOwner();
+  const path='images/'+session.user.id+'/'+crypto.randomUUID()+'.jpg',res=await stored(path,'POST',blob,'image/jpeg');
+  if(!res.ok)throw Error('The picture did not upload. Try a smaller one.');
+  return URL_+'/storage/v1/object/public/'+path;
+}
+async function removeImages(){
+  if(await isOwner())return;
+  const uid=session.user.id,res=await stored('list/images','POST',JSON.stringify({prefix:uid,limit:1000}),'application/json'),l=await res.json();
+  if(l.length)await stored('images','DELETE',JSON.stringify({prefixes:l.map(x=>uid+'/'+x.name)}),'application/json');
+}
+app.addEventListener('change',async e=>{
+  const i=e.target;if(!i.dataset.pic||!i.files[0])return;
+  try{say('Uploading…');const h=i.form[i.dataset.pic];h.value=await upload(i.files[0]);h.dispatchEvent(new Event('input',{bubbles:true}));say('Picture added. Now save.')}catch(x){say(x.message)}
+});
+async function route(){
+  const [,page,id]=location.hash.split('/');dirty=false;document.title='WORDSMITH — African stories and poetry';scrollTo(0,0);
+  app.innerHTML='<p>Loading…</p>';pager=null;
+  document.getElementById('acct').textContent=session?'My account':'Sign in';
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.hash==='#/'+(page||'')));
+  try{await(page==='work'?work(id):page==='read'?read():page==='community'?community():page==='section'?section(id):page==='people'?people(id):page==='magazine'?magazine(id):page==='edit'?edition(id):page==='about'?about():page==='terms'?terms():page==='privacy'?privacy():page==='me'?me():page==='studio'?studio(id):page==='desk'?(id?editor(id):desk()):home())}
+  catch(e){app.innerHTML=`<h1>This page did not load</h1><p>${esc(e.message)}</p><button id="again">Try again</button>`;app.querySelector('#again').onclick=route}
+}
+const setTheme=t=>document.documentElement.dataset.theme=t;
+setTheme(store(local,'ws-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+document.getElementById('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';setTheme(t);store(local,'ws-theme',t)};
+document.documentElement.style.setProperty('--lead',store(local,'ws-lead')||'1.8');
+document.documentElement.style.setProperty('--size',(parseFloat(store(local,'ws-size'))||1.1)+'rem');
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+addEventListener('hashchange',route);returned().then(route);
+async function community(){
+ const uid=session?.user?.id,owner=uid?await isOwner():false;
+ const [rows,works]=await Promise.all([api('community_posts?select=*&order=created_at.desc&limit=60'),call(listing)]);
+ const posts=rows.filter(p=>p.status==='published'||p.author_id===uid||(owner&&p.status==='pending'));
+ const ids=posts.map(p=>p.id),postIds=ids.length?'&post_id=in.('+ids.join(',')+')':'';
+ const [comments,reactions]=ids.length?await Promise.all([api('community_comments?select=*&hidden=eq.false'+postIds+'&order=created_at.asc'),uid?api('community_reactions?select=*&'+postIds.slice(1)):Promise.resolve([])]):[[],[]];
+ const counts={};reactions.forEach(r=>counts[r.post_id]=(counts[r.post_id]||0)+1);
+ const commentsHtml=id=>comments.filter(c=>c.post_id===id).map(c=>'<li><b>Member</b><br>'+esc(c.body)+'</li>').join('')||'<li class="muted">No replies yet.</li>';
+ app.innerHTML='<h1>Community</h1><p class="muted">A shared room for thoughtful conversations about writing, reading and literature.</p>'+
+ (uid?'<section class="join"><h2>Start a conversation</h2><form id="community-post"><label>Conversation type<select name="post_type">'+['thought','question','experience','opinion','poem','idea'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Connect a published work (optional)<select name="work_id"><option value="">No work attached</option>'+works.map(w=>'<option value="'+esc(w.work_id)+'">'+esc(w.title)+'</option>').join('')+'</select></label><label>Your post<textarea name="body" rows="5" required minlength="2" maxlength="5000"></textarea></label><label><input type="checkbox" name="ownership_confirmed" value="true"> This is my original writing or I have permission to share it.</label><button>Publish conversation</button></form><p class="muted">First posts are reviewed before publication. Keep discussion respectful.</p></section>':'<section class="join"><h2>Welcome to the conversation</h2><p>Read public discussions. Sign in to publish, reply, react or report.</p><a href="#/me">Sign in or create an account</a></section>')+
+ (owner?'<h2>Community review queue</h2>':'')+
+ '<section id="community-feed">'+(posts.length?posts.map(p=>'<article class="community-card" style="border:1px solid var(--line);padding:1rem;margin:1rem 0;background:var(--soft)"><p class="muted">'+esc(p.post_type)+' · '+date(p.created_at)+' · '+(p.status==='pending'?'Awaiting review':'Published')+'</p><p style="white-space:pre-wrap">'+esc(p.body)+'</p>'+(p.work_id?'<p><a href="#/work/'+esc(p.work_id)+'">Read connected work</a></p>':'')+'<div class="row">'+(uid&&p.status==='published'?'<button data-react="'+p.id+'">Appreciate ('+(counts[p.id]||0)+')</button><button data-report="'+p.id+'">Report</button>':'<span class="muted">'+(counts[p.id]||0)+' reactions</span>')+'</div><h3>Replies</h3><ul class="toc">'+commentsHtml(p.id)+'</ul>'+(uid&&p.status==='published'?'<form data-comment="'+p.id+'"><label>Your reply<textarea name="body" rows="2" maxlength="1500" required></textarea></label><button>Reply</button></form>':'')+(owner&&p.status==='pending'?'<div class="row"><button data-approve="'+p.id+'">Approve</button><button data-reject="'+p.id+'">Decline</button></div>':'')+'</article>').join(''):'<p class="muted">No conversations yet. The first thoughtful post can start here.</p>')+'</section><p id="status" role="status"></p>';
+ const form=$('#community-post');
+ act(form,async e=>{const f=new FormData(e.target),type=f.get('post_type'),body=String(f.get('body')||'').trim();if(type==='poem'&&!f.has('ownership_confirmed'))throw Error('Confirm that this is your original poem or that you have permission.');const [created]=await api('community_posts','POST',{author_id:uid,post_type:type,body,work_id:f.get('work_id')||null,ownership_confirmed:f.has('ownership_confirmed'),status:'pending'},'return=representation');await community();say(created?.status==='pending'?'Your first conversation is awaiting review.':'Your conversation is published.')},'onsubmit');
+ app.querySelectorAll('[data-comment]').forEach(f=>act(f,async e=>{await api('community_comments','POST',{post_id:f.dataset.comment,author_id:uid,body:new FormData(f).get('body')});await community();say('Reply posted.')},'onsubmit'));
+ app.querySelectorAll('[data-react]').forEach(b=>act(b,async()=>{await api('community_reactions?on_conflict=post_id,user_id','POST',{post_id:b.dataset.react,user_id:uid,reaction:'love'},'resolution=merge-duplicates');await community()}));
+ app.querySelectorAll('[data-report]').forEach(b=>b.onclick=()=>{const f=document.createElement('form');f.innerHTML='<label>Reason for report<div class="choice-tiles">'+['spam','harassment','hate','sexual_content','violence','copyright','impersonation','other'].map((x,i)=>'<button type="button" class="choice-tile'+(!i?' active':'')+'" data-reason="'+x+'">'+x.replace('_',' ')+'</button>').join('')+'</div><input type="hidden" name="reason" value="spam"></label><label>Details<textarea name="details" rows="2" maxlength="1000"></textarea></label><button>Send private report</button>';b.after(f);b.disabled=true;f.querySelectorAll('[data-reason]').forEach(x=>x.onclick=()=>{f.querySelector('[name=reason]').value=x.dataset.reason;f.querySelectorAll('[data-reason]').forEach(y=>y.classList.toggle('active',y===x))});act(f,async e=>{const d=Object.fromEntries(new FormData(f));await api('community_reports','POST',{post_id:b.dataset.report,reporter_id:uid,reason:d.reason,details:d.details||''});f.remove();say('Report sent privately.')},'onsubmit')});
+ app.querySelectorAll('[data-approve]').forEach(b=>act(b,async()=>{await api('community_posts?id=eq.'+b.dataset.approve,'PATCH',{status:'published'});await community();say('Post approved.')}));
+ app.querySelectorAll('[data-reject]').forEach(b=>act(b,async()=>{await api('community_posts?id=eq.'+b.dataset.reject,'PATCH',{status:'rejected'});await community();say('Post declined.')}));
+}
+function addChoiceTiles(root){
+ root.querySelectorAll('select:not([data-tiles])').forEach(sel=>{
+  sel.dataset.tiles='1';const box=document.createElement('div');box.className='choice-tiles';box.setAttribute('role','group');box.setAttribute('aria-label',sel.getAttribute('aria-label')||sel.name||'Choose an option');sel.after(box);
+  const draw=()=>{box.innerHTML='';Array.from(sel.options).forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.textContent;b.className='choice-tile'+(o.value===sel.value?' active':'');b.disabled=o.disabled;b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));draw()};box.append(b)})};draw();sel.classList.add('tile-select-source');
+ });
+}
+const choiceObserver=new MutationObserver(()=>addChoiceTiles(app));choiceObserver.observe(app,{childList:true,subtree:true});
+</script></body></html>
