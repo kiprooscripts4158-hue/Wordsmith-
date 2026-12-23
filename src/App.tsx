@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Lightbulb, MessageCircle, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, MessageCircle, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 import CreativeStudio from './components/CreativeStudio';
