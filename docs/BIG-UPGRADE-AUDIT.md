@@ -156,3 +156,39 @@ A full database export tool/connection and a secure external backup destination 
 - Accounts restricted to adults until child safety and parental consent are designed.
 - Authors retain adaptation rights; translations require author consent.
 - No fake opportunity listings or invented results.
+
+
+## Migration history recorded in Supabase
+
+The connected database reports these 15 applied migrations, but the GitHub repository currently contains no corresponding migration files:
+
+- 20261222092550 reading_room
+- 20261222093509 writer_accounts
+- 20261222195013 community_studio
+- 20261222201407 revisions_privacy_categories_audit
+- 20261223070201 site_loader
+- 20261223073203 one_time_exact_file_upload
+- 20261223113709 contributor_profiles
+- 20261223114046 magazine_letters_quotes
+- 20261223114647 covers_and_photos
+- 20261223122131 lockdown_private_tables_rls
+- 20261223122440 private_manuscript_storage_and_image_formats
+- 20261223122456 index_public_foreign_keys
+- 20261223122515 optimize_rls_auth_uid_initplans
+- 20261223122527 optimize_work_visibility_policy
+- 20261223161059 add_reader_progress
+
+Before new schema work, reconstruct and commit a baseline migration history from the actual database, then add future changes as reviewed, additive migration files. Do not reset the database to replay guessed migrations.
+
+## Backup and email service requirements
+
+Supabase Free projects do not receive automatic daily database backups. Supabase recommends manual CLI exports and off-site copies. The CLI `db dump` excludes managed `auth` and `storage` schemas by default; Storage object bytes are not included in database backups. Therefore the source snapshot plus a public-schema dump alone is not a full project backup. See:
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/reference/cli/supabase-db-dump
+
+A local export workflow will require the Supabase CLI, Docker/pg_dump support, and the database password entered locally (never sent in chat). Dump the `public` and `private` schemas, schema and data separately, restore into a separate local test database, and compare row counts plus representative content. Separately export the two `images` objects. Do not place private manuscript data in this public GitHub repository.
+
+Password recovery requires a reset-request page, a change-password page, allowed redirect URLs, and a working email delivery service. Supabase's default SMTP currently only sends to project-team addresses and is limited to 2 messages/hour. A custom SMTP provider can be used on the Free plan; it requires SMTP host, port, username, password, a verified From address/domain, and SPF/DKIM/DMARC DNS records. Supabase also recommends CAPTCHA/abuse protection, particularly if email confirmations are disabled. See:
+- https://supabase.com/docs/guides/auth/auth-smtp
+- https://supabase.com/docs/guides/auth/passwords
+- https://supabase.com/docs/guides/auth/redirect-urls
