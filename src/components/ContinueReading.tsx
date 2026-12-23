@@ -27,13 +27,15 @@ export default function ContinueReading({userId,notify,onOpenWork}:{userId:strin
   finally{setLoading(false);}
  },[userId,notify]);
 
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void load();const refresh=()=>void load();window.addEventListener('wordsmith-reading-progress-updated',refresh);return()=>window.removeEventListener('wordsmith-reading-progress-updated',refresh);},[load]);
 
  async function remove(item:ReadingItem){
   if(!supabase)return;
-  const {error}=await supabase.from('reading_progress').delete().eq('user_id',userId).eq('work_id',item.work_id);
-  if(error)notify('Reading history item could not be removed: '+error.message);
-  else setItems(old=>old.filter(x=>x.work_id!==item.work_id));
+  try{
+   const {error}=await supabase.from('reading_progress').delete().eq('user_id',userId).eq('work_id',item.work_id);
+   if(error)notify('Reading history item could not be removed: '+error.message);
+   else setItems(old=>old.filter(x=>x.work_id!==item.work_id));
+  }catch(error){notify(error instanceof Error?error.message:'Reading history item could not be removed.');}
  }
 
  if(loading)return <section className="continue-reading"><div className="continue-reading-heading"><span className="eyebrow">YOUR READING DESK</span><h3>Continue reading</h3></div><p className="muted">Loading your recent reading…</p></section>;
