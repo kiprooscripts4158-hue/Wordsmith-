@@ -104,8 +104,8 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  async function respondToInvite(invite:ProjectInvite,decision:'accepted'|'declined'){
   if(!supabase)return;
   setInviteBusy(true);
-  const {data,error}=await supabase.rpc('respond_to_studio_invite',{p_invite_id:invite.id,p_decision:decision});
-  if(error||data!==true){notify(error?'Invitation response failed: '+error.message:'This invitation could not be processed. Refresh your invitations.');setInviteBusy(false);return;}
+  const {data,error}=await supabase.from('studio_project_invites').update({status:decision}).eq('id',invite.id).eq('status','pending').select('id').maybeSingle();
+  if(error||!data){notify(error?'Invitation response failed: '+error.message:'This invitation is no longer pending. Refresh your invitations.');setInviteBusy(false);return;}
   notify(decision==='accepted'?'You joined '+invite.project_title+'.':'Invitation declined.');
   await loadPendingInvites();
   if(decision==='accepted'){await loadProjects();setProjectId(invite.project_id);await loadProject(invite.project_id);}
