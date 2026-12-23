@@ -73,15 +73,19 @@ export default function Magazine({isOwner,notify,onOpenWork}:{isOwner:boolean;no
  async function setPublication(edition:Edition,published:boolean){
   if(!supabase)return;
   if(published&&edition.kind==='issue'&&!edition.work_ids.length)return notify('Add published works before releasing this issue.');
-  const {error}=await supabase.from('editions').update({published}).eq('id',edition.id);
-  if(error)notify('Publication status could not be changed: '+error.message);
-  else{notify(published?'Edition is now public.':'Edition returned to drafts.');await loadMagazine();}
+  try{
+   const {error}=await supabase.from('editions').update({published}).eq('id',edition.id);
+   if(error)notify('Publication status could not be changed: '+error.message);
+   else{notify(published?'Edition is now public.':'Edition returned to drafts.');await loadMagazine();}
+  }catch(error){notify(error instanceof Error?error.message:'Publication status could not be changed.');}
  }
  async function deleteEdition(edition:Edition){
   if(!supabase||!window.confirm('Delete this magazine item? This cannot be undone.'))return;
-  const {error}=await supabase.from('editions').delete().eq('id',edition.id);
-  if(error)notify('Edition could not be deleted: '+error.message);
-  else{setEditions(old=>old.filter(x=>x.id!==edition.id));if(selected?.id===edition.id)setSelected(null);notify('Magazine item deleted.');}
+  try{
+   const {error}=await supabase.from('editions').delete().eq('id',edition.id);
+   if(error)notify('Edition could not be deleted: '+error.message);
+   else{setEditions(old=>old.filter(x=>x.id!==edition.id));if(selected?.id===edition.id)setSelected(null);notify('Magazine item deleted.');}
+  }catch(error){notify(error instanceof Error?error.message:'Magazine item could not be deleted.');}
  }
 
  return <section id="magazine" className="magazine-room section">
