@@ -72,7 +72,6 @@ const categoryForm=(category:string)=>{
  if(['play','screenplay'].includes(c)||c.startsWith('drama:'))return 'Plays';
  return 'Other forms';
 };
-const CATEGORIES=Object.values(FORM_GENRES).flatMap(items=>items.map(item=>item.value)).filter((value,index,all)=>all.indexOf(value)===index);
 const blankWork = ():Partial<Work> => ({title:'',category:'Short story',author:'',summary:'',body:'',cover:'',status:'draft',note:''});
 
 async function extractPdf(file:File):Promise<string>{
@@ -195,7 +194,7 @@ export default function App(){
   {selected&&<div className={`reader-page theme-${readerTheme}`} ref={readerContainer} onScroll={handleReaderScroll}>
     <div className="reader-progress-track"><span style={{width:`${readerProgress}%`}}/></div>
     <header className="reader-toolbar"><button className="reader-back" onClick={closeReader} aria-label="Back to library">← <span>Library</span></button><div className="reader-tools"><button className={isBookmarked?'reader-bookmark active':'reader-bookmark'} onClick={toggleBookmark}>{isBookmarked?'Saved':'☆ Save'}</button><div className="reader-theme-switch" aria-label="Reading theme"><button className={readerTheme==='light'?'active':''} onClick={()=>setReaderTheme('light')} title="Light theme">A</button><button className={readerTheme==='sepia'?'active':''} onClick={()=>setReaderTheme('sepia')} title="Sepia theme">Aa</button><button className={readerTheme==='dark'?'active':''} onClick={()=>setReaderTheme('dark')} title="Dark theme">◐</button></div><div className="reader-size"><button onClick={()=>setReaderFontSize(v=>Math.max(14,v-1))} aria-label="Decrease text size">A−</button><button onClick={()=>setReaderFontSize(v=>Math.min(28,v+1))} aria-label="Increase text size">A+</button></div></div></header>
-    <article className={`reader-document reader-${selected.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}>
+    <article className={`reader-document reader-${categoryForm(selected.category).toLowerCase().replace(/[^a-z0-9]+/g,'-')} reader-${selected.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}>
       {selected.cover&&<img className="reader-cover" src={selected.cover} alt={selected.title}/>}
       <div className="reader-kicker">{selected.category} <span>·</span> WORDSMITH LIBRARY</div>
       <h1>{selected.title}</h1><p className="reader-byline">by <strong>{selected.author}</strong></p>
