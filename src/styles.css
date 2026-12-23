@@ -591,3 +591,19 @@
 
 .creative-export-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 @media(max-width:560px){.creative-export-actions{width:100%}.creative-export-actions button{flex:1;justify-content:center}}
+
+
+/* WORDSMITH portal architecture: catalogue first, destinations kept distinct */
+.portal-hidden{display:none!important}
+.portal-topbar{position:sticky;top:0;z-index:80;background:#f7f4ecf2;backdrop-filter:blur(16px);border-bottom:1px solid #ded6c8}
+.portal-topbar .brand{border:0;background:transparent;display:flex;align-items:center;gap:10px;color:#30372b;text-align:left;cursor:pointer;font:600 13px 'DM Sans';letter-spacing:1.2px}
+.portal-topbar nav{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.4vw,20px);flex-wrap:wrap}
+.portal-topbar nav button{border:0;background:transparent;padding:9px 2px;color:#625d50;font:10px 'DM Sans';cursor:pointer}
+.portal-topbar nav button:hover,.portal-topbar nav button:focus-visible{color:#9a7650;text-decoration:underline;text-underline-offset:5px}
+.portal-topbar .account{display:flex;align-items:center;gap:7px}
+.library.section{min-height:calc(100vh - 90px);padding-top:58px}
+.library .section-head{padding-bottom:20px;border-bottom:1px solid #d8d1c4}
+.library .work-grid{align-items:start}
+.library .work-card{transition:transform .2s ease}
+.library .work-card:hover{transform:translateY(-4px)}
+@media(max-width:760px){.portal-topbar nav{display:none}.portal-topbar .account .quiet{font-size:9px;padding:6px}.portal-topbar{padding:0 5vw}.library.section{padding-top:38px}.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
