@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, Megaphone, Plus, ShieldAlert, ToggleLeft, ToggleRight, Trash2, Users, BookOpen, CalendarDays } from 'lucide-react';
+import { Activity, BarChart3, Megaphone, Plus, ShieldAlert, Trash2, Users, BookOpen, CalendarDays } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type Campaign={id:string;title:string;objective:string;status:'draft'|'active'|'paused'|'completed';starts_at:string|null;ends_at:string|null;featured_work_id:string|null;created_at:string};
