@@ -162,7 +162,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   const result=editingPost
    ?await supabase.from('community_posts').update({post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,updated_at:new Date().toISOString()}).eq('id',editingPost).eq('author_id',userId).eq('status','pending').select('id,status').single()
    :await supabase.from('community_posts').insert({author_id:userId,post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,status:'published'}).select('id,status').single();
-  if(result.error)notify(editingPost?'Your pending post could not be updated: '+result.error.message:'Your post could not be published: '+result.error.message);
+  if(result.error||!result.data)notify(editingPost?'Your pending post could not be updated: '+(result.error?.message||'The post is no longer editable.'):'Your post could not be published: '+(result.error?.message||'No post record was returned.'));
   else{setBody('');setWorkId('');setOwnershipConfirmed(false);setEditingPost(null);setTab(result.data.status==='pending'?'mine':'for-you');notify(editingPost?'Your pending post has been updated.':result.data.status==='pending'?'Your first community post is waiting for editorial approval.':'Your post is now in the community feed.');}
   setBusy(false);
  }
