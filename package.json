@@ -14,7 +14,9 @@
     "lucide-react": "0.468.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "docx": "9.19.0",
+    "mammoth": "1.13.1"
   },
   "devDependencies": {
     "@types/react": "19.1.8",
