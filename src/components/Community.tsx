@@ -147,11 +147,9 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
    :await supabase.from('community_saves').insert({user_id:userId,post_id:post.id});
   if(error)notify('Post could not be saved: '+error.message);else{notify(post.saved?'Removed from your saved posts.':'Saved privately to your library.');void loadFeed();}
  }
- async function openComments(post:Post){
-  if(commentsFor===post.id){setCommentsFor('');setComments([]);return;}
+ async function loadComments(postId:string){
   if(!supabase)return;
-  setCommentsFor(post.id);
-  const {data,error}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',post.id).eq('hidden',false).order('created_at',{ascending:true}).limit(100);
+  const {data,error}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',postId).eq('hidden',false).order('created_at',{ascending:true}).limit(100);
   if(error){notify('Comments could not load: '+error.message);return;}
   const rows=(data??[]) as CommentRow[];
   const ids=[...new Set(rows.map(x=>x.author_id))];
@@ -159,11 +157,16 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   const map=new Map(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name]));
   setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));
  }
+ async function openComments(post:Post){
+  if(commentsFor===post.id){setCommentsFor('');setComments([]);return;}
+  setCommentsFor(post.id);
+  await loadComments(post.id);
+ }
  async function sendComment(post:Post){
   if(!supabase||!commentDraft.trim())return;
   const {error}=await supabase.from('community_comments').insert({post_id:post.id,author_id:userId,body:commentDraft.trim()});
   if(error)notify('Comment could not be posted: '+error.message);
-  else{setCommentDraft('');await openComments({...post,id:''} as Post);setCommentsFor(post.id);const {data}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',post.id).eq('hidden',false).order('created_at',{ascending:true}).limit(100);const rows=(data??[]) as CommentRow[];const ids=[...new Set(rows.map(x=>x.author_id))];const profiles=ids.length?await supabase.from('profiles').select('user_id,name').in('user_id',ids):{data:[],error:null};const map=new Map(((profiles.data??[]) as {user_id:string;name:string}[]).map(x=>[x.user_id,x.name]));setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));void loadFeed();}
+  else{setCommentDraft('');await loadComments(post.id);void loadFeed();}
  }
  async function reportPost(post:Post){
   if(!supabase)return;
