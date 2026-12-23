@@ -7,8 +7,7 @@ type Part = { id:string; project_id:string; author_id:string; kind:'chapter'|'sc
 type Comment = { id:string; author_id:string; body:string; created_at:string };
 type Revision = { id:number; editor_id:string; title:string; body:string; created_at:string };
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
-type ProjectMember = { project_id:string; user_id:string; role:string; name?:string; photo?:string };
-type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string };
+type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
 
 function words(value:string){return value.trim()?value.trim().split(/\s+/).length:0;}
@@ -25,7 +24,6 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [comments,setComments]=useState<Comment[]>([]);
  const [revisions,setRevisions]=useState<Revision[]>([]);
  const [privateRecords,setPrivateRecords]=useState<PrivateRecord[]>([]);
- const [members,setMembers]=useState<ProjectMember[]>([]);
  const [projectInvites,setProjectInvites]=useState<ProjectInvite[]>([]);
  const [pendingInvites,setPendingInvites]=useState<ProjectInvite[]>([]);
  const [inviteSearch,setInviteSearch]=useState('');
@@ -55,23 +53,21 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  },[notify]);
  const loadProject=useCallback(async(id:string)=>{
   if(!supabase||!id)return;
-  const [p,c,m,i]=await Promise.all([
+  const [p,c,i]=await Promise.all([
    supabase.from('studio_parts').select('*').eq('project_id',id).order('sequence'),
    supabase.from('studio_project_comments').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(80),
-   supabase.from('studio_project_members').select('project_id,user_id,role').eq('project_id',id),
    supabase.from('studio_project_invites').select('id,project_id,invitee_id,project_title,status,created_at').eq('project_id',id).order('created_at',{ascending:false}).limit(30)
   ]);
   if(p.error){notify('Project sections could not load: '+p.error.message);return;}
   const loaded=(p.data??[]) as Part[];
   setParts(loaded);
   setComments((c.data??[]) as Comment[]);
-  const team=(m.data??[]) as ProjectMember[];
-  if(team.length){
-   const {data:profiles}=await supabase.from('profiles').select('user_id,name,photo').in('user_id',team.map(x=>x.user_id));
+  const invites=(i.data??[]) as ProjectInvite[];
+  if(invites.length){
+   const {data:profiles}=await supabase.from('profiles').select('user_id,name,photo').in('user_id',invites.map(x=>x.invitee_id));
    const byId=new Map((profiles??[]).map((x:any)=>[x.user_id,x]));
-   setMembers(team.map(member=>({...member,name:(byId.get(member.user_id) as any)?.name||'WORDSMITH member',photo:(byId.get(member.user_id) as any)?.photo||''})));
-  }else setMembers([]);
-  setProjectInvites((i.data??[]) as ProjectInvite[]);
+   setProjectInvites(invites.map(invite=>({...invite,invitee_name:(byId.get(invite.invitee_id) as any)?.name||'WORDSMITH member',invitee_photo:(byId.get(invite.invitee_id) as any)?.photo||''})));
+  }else setProjectInvites([]);
   if(loaded.length){
    const {data:r,error}=await supabase.from('studio_part_revisions').select('*').in('part_id',loaded.map(x=>x.id)).order('created_at',{ascending:false}).limit(100);
    if(!error)setRevisions((r??[]) as Revision[]);
@@ -98,29 +94,22 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function inviteMember(profile:ProfileMatch){
   if(!supabase||!selected)return;
-  if(members.some(m=>m.user_id===profile.user_id))return notify('This writer is already in the project.');
+  if(projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status)))return notify('This writer has already been invited to this project.');
   setInviteBusy(true);
-  const {error}=await supabase.from('studio_project_invites').insert({project_id:selected.id,inviter_id:userId,invitee_id:profile.user_id,project_title:selected.title,status:'pending'});
+  const {data,error}=await supabase.from('studio_project_invites').insert({project_id:selected.id,inviter_id:userId,invitee_id:profile.user_id,project_title:selected.title,status:'pending'}).select('id,project_id,invitee_id,project_title,status,created_at').single();
   if(error)notify(error.code==='23505'?'An invitation is already pending for this writer.':'Invitation could not be sent: '+error.message);
-  else{notify('Invitation sent to '+profile.name+'.');setInviteSearch('');setProfileMatches([]);const {data}=await supabase.from('studio_project_invites').select('id,project_id,invitee_id,project_title,status,created_at').eq('project_id',selected.id).order('created_at',{ascending:false}).limit(30);setProjectInvites((data??[]) as ProjectInvite[]);}
+  else{notify('Invitation sent to '+profile.name+'.');setInviteSearch('');setProfileMatches([]);setProjectInvites(old=>[{...(data as ProjectInvite),invitee_name:profile.name,invitee_photo:profile.photo},...old]);}
   setInviteBusy(false);
  }
  async function respondToInvite(invite:ProjectInvite,decision:'accepted'|'declined'){
   if(!supabase)return;
   setInviteBusy(true);
-  const {data,error}=await supabase.from('studio_project_invites').update({status:decision}).eq('id',invite.id).eq('status','pending').select('id').maybeSingle();
-  if(error||!data){notify(error?'Invitation response failed: '+error.message:'This invitation is no longer pending. Refresh your invitations.');setInviteBusy(false);return;}
+  const {data,error}=await supabase.rpc('respond_to_studio_invite',{p_invite_id:invite.id,p_decision:decision});
+  if(error||data!==true){notify(error?'Invitation response failed: '+error.message:'This invitation could not be processed. Refresh your invitations.');setInviteBusy(false);return;}
   notify(decision==='accepted'?'You joined '+invite.project_title+'.':'Invitation declined.');
   await loadPendingInvites();
   if(decision==='accepted'){await loadProjects();setProjectId(invite.project_id);await loadProject(invite.project_id);}
   setInviteBusy(false);
- }
- async function removeMember(member:ProjectMember){
-  if(!supabase||!selected||member.role==='owner')return;
-  if(!window.confirm('Remove '+(member.name||'this member')+' from the project? Their previous contributions remain in the manuscript.'))return;
-  const {error}=await supabase.from('studio_project_members').delete().eq('project_id',selected.id).eq('user_id',member.user_id);
-  if(error)notify('Member could not be removed: '+error.message);
-  else{setMembers(old=>old.filter(m=>m.user_id!==member.user_id));notify('Member removed. Their existing contributions were preserved.');}
  }
  const totalWords=useMemo(()=>words(parts.map(p=>p.body).join(' ')),[parts]);
 
@@ -193,7 +182,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START SOMETHING</span><h3>New creative project</h3><div className="creative-kind"><button className={kind==='story'?'active':''} onClick={()=>setKind('story')}><BookOpen size={15}/> Story</button><button className={kind==='film'?'active':''} onClick={()=>setKind('film')}><Clapperboard size={15}/> Film / screenplay</button></div><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Working title"/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label><label>Project description<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Premise, logline or development notes"/></label>{kind==='story'&&<label>Target chapters<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label>}<button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
     :selected?<><div className="creative-project-head"><div><span className="eyebrow">{selected.kind==='film'?'SCREENPLAY DEVELOPMENT':'STORY DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {selected.kind==='film'?'scenes':'chapters'} · {totalWords.toLocaleString()} words</small></div><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export manuscript</button></div>
       <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
-      <div className="creative-panel creative-collaboration"><div className="creative-panel-top"><h3><Users size={16}/> Project collaborators</h3><span>{members.length} listed</span></div><div className="creative-team">{members.map(member=><article key={member.user_id}><div className="creative-avatar">{member.photo?<img src={member.photo} alt=""/>:(member.name||'W').slice(0,1).toUpperCase()}</div><div><b>{member.name||'WORDSMITH member'}</b><small>{member.role==='owner'?'Project owner':'Collaborator'}</small></div>{member.role!=='owner'&&selected.owner_id===userId&&<button className="quiet" onClick={()=>removeMember(member)} title="Remove collaborator"><Trash2 size={14}/></button>}</article>)}</div>{selected.owner_id===userId&&<><label>Find a WORDSMITH writer<input value={inviteSearch} onChange={e=>{setInviteSearch(e.target.value);setProfileMatches([]);}} placeholder="Search by display name"/></label><button className="quiet" onClick={searchProfiles} disabled={inviteSearch.trim().length<2||inviteBusy}><UserPlus size={14}/> Find writers</button>{profileMatches.map(profile=><article className="creative-match" key={profile.user_id}><div><b>{profile.name}</b><small>{profile.bio||'WORDSMITH member'}</small></div><button className="quiet" onClick={()=>inviteMember(profile)} disabled={inviteBusy||members.some(m=>m.user_id===profile.user_id)}>{members.some(m=>m.user_id===profile.user_id)?'Already joined':'Invite'}</button></article>)}</>}{projectInvites.filter(x=>x.status==='pending').length>0&&<div className="creative-sent-invites"><small>Pending invitations</small>{projectInvites.filter(x=>x.status==='pending').map(x=><p key={x.id}>Awaiting response · {new Date(x.created_at).toLocaleDateString()}</p>)}</div>}</div>
+      <div className="creative-panel creative-collaboration"><div className="creative-panel-top"><h3><Users size={16}/> Project collaborators</h3><span>{projectInvites.filter(x=>x.status==='accepted').length} joined · {projectInvites.filter(x=>x.status==='pending').length} pending</span></div><div className="creative-team">{projectInvites.filter(x=>x.status==='accepted').map(member=><article key={member.id}><div className="creative-avatar">{member.invitee_photo?<img src={member.invitee_photo} alt=""/>:(member.invitee_name||'W').slice(0,1).toUpperCase()}</div><div><b>{member.invitee_name||'WORDSMITH member'}</b><small>Collaborator · joined {new Date(member.created_at).toLocaleDateString()}</small></div></article>)}</div>{selected.owner_id===userId&&<><label>Find a WORDSMITH writer<input value={inviteSearch} onChange={e=>{setInviteSearch(e.target.value);setProfileMatches([]);}} placeholder="Search by display name"/></label><button className="quiet" onClick={searchProfiles} disabled={inviteSearch.trim().length<2||inviteBusy}><UserPlus size={14}/> Find writers</button>{profileMatches.map(profile=><article className="creative-match" key={profile.user_id}><div><b>{profile.name}</b><small>{profile.bio||'WORDSMITH member'}</small></div><button className="quiet" onClick={()=>inviteMember(profile)} disabled={inviteBusy||projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))}>{projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))?'Already invited':'Invite'}</button></article>)}</>}{projectInvites.filter(x=>x.status==='pending').length>0&&<div className="creative-sent-invites"><small>Pending invitations</small>{projectInvites.filter(x=>x.status==='pending').map(x=><p key={x.id}>{x.invitee_name||'Writer'} · awaiting response</p>)}</div>}</div>
       {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise section {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>Section title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Manuscript<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
       :<div className="creative-panel"><h3>Add {selected.kind==='film'?'scene':'chapter'} {nextSequence}</h3><label>{selected.kind==='film'?'Scene title':'Chapter title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder="Give this section a title"/></label><label>Manuscript text<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder="Write this section here. Line breaks are preserved."/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {selected.kind==='film'?'scene':'chapter'}</button></div>}
       <div className="creative-panel"><div className="creative-panel-top"><h3>{selected.kind==='film'?'Scene':'Chapter'} binder</h3><span>{parts.length} saved</span></div>{parts.map(p=><details className="creative-part" key={p.id}><summary><span>{String(p.sequence).padStart(2,'0')}</span><b>{p.title}</b><small>{words(p.body)} words</small></summary><pre>{p.body}</pre><div className="creative-part-actions"><button onClick={()=>beginEdit(p)}><Pencil size={14}/> Revise</button><button onClick={()=>downloadText(p.title,p.body)}><Download size={14}/> Export</button><button onClick={()=>deletePart(p)}><Trash2 size={14}/> Delete</button></div></details>)}{!parts.length&&<p className="muted">Your saved sections will appear here.</p>}</div>
