@@ -607,3 +607,6 @@
 .library .work-card{transition:transform .2s ease}
 .library .work-card:hover{transform:translateY(-4px)}
 @media(max-width:760px){.portal-topbar nav{display:none}.portal-topbar .account .quiet{font-size:9px;padding:6px}.portal-topbar{padding:0 5vw}.library.section{padding-top:38px}.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+ .mobile-bottom-nav{grid-template-columns:repeat(8,minmax(66px,1fr));overflow-x:auto;justify-content:start;scrollbar-width:none}.mobile-bottom-nav::-webkit-scrollbar{display:none}.mobile-bottom-nav button{min-width:66px}
+.shelf-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:850px){.shelf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
