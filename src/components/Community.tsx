@@ -6,6 +6,7 @@ type PostRow = { id:string; author_id:string; post_type:string; body:string; wor
 type Profile = { user_id:string; name:string; photo:string };
 type ReactionRow = { post_id:string; user_id:string; reaction:string };
 type CommentRow = { id:string; post_id:string; author_id:string; body:string; created_at:string; authorName?:string };
+type ReportRow = { id:string; post_id:string; reporter_id:string; reason:string; details:string; created_at:string; postBody:string; reporterName:string };
 type Post = PostRow & { authorName:string; authorPhoto:string; workTitle:string; workAuthor:string; reactions:Record<string,number>; myReaction:string; saved:boolean; following:boolean; commentCount:number };
 type Tab = 'for-you'|'following'|'saved'|'mine'|'moderation';
 const REACTIONS = [
@@ -51,6 +52,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
  const [reporting,setReporting]=useState('');
  const [reportReason,setReportReason]=useState('spam');
  const [reportDetails,setReportDetails]=useState('');
+ const [reports,setReports]=useState<ReportRow[]>([]);
 
  const loadFeed=useCallback(async()=>{
   if(!supabase){setLoading(false);return;}
@@ -113,6 +115,26 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
  },[tab,userId,isOwner,search,notify]);
 
  useEffect(()=>{const timer=window.setTimeout(()=>void loadFeed(),250);return()=>window.clearTimeout(timer);},[loadFeed]);
+ useEffect(()=>{
+  if(tab!=='moderation'||!isOwner||!supabase){setReports([]);return;}
+  let live=true;
+  (async()=>{
+   const {data,error}=await supabase.from('community_reports').select('id,post_id,reporter_id,reason,details,created_at').eq('status','open').order('created_at',{ascending:false}).limit(60);
+   if(error){notify('Community reports could not load: '+error.message);return;}
+   const rows=(data??[]) as Omit<ReportRow,'postBody'|'reporterName'>[];
+   if(!rows.length){if(live)setReports([]);return;}
+   const [postsRes,profilesRes]=await Promise.all([
+    supabase.from('community_posts').select('id,body').in('id',[...new Set(rows.map(x=>x.post_id))]),
+    supabase.from('profiles').select('user_id,name').in('user_id',[...new Set(rows.map(x=>x.reporter_id))])
+   ]);
+   if(!live)return;
+   if(postsRes.error||profilesRes.error){notify('Report details could not be loaded.');return;}
+   const postMap=new Map((postsRes.data??[]).map((x:any)=>[x.id,x.body]));
+   const profileMap=new Map((profilesRes.data??[]).map((x:any)=>[x.user_id,x.name]));
+   setReports(rows.map(row=>({...row,postBody:postMap.get(row.post_id)||'Post no longer available.',reporterName:profileMap.get(row.reporter_id)||'WORDSMITH member'})));
+  })();
+  return()=>{live=false;};
+ },[tab,isOwner,notify]);
  useEffect(()=>{if(!supabase)return;supabase.from('published_works').select('work_id,title,author').order('published_at',{ascending:false}).limit(60).then(({data,error})=>{if(error)notify('Work tags could not load: '+error.message);else setWorks((data??[]) as {work_id:string;title:string;author:string}[]);});},[notify]);
 
  const wordCount=useMemo(()=>body.trim()?body.trim().split(/\s+/).length:0,[body]);
@@ -174,6 +196,16 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   if(error)notify(error.code==='23505'?'You have already reported this post.':'Report could not be submitted: '+error.message);
   else{notify('Report sent privately to the editorial team.');setReporting('');setReportDetails('');}
  }
+ async function resolveReport(report:ReportRow,decision:'reviewed'|'dismissed'|'hide'){
+  if(!supabase||!isOwner)return;
+  if(decision==='hide'){
+   const {error:hideError}=await supabase.from('community_posts').update({status:'hidden'}).eq('id',report.post_id);
+   if(hideError){notify('The reported post could not be hidden: '+hideError.message);return;}
+  }
+  const {error}=await supabase.from('community_reports').update({status:decision==='hide'?'reviewed':decision}).eq('id',report.id);
+  if(error)notify('Report status could not be updated: '+error.message);
+  else{setReports(old=>old.filter(x=>x.id!==report.id));notify(decision==='hide'?'Post hidden and report reviewed.':decision==='dismissed'?'Report dismissed.':'Report marked as reviewed.');void loadFeed();}
+ }
  async function moderatePost(post:Post,status:'published'|'rejected'|'hidden'){
   if(!supabase||!isOwner)return;
   const {error}=await supabase.from('community_posts').update({status,updated_at:new Date().toISOString()}).eq('id',post.id);
@@ -184,6 +216,7 @@ export default function Community({userId,isOwner,notify}:{userId:string;isOwner
   <div className="community-header"><div><span className="eyebrow">THE WRITERS' CIRCLE</span><h2>Community <em>Exchange.</em></h2><p>A thoughtful place to share ideas, ask questions, celebrate literature and meet the people behind the words.</p></div><span className="community-member-count"><Users size={15}/> MEMBER SPACE</span></div>
   <div className="community-composer"><div className="community-compose-title"><span className="eyebrow">START A CONVERSATION</span><span>{wordCount.toLocaleString()} words · {body.length.toLocaleString()} characters</span></div><div className="community-compose-row"><select value={postType} onChange={e=>{setPostType(e.target.value);setOwnershipConfirmed(false);}}>{TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select><select value={workId} onChange={e=>setWorkId(e.target.value)}><option value="">Connect a published work (optional)</option>{works.map(w=><option key={w.work_id} value={w.work_id}>{w.title} · {w.author}</option>)}</select></div><textarea rows={4} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder={postType==='question'?'Ask a question about writing, reading or literature…':postType==='poem'?'Share a poem you wrote…':'Share something worth discussing…'}/>{postType==='poem'&&<label className="community-consent"><input type="checkbox" checked={ownershipConfirmed} onChange={e=>setOwnershipConfirmed(e.target.checked)}/> I confirm this is my original writing or I have permission to share it.</label>}<div className="community-compose-bottom"><small>Be generous with ideas. Be careful with people. First posts are reviewed before appearing publicly.</small><button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/> Publish post</button></div></div>
   <div className="community-toolbar"><div className="community-tabs"><button className={tab==='for-you'?'active':''} onClick={()=>setTab('for-you')}>For you</button><button className={tab==='following'?'active':''} onClick={()=>setTab('following')}>Following</button><button className={tab==='saved'?'active':''} onClick={()=>setTab('saved')}>Saved</button><button className={tab==='mine'?'active':''} onClick={()=>setTab('mine')}>My posts</button>{isOwner&&<button className={tab==='moderation'?'active':''} onClick={()=>setTab('moderation')}><ShieldCheck size={14}/> Review queue</button>}</div><div className="community-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search conversations"/></div></div>
+  {tab==='moderation'&&isOwner&&<section className="community-report-queue"><div className="community-report-queue-head"><div><span className="eyebrow">SAFETY & TRUST</span><h3>Reported conversations</h3></div><span>{reports.length} open reports</span></div>{reports.length?reports.map(report=><article key={report.id}><div><b>{report.reporterName}</b><small>{REPORT_REASONS.find(x=>x.value===report.reason)?.label||report.reason} · {new Date(report.created_at).toLocaleDateString()}</small></div><blockquote>{report.postBody}</blockquote>{report.details&&<p>{report.details}</p>}<div className="community-moderation"><button onClick={()=>resolveReport(report,'reviewed')}>Mark reviewed</button><button onClick={()=>resolveReport(report,'dismissed')}>Dismiss</button><button onClick={()=>resolveReport(report,'hide')}><EyeOff size={14}/> Hide post</button></div></article>):<p className="muted">No open reports. Keep an eye on this queue as the community grows.</p>}</section>}
   {loading?<div className="community-loading"><span/><span/><span/></div>:posts.length?<div className="community-feed">{posts.map(post=><article className="community-post" key={post.id}><div className="community-post-top"><div className="community-author">{post.authorPhoto?<img src={post.authorPhoto} alt=""/>:<span>{post.authorName.slice(0,1).toUpperCase()}</span>}<div><b>{post.authorName}</b><small>{new Date(post.created_at).toLocaleString()} · {post.post_type}</small></div></div>{tab==='moderation'?<span className="community-status">Awaiting review</span>:post.author_id!==userId&&<button className="community-follow" onClick={()=>toggleFollow(post)}>{post.following?'Following':<><UserPlus size={13}/> Follow</>}</button>}</div><p className="community-post-body">{post.body}</p>{post.workTitle&&<div className="community-work-tag"><span>CONNECTED WORK</span><b>{post.workTitle}</b><small>by {post.workAuthor}</small></div>}<div className="community-actions"><div className="community-reactions">{REACTIONS.map(r=>{const Icon=r.icon;return <button key={r.value} className={post.myReaction===r.value?'active':''} onClick={()=>react(post,r.value)} title={r.label}><Icon size={14}/><span>{post.reactions[r.value]||0}</span></button>;})}</div><button onClick={()=>openComments(post)}><MessageCircle size={14}/> {post.commentCount}</button><button onClick={()=>toggleSave(post)} className={post.saved?'active':''}><Bookmark size={14}/>{post.saved?'Saved':'Save'}</button>{post.author_id!==userId&&tab!=='moderation'&&<button onClick={()=>setReporting(post.id)}><Flag size={14}/> Report</button>}</div>{commentsFor===post.id&&<div className="community-comments"><div className="community-comment-compose"><textarea rows={2} maxLength={1500} value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a thoughtful response…"/><button className="quiet" onClick={()=>sendComment(post)} disabled={!commentDraft.trim()}>Reply</button></div>{comments.map(c=><article key={c.id}><b>{c.authorName}</b><small>{new Date(c.created_at).toLocaleDateString()}</small><p>{c.body}</p></article>)}</div>}{tab==='moderation'&&isOwner&&<div className="community-moderation"><button onClick={()=>moderatePost(post,'published')}><Check size={14}/> Approve</button><button onClick={()=>moderatePost(post,'rejected')}><X size={14}/> Decline</button><button onClick={()=>moderatePost(post,'hidden')}><EyeOff size={14}/> Hide</button></div>}{reporting===post.id&&<div className="community-report"><div className="community-report-head"><b>Report this post</b><button onClick={()=>setReporting('')}><X size={15}/></button></div><select value={reportReason} onChange={e=>setReportReason(e.target.value)}>{REPORT_REASONS.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select><textarea rows={2} maxLength={1000} value={reportDetails} onChange={e=>setReportDetails(e.target.value)} placeholder="Additional details (optional)"/><button className="quiet" onClick={()=>reportPost(post)}>Send private report</button></div>}</article>)}</div>:<div className="community-empty"><Users size={26}/><h3>{tab==='following'?'Your circle is waiting.':tab==='saved'?'No saved conversations yet.':tab==='moderation'?'The review queue is clear.':tab==='mine'?'Your first post is waiting.':'A thoughtful conversation starts somewhere.'}</h3><p>{tab==='following'?'Follow writers whose work or ideas you enjoy.':tab==='saved'?'Save a useful post and it will live here.':tab==='moderation'?'New first-time posts will appear here for review.':'Share a thought, ask a question or start a discussion.'}</p></div>}
  </section>;
 }
