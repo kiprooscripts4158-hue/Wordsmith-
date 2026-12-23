@@ -575,3 +575,6 @@
 .promotion-card>button{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border:1px solid #cdbfa8;background:transparent;color:#635741;font-size:10px;cursor:pointer}
 @media(max-width:780px){.promotion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.promotion-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:540px){.promotion-grid{grid-template-columns:1fr}.promotion-card h3{font-size:19px}}
+
+.submission-reference{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0;padding:8px 10px;background:#f0ece3;border-left:2px solid #a88c60;color:#72654f;font:10px 'DM Sans';overflow-wrap:anywhere}
+.submission-reference b{font-size:8px;letter-spacing:.8px;text-transform:uppercase;color:#8a7555}
