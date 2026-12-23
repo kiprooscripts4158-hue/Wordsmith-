@@ -32,3 +32,39 @@
 .browse-all{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#806849;font:11px 'DM Sans';cursor:pointer;padding:8px 0}
 @media(max-width:850px){.shelf-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.shelf-tile{min-height:185px}}
 @media(max-width:540px){.shelf-intro{display:block}.shelf-intro p{margin-top:7px;font-size:14px}.shelf-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:42px}.shelf-tile{min-height:170px;padding:14px 13px}.shelf-tile strong{font-size:25px;margin:19px 0 6px}.shelf-tile small{font-size:10px}.shelf-bottom{font-size:8px}.catalogue-bar h3{font-size:23px}}
+
+
+/* Dedicated, full-page reading room */
+.reader-page{position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;overflow-y:auto;overscroll-behavior:contain;background:#fbfaf6;color:#34372f;scroll-behavior:smooth}
+.reader-page.theme-light{background:#fbfaf6;color:#34372f}
+.reader-page.theme-sepia{background:#f1e7d2;color:#463c2e}
+.reader-page.theme-dark{background:#171a17;color:#e8e3d8}
+.reader-progress-track{position:sticky;top:0;z-index:5;height:3px;background:#b7aa9438}
+.reader-progress-track span{display:block;height:100%;background:#9a7650;transition:width .15s}
+.reader-toolbar{position:sticky;top:3px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px clamp(18px,5vw,70px);border-bottom:1px solid currentColor;background:color-mix(in srgb, var(--reader-bg, #fbfaf6) 94%, transparent);backdrop-filter:blur(12px)}
+.theme-light .reader-toolbar{background:#fbfaf6ed;border-color:#ded8ca}
+.theme-sepia .reader-toolbar{background:#f1e7d2ed;border-color:#d5c6aa}
+.theme-dark .reader-toolbar{background:#171a17ed;border-color:#42463e}
+.reader-back,.reader-bookmark,.reader-theme-switch button,.reader-size button{border:1px solid #a99c88;background:transparent;color:inherit;padding:8px 11px;cursor:pointer;font:11px 'DM Sans'}
+.reader-back{border:0;padding-left:0}.reader-back span{margin-left:5px}
+.reader-tools{display:flex;align-items:center;gap:10px}.reader-theme-switch,.reader-size{display:flex;gap:4px}.reader-theme-switch button.active,.reader-bookmark.active{background:#394333;color:#fff;border-color:#394333}
+.reader-document{width:min(100% - 36px,760px);margin:0 auto;padding:clamp(42px,7vw,82px) 0 100px}
+.reader-document h1{font:500 clamp(38px,6vw,62px)/1.08 'Playfair Display',Georgia,serif;letter-spacing:-1.2px;margin:18px 0 14px;overflow-wrap:anywhere}
+.reader-kicker{font:700 9px 'DM Sans';letter-spacing:2px;text-transform:uppercase;color:#967a55}
+.reader-kicker span{padding:0 6px}
+.reader-byline{font:14px 'DM Sans';margin:0;color:#8c7658}.reader-byline strong{font-weight:600}
+.reader-publication{font:10px 'DM Sans';color:#928b7e;margin:8px 0 0}
+.reader-deck{font:italic 18px/1.65 'Playfair Display',Georgia,serif;color:#817767;margin:28px 0 0;max-width:620px}
+.reader-cover{display:block;max-height:340px;max-width:min(100%,380px);object-fit:contain;margin:0 auto 38px}
+.reader-body{white-space:pre-wrap;overflow-wrap:anywhere;font:18px/1.95 'Playfair Display',Georgia,serif;margin-top:48px;color:inherit}
+.reader-poetry .reader-body{font-family:'Playfair Display',Georgia,serif;line-height:1.85;white-space:pre-wrap;max-width:650px}
+.reader-play .reader-body,.reader-screenplay .reader-body{font-family:Georgia,serif;line-height:1.8}
+.reader-endnote{display:flex;justify-content:space-between;border-top:1px solid #b9ad9a7a;margin-top:58px;padding-top:13px;font:9px 'DM Sans';letter-spacing:1.5px;color:#92836e}
+.theme-dark .reader-kicker,.theme-dark .reader-byline,.theme-dark .reader-publication,.theme-dark .reader-deck,.theme-dark .reader-endnote{color:#c3b69e}
+.theme-dark .reader-theme-switch button.active,.theme-dark .reader-bookmark.active{background:#d6c6a8;color:#222}
+.reader-comments{margin-top:75px;padding-top:28px;border-top:1px solid #b9ad9a7a}
+.reader-comments h3{font:30px 'Playfair Display',Georgia,serif}
+.theme-dark .reader-comment,.theme-dark .comment-empty{background:#292e28;color:#e8e3d8}
+.theme-dark .reader-comment p{color:#ded7ca}
+.reader-page .comment-compose textarea{background:transparent;color:inherit;border-color:#a99c88}
+@media(max-width:600px){.reader-toolbar{padding:10px 16px}.reader-tools{gap:5px}.reader-back span{display:none}.reader-bookmark{padding:8px}.reader-theme-switch button,.reader-size button{padding:8px 7px}.reader-document{width:calc(100% - 38px);padding-top:48px}.reader-document h1{font-size:39px}.reader-body{line-height:1.85;margin-top:36px}.reader-cover{max-height:260px}}
