@@ -2,7 +2,15 @@ const CACHE_NAME='wordsmith-shell-v1';
 const SHELL_URLS=['/','/manifest.webmanifest','/icon.svg'];
 
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL_URLS)).then(()=>self.skipWaiting()));
+ event.waitUntil((async()=>{
+  const cache=await caches.open(CACHE_NAME);
+  await cache.addAll(SHELL_URLS);
+  const response=await fetch('/');
+  const html=await response.text();
+  const assets=[...html.matchAll(/(?:src|href)="([^"]+\\/assets/[^"]+)"/g)].map(match=>match[1]);
+  if(assets.length)await cache.addAll(assets);
+  await self.skipWaiting();
+ })());
 });
 
 self.addEventListener('activate',event=>{
