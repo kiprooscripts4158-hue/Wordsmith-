@@ -19,7 +19,7 @@ export default function MyLibrary({userId,notify,onOpenWork}:{userId:string;noti
    if(!ids.length){setSaved([]);return;}
    const {data:works,error:worksError}=await supabase.from('published_works').select('work_id,title,author,category,summary,body,cover,published_at').in('work_id',ids);
    if(worksError)throw worksError;
-   const byId=new Map(((works??[]) as Work[]).map(work=>[work.work_id,work]));
+   const byId=new Map<string,Work>(((works??[]) as Work[]).map(work=>[work.work_id,work] as [string,Work]));
    setSaved(ids.map(id=>byId.get(id)).filter(Boolean) as Work[]);
   }catch(error){notify(error instanceof Error?'Your saved library could not load: '+error.message:'Your saved library could not load.');}
   finally{setLoading(false);}
