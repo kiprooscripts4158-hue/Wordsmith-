@@ -52,7 +52,8 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
 
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{
-  if(!cards.length||!supabase||typeof IntersectionObserver==='undefined')return;
+  const client=supabase;
+  if(!cards.length||!client||typeof IntersectionObserver==='undefined')return;
   const seenKey='wordsmith-promotion-views';
   let seen=new Set<string>();
   try{seen=new Set(JSON.parse(sessionStorage.getItem(seenKey)||'[]') as string[]);}catch{}
@@ -65,7 +66,7 @@ export default function PromotionSpotlight({notify,onOpenWork}:{notify:(message:
     if(item&&!seen.has(item.id)){
      seen.add(item.id);
      try{sessionStorage.setItem(seenKey,JSON.stringify([...seen]));}catch{}
-     void supabase.from('promotion_events').insert({post_id:item.id,campaign_id:item.campaign_id,event_type:'view',session_id:sessionId()});
+     void client.from('promotion_events').insert({post_id:item.id,campaign_id:item.campaign_id,event_type:'view',session_id:sessionId()});
     }
     observer.unobserve(entry.target);
    }
