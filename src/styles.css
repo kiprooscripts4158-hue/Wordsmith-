@@ -578,3 +578,6 @@
 
 .submission-reference{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0;padding:8px 10px;background:#f0ece3;border-left:2px solid #a88c60;color:#72654f;font:10px 'DM Sans';overflow-wrap:anywhere}
 .submission-reference b{font-size:8px;letter-spacing:.8px;text-transform:uppercase;color:#8a7555}
+
+.profile-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:560px){.profile-editor-footer{align-items:flex-start;flex-direction:column}.profile-actions{width:100%}.profile-actions button{flex:1}}
