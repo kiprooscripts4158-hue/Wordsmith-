@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, Play, Pause, Square, LayoutGrid, Users, UserRound } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, LayoutGrid, Users, UserRound } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
 import * as mammoth from 'mammoth';
@@ -93,21 +93,6 @@ const categoryForm=(category:string)=>{
  return 'Other forms';
 };
 const blankWork = ():Partial<Work> => ({title:'',category:'Short story',author:'',summary:'',body:'',cover:'',status:'draft',note:''});
-function splitSpeechText(text:string,maxChars=180):string[]{
- const chunks:string[]=[];
- for(const paragraph of text.replace(/\r/g,'').split(/\n+/)){
-  const words=paragraph.trim().split(/\s+/).filter(Boolean);
-  let current='';
-  for(const word of words){
-   if(!current)current=word;
-   else if((current+' '+word).length<=maxChars)current+=' '+word;
-   else{chunks.push(current);current=word;}
-  }
-  if(current)chunks.push(current);
- }
- return chunks;
-}
-
 async function extractPdf(file:File):Promise<string>{
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
@@ -150,7 +135,7 @@ export default function App(){
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'>('home');
  const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
- const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [offlineMessage,setOfflineMessage]=useState('');const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const [speechSupported,setSpeechSupported]=useState(false);const [speechVoices,setSpeechVoices]=useState<SpeechSynthesisVoice[]>([]);const [speechVoiceName,setSpeechVoiceName]=useState('');const [speechRate,setSpeechRate]=useState(1);const [speechState,setSpeechState]=useState<'idle'|'speaking'|'paused'>('idle');const [speechProgress,setSpeechProgress]=useState({current:0,total:0});const [mobileActive,setMobileActive]=useState<'contents'|'read'|'community'|'write'|'library'|'me'|'magazine'|'editorial'>('contents');const speechVoiceRef=useRef<SpeechSynthesisVoice|null>(null);const speechRateRef=useRef(1);const speechSessionRef=useRef(0);const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const readerProgressRef=useRef(0);const readerTouchedRef=useRef(false);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
+ const [selected,setSelected]=useState<PublishedWork|null>(null);const [comments,setComments]=useState<ReaderComment[]>([]);const [annotations,setAnnotations]=useState<ReadingAnnotation[]>([]);const [annotationQuote,setAnnotationQuote]=useState('');const [annotationNote,setAnnotationNote]=useState('');const [readerTheme,setReaderTheme]=useState<'light'|'dark'|'sepia'>('light');const [readerFontSize,setReaderFontSize]=useState(18);const [readerProgress,setReaderProgress]=useState(0);const [isBookmarked,setIsBookmarked]=useState(false);const [offlineSaved,setOfflineSaved]=useState(false);const [offlineSaving,setOfflineSaving]=useState(false);const [offlineMessage,setOfflineMessage]=useState('');const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null);const [mobileActive,setMobileActive]=useState<'contents'|'read'|'community'|'write'|'library'|'me'|'magazine'|'editorial'>('contents');const readerContainer=useRef<HTMLDivElement|null>(null);const progressTimer=useRef<ReturnType<typeof setTimeout>|null>(null);const readerProgressRef=useRef(0);const readerTouchedRef=useRef(false);const [commentDraft,setCommentDraft]=useState('');const [commentsLoading,setCommentsLoading]=useState(false);const [mine,setMine]=useState<Work[]>([]);const [adminWorks,setAdminWorks]=useState<Work[]>([]);
  const [editor,setEditor]=useState<Partial<Work>|null>(null);const [editorId,setEditorId]=useState<string|null>(null);const [busy,setBusy]=useState(false);const [exporting,setExporting]=useState(false);const [exportingDocx,setExportingDocx]=useState(false);const [coverFile,setCoverFile]=useState<File|null>(null);const [pdfFile,setPdfFile]=useState<File|null>(null);
  const [profileName,setProfileName]=useState('');const [profileBio,setProfileBio]=useState('');const [profileInterests,setProfileInterests]=useState('');const [profilePhoto,setProfilePhoto]=useState('');const [profilePhotoFile,setProfilePhotoFile]=useState<File|null>(null);const [showName,setShowName]=useState(true);const [profileVersion,setProfileVersion]=useState(0);const [ideaTitle,setIdeaTitle]=useState('');const [ideaBody,setIdeaBody]=useState('');
  const [tab,setTab]=useState<'works'|'ideas'|'admin'|'studio'|'community'|'forbidden'>('works');const [reviewNote,setReviewNote]=useState<Record<string,string>>({});
@@ -229,30 +214,6 @@ export default function App(){
   return()=>{live=false;};
  },[selected]);
  useEffect(()=>{
-  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined')return;
-  setSpeechSupported(true);
-  const synth=window.speechSynthesis;
-  const refreshVoices=()=>{
-   const all=synth.getVoices();
-   const preferred=all.filter(voice=>voice.lang.toLowerCase().startsWith('en'));
-   const available=preferred.length?preferred:all;
-   setSpeechVoices(available);
-   if(!speechVoiceRef.current&&available.length){
-    const voice=available.find(item=>item.default)||available[0];
-    speechVoiceRef.current=voice;setSpeechVoiceName(voice.name);
-   }
-  };
-  refreshVoices();
-  synth.addEventListener('voiceschanged',refreshVoices);
-  return()=>synth.removeEventListener('voiceschanged',refreshVoices);
- },[]);
- useEffect(()=>{
-  speechSessionRef.current+=1;
-  if('speechSynthesis' in window)window.speechSynthesis.cancel();
-  setSpeechState('idle');setSpeechProgress({current:0,total:0});
-  return()=>{speechSessionRef.current+=1;if('speechSynthesis' in window)window.speechSynthesis.cancel();};
- },[selected]);
- useEffect(()=>{
   const onInstall=(event:Event)=>{event.preventDefault();setInstallPrompt(event as InstallPromptEvent);};
   window.addEventListener('beforeinstallprompt',onInstall);
   return()=>window.removeEventListener('beforeinstallprompt',onInstall);
@@ -272,47 +233,6 @@ export default function App(){
   await installPrompt.userChoice;
   setInstallPrompt(null);
  };
- const speakSpeechChunk=(index:number,chunks:string[],session:number)=>{
-  if(session!==speechSessionRef.current||!chunks[index])return;
-  const utterance=new SpeechSynthesisUtterance(chunks[index]);
-  utterance.rate=speechRateRef.current;
-  if(speechVoiceRef.current){utterance.voice=speechVoiceRef.current;utterance.lang=speechVoiceRef.current.lang;}
-  utterance.onend=()=>{
-   if(session!==speechSessionRef.current)return;
-   const next=index+1;
-   if(next<chunks.length){setSpeechProgress({current:next+1,total:chunks.length});speakSpeechChunk(next,chunks,session);}
-   else{setSpeechState('idle');setSpeechProgress({current:0,total:0});}
-  };
-  utterance.onerror=(event)=>{
-   if(session!==speechSessionRef.current||event.error==='canceled'||event.error==='interrupted')return;
-   setSpeechState('idle');setSpeechProgress({current:0,total:0});setNotice('Read-aloud stopped unexpectedly.');
-  };
-  window.speechSynthesis.speak(utterance);
- };
- const startReadAloud=()=>{
-  if(!selected||!speechSupported)return;
-  const chunks=splitSpeechText(selected.body);
-  if(!chunks.length){setNotice('There is no manuscript text to read aloud.');return;}
-  const session=++speechSessionRef.current;
-  window.speechSynthesis.cancel();
-  setSpeechProgress({current:1,total:chunks.length});setSpeechState('speaking');
-  speakSpeechChunk(0,chunks,session);
- };
- const toggleReadAloud=()=>{
-  if(!speechSupported)return;
-  if(speechState==='speaking'){window.speechSynthesis.pause();setSpeechState('paused');}
-  else if(speechState==='paused'){window.speechSynthesis.resume();setSpeechState('speaking');}
-  else startReadAloud();
- };
- const stopReadAloud=()=>{
-  speechSessionRef.current+=1;window.speechSynthesis.cancel();setSpeechState('idle');setSpeechProgress({current:0,total:0});
- };
- const changeSpeechVoice=(name:string)=>{
-  const voice=speechVoices.find(item=>item.name===name)||null;
-  speechVoiceRef.current=voice;setSpeechVoiceName(name);
- };
- const changeSpeechRate=(rate:number)=>{speechRateRef.current=rate;setSpeechRate(rate);};
-
  const handleReaderScroll=(event:React.UIEvent<HTMLDivElement>)=>{const el=event.currentTarget;const max=el.scrollHeight-el.clientHeight;const pct=max>0?Math.min(100,Math.round(el.scrollTop/max*10000)/100):0;setReaderProgress(pct);readerProgressRef.current=pct;readerTouchedRef.current=true;if(progressTimer.current)clearTimeout(progressTimer.current);progressTimer.current=setTimeout(persistReaderProgress,900);};
  const toggleBookmark=async()=>{if(!supabase||!uid){setNotice('Sign in to save this work to your library.');return;}if(isBookmarked){const {error}=await supabase.from('marks').delete().eq('user_id',uid).eq('work_id',selected?.work_id).eq('kind','save');if(error)setNotice('Bookmark could not be removed: '+error.message);else setIsBookmarked(false);}else{const {error}=await supabase.from('marks').insert({user_id:uid,work_id:selected?.work_id,kind:'save'});if(error)setNotice('Bookmark could not be saved: '+error.message);else setIsBookmarked(true);}};
  useEffect(()=>{
@@ -587,7 +507,7 @@ export default function App(){
   {editor&&<div className="modal-backdrop editor-backdrop" onClick={()=>!busy&&setEditor(null)}><article className="editor-modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setEditor(null)} disabled={busy}><X/></button><div className="eyebrow"><PenLine size={14}/> WRITER'S ROOM</div><h2>{editorId?'Edit manuscript':'Create a manuscript'}</h2><p className="muted">Your work is private until you submit it and an editor publishes it.</p><div className="editor-fields"><label>Title<input value={editor.title??''} maxLength={160} onChange={e=>setEditor(s=>({...s,title:e.target.value}))} placeholder="Give your work a title"/></label><div className="two-fields"><div className="two-fields"><label>Literary form<select value={categoryForm(editor.category??'Short story')} onChange={e=>setEditor(s=>({...s,category:FORM_GENRES[e.target.value][0].value}))}>{Object.keys(FORM_GENRES).map(form=><option key={form} value={form}>{form}</option>)}</select></label><label>Genre<select value={editor.category??'Short story'} onChange={e=>setEditor(s=>({...s,category:e.target.value}))}>{FORM_GENRES[categoryForm(editor.category??'Short story')].map(g=><option key={g.value} value={g.value}>{g.label}</option>)}</select></label></div><label>Author name<input value={editor.author??''} onChange={e=>setEditor(s=>({...s,author:e.target.value}))}/></label><small className="category-help">Choose a literary form first. Its relevant genres will then appear in the second selector.</small></div><label>Short description<textarea rows={2} maxLength={600} value={editor.summary??''} onChange={e=>setEditor(s=>({...s,summary:e.target.value}))} placeholder="A short introduction for readers"/></label><label className="upload-label"><ImageIcon size={16}/> Cover / theme image<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCoverFile(e.target.files?.[0]??null)}/><small>{coverFile?coverFile.name:(editor.cover?'A cover is already attached. Choose a file to replace it.':'JPG, PNG or WebP. Converted to JPEG for storage.')}</small></label><label className="upload-label"><FileText size={16}/> Import a PDF manuscript<input type="file" accept="application/pdf,.pdf" onChange={e=>setPdfFile(e.target.files?.[0]??null)}/><small>{pdfFile?pdfFile.name:'Text-based PDFs up to 25 MB. Text is extracted into the editor; scanned PDFs need OCR.'}</small></label><label className="upload-label"><FileText size={16}/> Import a Word document<input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={importDocx}/><small>DOCX up to 20 MB. Text and paragraph breaks are extracted; complex formatting and images are not retained.</small></label><label>Manuscript<textarea className="manuscript-input" rows={14} value={editor.body??''} onChange={e=>setEditor(s=>({...s,body:e.target.value}))} placeholder={'Write or paste your manuscript here.\n\nLine breaks and stanza spacing are preserved.'}/></label><div className="format-hint">Formatting note: line breaks and blank lines are preserved, making this suitable for verse, dialogue and prose. Use DOCX import for text extraction or export a formatted Word copy. Review layout and line breaks before submitting.</div></div>{notice&&<p className="notice">{notice}</p>}<div className="editor-actions"><button className="quiet" onClick={exportDocx} disabled={exportingDocx||!editor.body?.trim()}><Download size={15}/> {exportingDocx?'Preparing Word…':'Export DOCX'}</button><button className="quiet" onClick={()=>saveWork(false)} disabled={busy}><Save size={15}/> Save draft</button><button className="primary" onClick={()=>saveWork(true)} disabled={busy}><Send size={15}/> Submit for review</button></div></article></div>}
   {selected&&<div className={`reader-page theme-${readerTheme}`} ref={readerContainer} onScroll={handleReaderScroll}>
     <div className="reader-progress-track"><span style={{width:`${readerProgress}%`}}/></div>
-    <header className="reader-toolbar"><button className="reader-back" onClick={closeReader} aria-label="Back to library">← <span>Library</span></button><div className="reader-tools"><button className="reader-share" onClick={shareWork} title="Share this work"><Share2 size={13}/><span>Share</span></button><button className={isBookmarked?'reader-bookmark active':'reader-bookmark'} onClick={toggleBookmark}>{isBookmarked?'Saved':'☆ Save'}</button><button className={offlineSaved?'reader-offline active':'reader-offline'} onClick={toggleOfflineSave} disabled={offlineSaving}><Download size={13}/>{offlineSaving?'Saving…':offlineSaved?'Offline ✓':'Save offline'}</button>{speechSupported&&<div className="reader-audio-controls"><button className={speechState==='speaking'?'active':''} onClick={toggleReadAloud} title={speechState==='speaking'?'Pause reading aloud':speechState==='paused'?'Resume reading aloud':'Listen to this manuscript'}>{speechState==='speaking'?<Pause size={13}/>:<Play size={13}/>}<span>{speechState==='speaking'?'Pause':speechState==='paused'?'Resume':'Listen'}</span></button>{speechVoices.length>0&&<select aria-label="Read-aloud voice" value={speechVoiceName} onChange={e=>changeSpeechVoice(e.target.value)}>{speechVoices.map(voice=><option key={voice.name} value={voice.name}>{voice.name}</option>)}</select>}<select aria-label="Read-aloud speed" value={speechRate} onChange={e=>changeSpeechRate(Number(e.target.value))}><option value={0.8}>0.8×</option><option value={1}>1×</option><option value={1.2}>1.2×</option><option value={1.5}>1.5×</option></select>{speechProgress.total>0&&<small>{speechProgress.current}/{speechProgress.total}</small>}<button onClick={stopReadAloud} title="Stop reading aloud"><Square size={12}/></button></div>}<div className="reader-theme-switch" aria-label="Reading theme"><button className={readerTheme==='light'?'active':''} onClick={()=>setReaderTheme('light')} title="Light theme">A</button><button className={readerTheme==='sepia'?'active':''} onClick={()=>setReaderTheme('sepia')} title="Sepia theme">Aa</button><button className={readerTheme==='dark'?'active':''} onClick={()=>setReaderTheme('dark')} title="Dark theme">◐</button></div><div className="reader-size"><button onClick={()=>setReaderFontSize(v=>Math.max(14,v-1))} aria-label="Decrease text size">A−</button><button onClick={()=>setReaderFontSize(v=>Math.min(28,v+1))} aria-label="Increase text size">A+</button></div></div></header>
+    <header className="reader-toolbar"><button className="reader-back" onClick={closeReader} aria-label="Back to library">← <span>Library</span></button><div className="reader-tools"><button className="reader-share" onClick={shareWork} title="Share this work"><Share2 size={13}/><span>Share</span></button><button className={isBookmarked?'reader-bookmark active':'reader-bookmark'} onClick={toggleBookmark}>{isBookmarked?'Saved':'☆ Save'}</button><button className={offlineSaved?'reader-offline active':'reader-offline'} onClick={toggleOfflineSave} disabled={offlineSaving}><Download size={13}/>{offlineSaving?'Saving…':offlineSaved?'Offline ✓':'Save offline'}</button><div className="reader-theme-switch" aria-label="Reading theme"><button className={readerTheme==='light'?'active':''} onClick={()=>setReaderTheme('light')} title="Light theme">A</button><button className={readerTheme==='sepia'?'active':''} onClick={()=>setReaderTheme('sepia')} title="Sepia theme">Aa</button><button className={readerTheme==='dark'?'active':''} onClick={()=>setReaderTheme('dark')} title="Dark theme">◐</button></div><div className="reader-size"><button onClick={()=>setReaderFontSize(v=>Math.max(14,v-1))} aria-label="Decrease text size">A−</button><button onClick={()=>setReaderFontSize(v=>Math.min(28,v+1))} aria-label="Increase text size">A+</button></div></div></header>
     {offlineMessage&&<div className="reader-offline-message" role="status">{offlineMessage}</div>}
     <article className={`reader-document reader-${categoryForm(selected.category).toLowerCase().replace(/[^a-z0-9]+/g,'-')} reader-${selected.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`}>
       {selected.cover&&<img className="reader-cover" src={selected.cover} alt={selected.title}/>}
