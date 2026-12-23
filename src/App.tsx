@@ -82,8 +82,8 @@ const categoryForm=(category:string)=>{
 const blankWork = ():Partial<Work> => ({title:'',category:'Short story',author:'',summary:'',body:'',cover:'',status:'draft',note:''});
 function splitSpeechText(text:string,maxChars=180):string[]{
  const chunks:string[]=[];
- for(const paragraph of text.replace(/\\r/g,'').split(/\\n+/)){
-  const words=paragraph.trim().split(/\\s+/).filter(Boolean);
+ for(const paragraph of text.replace(/\r/g,'').split(/\n+/)){
+  const words=paragraph.trim().split(/\s+/).filter(Boolean);
   let current='';
   for(const word of words){
    if(!current)current=word;
