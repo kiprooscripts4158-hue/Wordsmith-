@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, BarChart3, Megaphone, Plus, ShieldAlert, Trash2, Users, BookOpen, CalendarDays } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+type Campaign={id:string;title:string;objective:string;status:'draft'|'active'|'paused'|'completed';starts_at:string|null;ends_at:string|null;featured_work_id:string|null;created_at:string};
+type Persona={id:string;display_name:string;bio:string;avatar_url:string;persona_type:string;disclosure_label:string;active:boolean;created_at:string};
+type Post={id:string;campaign_id:string;persona_id:string;work_id:string;headline:string;body:string;published:boolean;created_at:string};
+type Work={work_id:string;title:string;author:string;cover:string};
+type Analytics={campaign_id:string;post_id:string;views:number|string;clicks:number|string;last_event_at:string|null};
+type ActivityRow={id:number;entity_type:string;entity_id:string;action:string;summary:string;created_at:string};
+type PanelTab='campaigns'|'personas'|'posts'|'analytics'|'activity';
+
+export default function ForbiddenPanel({notify}:{notify:(message:string)=>void}){
+ const [tab,setTab]=useState<PanelTab>('campaigns');
+ const [campaigns,setCampaigns]=useState<Campaign[]>([]);
+ const [personas,setPersonas]=useState<Persona[]>([]);
+ const [posts,setPosts]=useState<Post[]>([]);
+ const [works,setWorks]=useState<Work[]>([]);
+ const [analytics,setAnalytics]=useState<Analytics[]>([]);
+ const [activity,setActivity]=useState<ActivityRow[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState('');
+ const [campaignTitle,setCampaignTitle]=useState('');
+ const [campaignObjective,setCampaignObjective]=useState('');
+ const [campaignStatus,setCampaignStatus]=useState<'draft'|'active'>('draft');
+ const [featuredWork,setFeaturedWork]=useState('');
+ const [startsAt,setStartsAt]=useState('');
+ const [endsAt,setEndsAt]=useState('');
+ const [personaName,setPersonaName]=useState('');
+ const [personaBio,setPersonaBio]=useState('');
+ const [personaAvatar,setPersonaAvatar]=useState('');
+ const [postCampaign,setPostCampaign]=useState('');
+ const [postPersona,setPostPersona]=useState('');
+ const [postWork,setPostWork]=useState('');
+ const [postHeadline,setPostHeadline]=useState('');
+ const [postBody,setPostBody]=useState('');
+ const [publishNow,setPublishNow]=useState(false);
+
+ const load=useCallback(async()=>{
+  if(!supabase){setLoading(false);return;}
+  setLoading(true);
+  try{
+   const [c,p,po,w,a,h]=await Promise.all([
+    supabase.from('promotion_campaigns').select('*').order('created_at',{ascending:false}),
+    supabase.from('promotional_personas').select('*').order('created_at',{ascending:false}),
+    supabase.from('promotion_posts').select('*').order('created_at',{ascending:false}),
+    supabase.from('published_works').select('work_id,title,author,cover').order('published_at',{ascending:false}),
+    supabase.from('promotion_analytics').select('*'),
+    supabase.from('promotion_activity').select('*').order('created_at',{ascending:false}).limit(100)
+   ]);
+   for(const result of [c,p,po,w,a,h])if(result.error)throw result.error;
+   setCampaigns((c.data??[]) as Campaign[]);
+   setPersonas((p.data??[]) as Persona[]);
+   setPosts((po.data??[]) as Post[]);
+   setWorks((w.data??[]) as Work[]);
+   setAnalytics((a.data??[]) as Analytics[]);
+   setActivity((h.data??[]) as ActivityRow[]);
+  }catch(error){notify(error instanceof Error?error.message:'The Forbidden Panel could not load.');}
+  finally{setLoading(false);}
+ },[notify]);
+
+ useEffect(()=>{void load();},[load]);
+
+ const campaignMap=useMemo(()=>new Map(campaigns.map(item=>[item.id,item.title])),[campaigns]);
+ const personaMap=useMemo(()=>new Map(personas.map(item=>[item.id,item.display_name])),[personas]);
+ const workMap=useMemo(()=>new Map(works.map(item=>[item.work_id,item.title])),[works]);
+ const stats=useMemo(()=>new Map(analytics.map(item=>[item.post_id,{views:Number(item.views)||0,clicks:Number(item.clicks)||0}])),[analytics]);
+ const totals=useMemo(()=>analytics.reduce((acc,item)=>({views:acc.views+(Number(item.views)||0),clicks:acc.clicks+(Number(item.clicks)||0)}),{views:0,clicks:0}),[analytics]);
+
+ async function createCampaign(event:React.FormEvent){
+  event.preventDefault();if(!supabase||!campaignTitle.trim())return;
+  setBusy('campaign');
+  const {error}=await supabase.from('promotion_campaigns').insert({title:campaignTitle.trim(),objective:campaignObjective.trim(),status:campaignStatus,featured_work_id:featuredWork||null,starts_at:startsAt?new Date(startsAt+'T00:00:00Z').toISOString():null,ends_at:endsAt?new Date(endsAt+'T23:59:59Z').toISOString():null});
+  if(error)notify('Campaign could not be created: '+error.message);
+  else{setCampaignTitle('');setCampaignObjective('');setFeaturedWork('');setStartsAt('');setEndsAt('');setCampaignStatus('draft');notify('Campaign created.');await load();}
+  setBusy('');
+ }
+
+ async function createPersona(event:React.FormEvent){
+  event.preventDefault();if(!supabase||!personaName.trim())return;
+  setBusy('persona');
+  const {error}=await supabase.from('promotional_personas').insert({display_name:personaName.trim(),bio:personaBio.trim(),avatar_url:personaAvatar.trim(),persona_type:'fictional_promotional',disclosure_label:'Promotional persona',active:true});
+  if(error)notify('Persona could not be created: '+error.message);
+  else{setPersonaName('');setPersonaBio('');setPersonaAvatar('');notify('Fictional promotional persona created.');await load();}
+  setBusy('');
+ }
+
+ async function createPost(event:React.FormEvent){
+  event.preventDefault();if(!supabase||!postCampaign||!postPersona||!postWork||!postHeadline.trim()||!postBody.trim())return;
+  setBusy('post');
+  const {error}=await supabase.from('promotion_posts').insert({campaign_id:postCampaign,persona_id:postPersona,work_id:postWork,headline:postHeadline.trim(),body:postBody.trim(),published:publishNow});
+  if(error)notify('Promotional post could not be saved: '+error.message);
+  else{setPostHeadline('');setPostBody('');setPublishNow(false);notify('Promotional post saved.');await load();}
+  setBusy('');
+ }
+
+ async function updateCampaignStatus(item:Campaign){
+  if(!supabase)return;const status=item.status==='active'?'paused':'active';setBusy(item.id);
+  const {error}=await supabase.from('promotion_campaigns').update({status}).eq('id',item.id);
+  if(error)notify('Campaign status could not be changed: '+error.message);else await load();setBusy('');
+ }
+ async function updatePersona(item:Persona){
+  if(!supabase)return;setBusy(item.id);
+  const {error}=await supabase.from('promotional_personas').update({active:!item.active}).eq('id',item.id);
+  if(error)notify('Persona status could not be changed: '+error.message);else await load();setBusy('');
+ }
+ async function updatePost(item:Post){
+  if(!supabase)return;setBusy(item.id);
+  const {error}=await supabase.from('promotion_posts').update({published:!item.published}).eq('id',item.id);
+  if(error)notify('Post status could not be changed: '+error.message);else await load();setBusy('');
+ }
+ async function removePost(item:Post){
+  if(!supabase||!window.confirm('Delete this promotional post? Its associated analytics will also be removed.'))return;
+  setBusy(item.id);const {error}=await supabase.from('promotion_posts').delete().eq('id',item.id);
+  if(error)notify('Post could not be deleted: '+error.message);else await load();setBusy('');
+ }
+ async function removePersona(item:Persona){
+  if(!supabase||!window.confirm('Delete this persona? Personas attached to posts cannot be deleted until those posts are removed.'))return;
+  setBusy(item.id);const {error}=await supabase.from('promotional_personas').delete().eq('id',item.id);
+  if(error)notify('Persona could not be deleted: '+error.message);else await load();setBusy('');
+ }
+
+ const tabs:[PanelTab,string,typeof Megaphone][]=[['campaigns','Campaigns',Megaphone],['personas','Personas',Users],['posts','Promotional posts',BookOpen],['analytics','Analytics',BarChart3],['activity','Activity log',Activity]];
+ if(loading)return <section className="forbidden-panel"><p>Opening the private control room…</p></section>;
+
+ return <section className="forbidden-panel">
+  <header className="forbidden-heading"><div><span className="eyebrow">OWNER ONLY · PRIVATE OPERATIONS</span><h2><ShieldAlert size={25}/> Forbidden <em>Panel.</em></h2><p>Campaign controls, fictional promotional identities and transparent performance records.</p></div><span className="forbidden-lock">PRIVATE CONTROL ROOM</span></header>
+  <div className="forbidden-principle"><b>Integrity rule</b><span>Promotional personas are fictional characters, never member accounts. Their content is always labelled. This panel does not create fake reviews, followers, likes or organic engagement.</span></div>
+  <nav className="forbidden-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={14}/>{label}</button>)}</nav>
+
+  {tab==='campaigns'&&<div className="forbidden-layout"><div className="forbidden-form-panel"><h3><Plus size={17}/> New campaign</h3><form onSubmit={createCampaign}><label>Campaign title<input value={campaignTitle} onChange={e=>setCampaignTitle(e.target.value)} maxLength={160} required placeholder="e.g. December literary spotlight"/></label><label>Objective<textarea value={campaignObjective} onChange={e=>setCampaignObjective(e.target.value)} rows={3} maxLength={1200} placeholder="What should this campaign help readers discover?"/></label><label>Featured work<select value={featuredWork} onChange={e=>setFeaturedWork(e.target.value)}><option value="">No featured work</option>{works.map(work=><option key={work.work_id} value={work.work_id}>{work.title} · {work.author}</option>)}</select></label><div className="forbidden-two-fields"><label>Starts<input type="date" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label><label>Ends<input type="date" value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label></div><label>Initial status<select value={campaignStatus} onChange={e=>setCampaignStatus(e.target.value as 'draft'|'active')}><option value="draft">Draft</option><option value="active">Active</option></select></label><button className="forbidden-primary" disabled={busy==='campaign'}>{busy==='campaign'?'Saving…':'Create campaign'}</button></form></div><div className="forbidden-list-panel"><div className="forbidden-list-heading"><h3>Campaigns</h3><span>{campaigns.length} TOTAL</span></div>{campaigns.length?campaigns.map(item=><article className="forbidden-record" key={item.id}><div><small className={'forbidden-status '+item.status}>{item.status}</small><h4>{item.title}</h4><p>{item.objective||'No objective added.'}</p><small>{item.featured_work_id?workMap.get(item.featured_work_id)||'Featured work':''}</small></div><button onClick={()=>updateCampaignStatus(item)} disabled={busy===item.id}>{item.status==='active'?'Pause':'Activate'}</button></article>):<p className="forbidden-empty">No campaigns yet. Create the first one.</p>}</div></div>}
+
+  {tab==='personas'&&<div className="forbidden-layout"><div className="forbidden-form-panel"><h3><Plus size={17}/> Create a persona</h3><p className="forbidden-hint">Every identity created here is permanently typed and labelled as a fictional promotional persona. It cannot sign in or follow real members.</p><form onSubmit={createPersona}><label>Display name<input value={personaName} onChange={e=>setPersonaName(e.target.value)} maxLength={80} required placeholder="e.g. The Midnight Curator"/></label><label>Character description<textarea value={personaBio} onChange={e=>setPersonaBio(e.target.value)} rows={4} maxLength={600} placeholder="Describe the fictional editorial voice."/></label><label>Avatar image URL<input value={personaAvatar} onChange={e=>setPersonaAvatar(e.target.value)} placeholder="Optional image URL"/></label><div className="forbidden-disclosure">PUBLIC LABEL: PROMOTIONAL PERSONA</div><button className="forbidden-primary" disabled={busy==='persona'}>{busy==='persona'?'Creating…':'Create persona'}</button></form></div><div className="forbidden-list-panel"><div className="forbidden-list-heading"><h3>Promotional personas</h3><span>{personas.length} TOTAL</span></div>{personas.length?personas.map(item=><article className="forbidden-record" key={item.id}><div className="forbidden-persona-record">{item.avatar_url?<img src={item.avatar_url} alt=""/>:<span>{item.display_name.slice(0,1).toUpperCase()}</span>}<div><small className="forbidden-disclosure">{item.disclosure_label}</small><h4>{item.display_name}</h4><p>{item.bio||'No character description.'}</p><small>{item.persona_type}</small></div></div><button onClick={()=>updatePersona(item)} disabled={busy===item.id}>{item.active?'Deactivate':'Activate'}</button><button className="forbidden-delete" onClick={()=>removePersona(item)} disabled={busy===item.id}><Trash2 size={13}/></button></article>):<p className="forbidden-empty">No promotional personas created.</p>}</div></div>}
+
+  {tab==='posts'&&<div className="forbidden-layout"><div className="forbidden-form-panel"><h3><Plus size={17}/> Compose promotion</h3><p className="forbidden-hint">Write editorial promotional copy. Do not present the persona as a customer, reader or reviewer.</p><form onSubmit={createPost}><label>Campaign<select value={postCampaign} onChange={e=>setPostCampaign(e.target.value)} required><option value="">Choose campaign</option>{campaigns.map(item=><option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label><label>Promotional persona<select value={postPersona} onChange={e=>setPostPersona(e.target.value)} required><option value="">Choose persona</option>{personas.filter(item=>item.active).map(item=><option key={item.id} value={item.id}>{item.display_name} · Promotional persona</option>)}</select></label><label>Published work<select value={postWork} onChange={e=>setPostWork(e.target.value)} required><option value="">Choose work</option>{works.map(item=><option key={item.work_id} value={item.work_id}>{item.title} · {item.author}</option>)}</select></label><label>Headline<input value={postHeadline} onChange={e=>setPostHeadline(e.target.value)} maxLength={160} required/></label><label>Promotional copy<textarea value={postBody} onChange={e=>setPostBody(e.target.value)} rows={5} maxLength={5000} required placeholder="An invitation to discover the work, not a fictional customer review."/></label><label className="forbidden-check"><input type="checkbox" checked={publishNow} onChange={e=>setPublishNow(e.target.checked)}/> Publish now (the campaign must also be active)</label><button className="forbidden-primary" disabled={busy==='post'}>{busy==='post'?'Saving…':'Save promotional post'}</button></form></div><div className="forbidden-list-panel"><div className="forbidden-list-heading"><h3>Promotional posts</h3><span>{posts.length} TOTAL</span></div>{posts.length?posts.map(item=><article className="forbidden-record" key={item.id}><div><small className={'forbidden-status '+(item.published?'active':'draft')}>{item.published?'published':'draft'}</small><h4>{item.headline}</h4><p>{personaMap.get(item.persona_id)||'Persona'} · {campaignMap.get(item.campaign_id)||'Campaign'}</p><small>{workMap.get(item.work_id)||'Work unavailable'}</small><p>{item.body}</p><div className="forbidden-post-stats"><span>{stats.get(item.id)?.views??0} views</span><span>{stats.get(item.id)?.clicks??0} clicks</span></div></div><button onClick={()=>updatePost(item)} disabled={busy===item.id}>{item.published?'Unpublish':'Publish'}</button><button className="forbidden-delete" onClick={()=>removePost(item)} disabled={busy===item.id}><Trash2 size={13}/></button></article>):<p className="forbidden-empty">No promotional posts yet.</p>}</div></div>}
+
+  {tab==='analytics'&&<div className="forbidden-analytics"><div className="forbidden-metrics"><article><small>Tracked views</small><b>{totals.views.toLocaleString()}</b></article><article><small>Tracked clicks</small><b>{totals.clicks.toLocaleString()}</b></article><article><small>Active campaigns</small><b>{campaigns.filter(item=>item.status==='active').length}</b></article><article><small>Live personas</small><b>{personas.filter(item=>item.active).length}</b></article></div><div className="forbidden-list-heading"><h3>Performance by post</h3><span>SESSION-DE-DUPLICATED EVENTS</span></div>{posts.map(item=><article className="forbidden-analytics-row" key={item.id}><div><b>{item.headline}</b><small>{personaMap.get(item.persona_id)} · {campaignMap.get(item.campaign_id)}</small></div><span>{stats.get(item.id)?.views??0} views</span><span>{stats.get(item.id)?.clicks??0} clicks</span></article>)}{!posts.length&&<p className="forbidden-empty">Analytics will appear after the first promotional post.</p>}<p className="forbidden-hint">Counts are aggregate, session-deduplicated events. WORDSMITH does not store account IDs or IP addresses in this analytics stream.</p></div>}
+
+  {tab==='activity'&&<div className="forbidden-list-panel forbidden-activity"><div className="forbidden-list-heading"><h3>Administrative activity</h3><span>LAST 100 EVENTS</span></div>{activity.length?activity.map(item=><article className="forbidden-activity-row" key={item.id}><span><CalendarDays size={14}/></span><div><b>{item.summary}</b><small>{item.entity_type} · {new Date(item.created_at).toLocaleString()}</small></div><small>{item.action}</small></article>):<p className="forbidden-empty">No activity recorded yet.</p>}</div>}
+ </section>;
+}
