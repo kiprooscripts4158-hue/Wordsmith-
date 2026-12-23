@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Quote, BookOpen, ArrowUpRight } from 'lucide-react';
+import { Quote, ArrowUpRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type SharedQuote={id:string;quote:string;work_id:string;user_id:string;created_at:string};
