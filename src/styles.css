@@ -1131,3 +1131,5 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 /* Six clear destinations on mobile; no hidden More menu. */
 @media(max-width:760px){.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));}.mobile-bottom-nav button{font-size:9px;min-height:48px;gap:5px}.mobile-bottom-nav button:focus-visible{outline:2px solid #9a7650;outline-offset:-2px;border-radius:8px}.mobile-bottom-nav button.active{color:#526047;background:rgba(82,96,71,.07);border-radius:9px}}
 @media(min-width:761px){.mobile-bottom-nav{display:none!important}.portal-topbar .primary-nav{gap:clamp(9px,1.25vw,18px)}.portal-topbar .primary-nav>button{font-size:11px}}
+
+@media(max-width:760px){.mobile-bottom-nav.owner{grid-template-columns:repeat(7,minmax(0,1fr))}.mobile-bottom-nav.owner button{font-size:8px}}
