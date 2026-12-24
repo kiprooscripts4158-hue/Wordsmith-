@@ -82,6 +82,7 @@ jobs:
           done
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'creative-studio-only' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not contain the dedicated Creative Studio-only route."; exit 1; }
+          grep -q 'Opening the Writing Studio' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not mount the actual Creative Studio editor route."; exit 1; }
           grep -q 'published-work-library' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not expose the published-work catalogue homepage."; exit 1; }
           if grep -q 'editorial-home-journal' /tmp/wordsmith-live-js.js; then echo "::error::The homepage still bundles the removed magazine/community promotional strip."; exit 1; fi
           grep -q 'My manuscripts' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the My manuscripts portal."; exit 1; }
