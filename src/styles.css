@@ -1522,3 +1522,21 @@ body{background:var(--ws-night)}
  .mobile-bottom-nav.owner{grid-template-columns:repeat(8,minmax(0,1fr))}
  .mobile-bottom-nav.owner button{font-size:8px;gap:3px}
 }
+
+@media(max-width:760px){
+ .mobile-bottom-nav,
+ .mobile-bottom-nav.owner{
+  display:flex;
+  justify-content:flex-start;
+  gap:2px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  padding-left:7px;
+  padding-right:7px;
+ }
+ .mobile-bottom-nav::-webkit-scrollbar,
+ .mobile-bottom-nav.owner::-webkit-scrollbar{display:none}
+ .mobile-bottom-nav>button{flex:1 0 52px;min-width:52px}
+ .mobile-bottom-nav.owner>button{flex:1 0 49px;min-width:49px}
+}
