@@ -21,6 +21,7 @@ const checks = [
   ['Per-entry PDF, DOCX and TXT imports remain available', studio.includes('Import manuscript (PDF, DOCX or TXT)') && studio.includes('accept=".pdf,.docx,.txt')],
   ['Private writing desk remains available', studio.includes('Private writing desk')],
   ['Project collaboration and discussion remain available', studio.includes('Project collaborators') && studio.includes('Project discussion')],
+  ['Project boards support private file attachments', studio.includes('Attach a supporting file (PDF, DOCX, TXT or image)') && studio.includes('attachment_path') && studio.includes('createSignedUrl')],
   ['Midnight Gold first-visit migration is implemented', main.includes('wordsmith-theme-choice-version')],
   ['Service worker updates its shell cache and removes old versions', worker.includes('wordsmith-shell-v3') && worker.includes('key!==CACHE_NAME')],
   ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
