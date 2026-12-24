@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, LayoutGrid, Users, UserRound, Sun, Moon } from 'lucide-react';
+import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, UserRound, Sun, Moon } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 const CreativeStudio=lazy(()=>import('./components/CreativeStudio'));
