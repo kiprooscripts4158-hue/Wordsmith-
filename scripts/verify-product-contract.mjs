@@ -8,7 +8,7 @@ const worker = readFileSync('public/sw.js', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
 
 const checks = [
-  ['Writing Studio has its own focused route', app.includes("portal==='studio'&&uid&&writeView==='studio'&&")],
+  ['Writing Studio has its own focused route', app.includes("portal==='studio'&&uid&&writeView==='studio'&&") && app.includes('data-studio-route="creative-studio-only"')],
   ['Old manuscripts dashboard is excluded from the Writing Studio route', app.includes("user&&(['community','library','account','editorial'].includes(portal)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))")],
   ['Desktop Write entrance is visible for every account type', app.includes("onClick={()=>navigatePortal('studio')}>Write</button>")],
   ['Mobile Write entrance is visible for every account type', app.includes("<span>Write</span></button>")],
