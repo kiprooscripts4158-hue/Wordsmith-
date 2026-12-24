@@ -8,7 +8,7 @@ export async function onRequest(context:PagesContext):Promise<Response>{
  try{
   const endpoint=new URL('/rest/v1/published_works',context.env.SUPABASE_URL);
   endpoint.searchParams.set('select','title,summary,author,cover,category');endpoint.searchParams.set('work_id','eq.'+id);endpoint.searchParams.set('limit','1');
-  const result=await fetch(endpoint.toString(),{headers:{apikey:context.env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+context.env.SUPABASE_PUBLISHABLE_KEY}});
+  const result=await fetch(endpoint.toString(),{headers:{apikey:context.env.SUPABASE_PUBLISHABLE_KEY}});
   if(!result.ok)return response;
   const rows=await result.json() as Array<{title:string;summary:string;author:string;cover:string;category:string}>;
   const work=rows[0];if(!work)return response;
