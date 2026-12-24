@@ -9,9 +9,8 @@ const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 
 const dashboardStart = app.indexOf('<section id="dashboard"');
-const betaPortal = app.indexOf("{portal==='beta'&&");
-const dashboardClose = app.lastIndexOf("</section>}", betaPortal);
 const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section className=\"destination-hub section\">");
+const dashboardClose = app.lastIndexOf("</section>}", studioHub);
 const studioView = app.indexOf("{portal==='studio'&&writeView==='studio'&&<><button className=\"hub-back\"");
 
 const checks = [
