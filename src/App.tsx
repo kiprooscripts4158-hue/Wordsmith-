@@ -136,7 +136,7 @@ export default function App(){
  const [writeView,setWriteView]=useState<'hub'|'studio'>('hub');
  useEffect(()=>{if(new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[]);
 
- const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
+ const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);const [catalogueError,setCatalogueError]=useState('');const catalogueRequestRef=useRef(0);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
  useEffect(()=>{if(uid&&new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[uid]);
  const [theme,setTheme]=useState<'dark'|'light'>(()=>{try{return localStorage.getItem('wordsmith-theme')==='light'?'light':'dark';}catch{return 'dark';}});
@@ -150,17 +150,42 @@ export default function App(){
  const visibleManuscripts=useMemo(()=>mine.filter(work=>(submissionFilter==='all'||work.status===submissionFilter)&&(!submissionSearch.trim()||[work.title,work.category,work.submission_ref??''].some(value=>value.toLocaleLowerCase().includes(submissionSearch.trim().toLocaleLowerCase())))),[mine,submissionFilter,submissionSearch]);
  const submissionLabel=(status:string)=>status==='submitted'?'In editorial review':status==='returned'?'Revision requested':status==='approved'?'Approved for publication':status==='declined'?'Declined':status==='published'?'Published':status==='draft'?'Private draft':status;
  const loadCatalogue=useCallback(async()=>{
+  const requestId=++catalogueRequestRef.current;
   setLoading(true);
   const offline=(await getOfflineWorks().catch(()=>[])) as PublishedWork[];
+  const transient=(error:unknown)=>{const message=error instanceof Error?error.message:String(error??'');return error instanceof TypeError||/failed to fetch|network|timeout|temporar|connection/i.test(message);};
   try{
-   if(!supabase){setWorks(offline);return;}
-   const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(60);
-   if(error){setWorks(offline);setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'Catalogue error: '+error.message);}
-   else{const live=(data??[]) as PublishedWork[];const liveIds=new Set(live.map(w=>w.work_id));setWorks([...live,...offline.filter(w=>!liveIds.has(w.work_id))]);}
+   if(!supabase)throw new Error('The library connection is not configured in this deployment.');
+   let lastError:unknown=null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(60);
+     if(error)throw error;
+     if(requestId!==catalogueRequestRef.current)return;
+     const live=(data??[]) as PublishedWork[];
+     const liveIds=new Set(live.map(w=>w.work_id));
+     setWorks([...live,...offline.filter(w=>!liveIds.has(w.work_id))]);
+     setCatalogueError('');
+     setNotice(current=>current.startsWith('Catalogue error:')||current.startsWith('The catalogue is unavailable')?'':current);
+     return;
+    }catch(error){
+     lastError=error;
+     if(attempt<2&&transient(error)){
+      await new Promise(resolve=>window.setTimeout(resolve,500*(attempt+1)));
+      continue;
+     }
+     throw error;
+    }
+   }
+   throw lastError??new Error('The library could not be reached.');
   }catch(error){
-   setWorks(offline);
-   setNotice(offline.length?'You are offline. Showing your saved reading shelf.':'The catalogue is unavailable while offline.');
-  }finally{setLoading(false);}
+   if(requestId!==catalogueRequestRef.current)return;
+   const message=error instanceof Error?error.message:String(error??'Unknown connection error');
+   setCatalogueError(transient(error)?'The library connection is temporarily unavailable. Check your internet connection and try again.':message);
+   setWorks(current=>current.length?current:offline);
+  }finally{
+   if(requestId===catalogueRequestRef.current)setLoading(false);
+  }
  },[]);
  useEffect(()=>{
   const syncReaderFromHash=async()=>{
@@ -525,7 +550,8 @@ export default function App(){
     {portal!=='read'&&<>
     <div className="catalogue-bar"><div><span className="eyebrow">{activeShelf==='All'?'THE COLLECTION':'THE '+activeShelf.toUpperCase()+' COLLECTION'}</span><h3>{activeShelf==='All'?'Browse the whole library':activeGenre==='All'?activeShelf+' · All genres':FORM_GENRES[activeShelf].find(g=>g.value===activeGenre)?.label??activeShelf}</h3></div><button className="browse-all" onClick={()=>{setActiveShelf('All');setActiveGenre('All');setPortal('home');}}>View all works <ArrowRight size={15}/></button></div>
     {!hasSupabaseConfig&&<div className="notice">The catalogue is not connected. Check the Cloudflare Supabase environment variables.</div>}
-    {loading?<p className="muted">Opening the shelves…</p>:filtered.length?<div className="work-grid">{filtered.map(w=><button className="work-card" key={w.work_id} onClick={()=>openWork(w)}><div className="cover">{w.cover?<img src={w.cover} alt={w.title}/>:<div className="cover-placeholder"><BookOpen size={34}/><span>WORDSMITH</span></div>}<span className="category">{w.category}</span></div><div className="work-meta"><h3>{w.title}</h3><p>by {w.author}</p><small>{w.summary}</small></div></button>)}</div>:<div className="empty"><Library size={28}/><h3>{activeShelf==='All'?'The shelves are waiting.':'The '+activeShelf.toLowerCase()+' shelf is waiting.'}</h3><p>{query?'No works match that search yet. Try another title or browse all works.':'Published works in this section will appear here as they are added to the library.'}</p></div>}
+    {catalogueError&&<div className="catalogue-error" role="alert"><div><b>The library could not be refreshed.</b><p>{catalogueError}</p><small>{works.length?'Your last successfully loaded shelf is still available.':'The catalogue has not confirmed that the library is empty.'}</small></div><button type="button" className="quiet" onClick={()=>void loadCatalogue()} disabled={loading}>{loading?'Retrying…':'Try again'}</button></div>}
+    {loading&&!works.length?<p className="muted" role="status">Opening the shelves…</p>:filtered.length?<div className="work-grid">{filtered.map(w=><button className="work-card" key={w.work_id} onClick={()=>openWork(w)}><div className="cover">{w.cover?<img src={w.cover} alt={w.title}/>:<div className="cover-placeholder"><BookOpen size={34}/><span>WORDSMITH</span></div>}<span className="category">{w.category}</span></div><div className="work-meta"><h3>{w.title}</h3><p>by {w.author}</p><small>{w.summary}</small></div></button>)}</div>:loading?<p className="muted" role="status">Refreshing the shelves…</p>:catalogueError?null:<div className="empty"><Library size={28}/><h3>{activeShelf==='All'?'The shelves are waiting.':'The '+activeShelf.toLowerCase()+' shelf is waiting.'}</h3><p>{query?'No works match that search yet. Try another title or browse all works.':activeGenre!=='All'?'No published works in this genre yet.':'Published works in this section will appear here as they are added to the library.'}</p></div>}
     </>}
    </section>}
    <section id="mission" className="manifesto section portal-hidden"><div className="manifesto-symbol"><Feather size={34}/></div><div><div className="eyebrow">MORE THAN A READING PLATFORM</div><h2>Literature is not a quiet thing.</h2><p>Wordsmith is a home for writers and readers to meet. A place where a poem can hold its shape, a play can find its stage, and a story can travel beyond the page.</p></div></section>
