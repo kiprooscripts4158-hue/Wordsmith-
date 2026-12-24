@@ -16,7 +16,7 @@ The separate Cloudflare Worker `white-base-d130` serves a legacy HTML document s
 
 ## Database compatibility correction
 
-The React editor's taxonomy includes 53 category values (for example, `Poetry: Love poetry`, `Stories: Mystery & crime`, and `Film: Feature films`). The previous `public.works_category_check` accepted only top-level values, so valid genre selections could be rejected on save. The additive migration `20261224000100_expand_works_category_taxonomy.sql` expands that check constraint without changing existing rows. The only existing work category observed during the check was `Poetry`.
+The React editor's taxonomy includes 53 category values (for example, `Poetry: Love poetry`, `Stories: Mystery & crime`, and `Film: Feature films`). The previous `public.works_category_check` accepted only top-level values, so valid genre selections could be rejected on save. The additive migration `20261224043432_expand_works_category_taxonomy.sql` expands that check constraint without changing existing rows. The only existing work category observed during the check was `Poetry`.
 
 ## Release gate
 
