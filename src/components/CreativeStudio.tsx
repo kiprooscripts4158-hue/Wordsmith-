@@ -95,7 +95,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setPrivateRecords((data??[]) as PrivateRecord[]);
  },[userId,notify]);
  useEffect(()=>{void loadProjects();void loadPrivate();void loadPendingInvites();},[loadProjects,loadPrivate,loadPendingInvites]);
- useEffect(()=>{if(projectId){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setAssets([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
+ useEffect(()=>{if(projectId&&projectId!=='new'){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setAssets([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
 
  const selected=projects.find(p=>p.id===projectId)||null;
  const nextSequence=useMemo(()=>parts.reduce((n,p)=>Math.max(n,p.sequence),0)+1,[parts]);
