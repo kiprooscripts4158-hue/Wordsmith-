@@ -910,3 +910,36 @@
  .portal-topbar .account .theme-toggle{padding:6px}
  .portal-topbar .primary-nav>button,.nav-more>summary{font-size:10px;padding-left:5px;padding-right:5px}
 }
+
+
+/* Destination-first navigation and simple task hubs */
+.destination-hub{max-width:1160px;margin:0 auto;padding-top:clamp(42px,7vw,78px);padding-bottom:clamp(60px,8vw,100px);color:var(--ink,#34372f)}
+.destination-hub .hub-eyebrow{font:700 9px 'DM Sans';letter-spacing:2.4px;color:#94754f}
+.destination-hub h2{font:500 clamp(36px,5vw,58px)/1.08 'Playfair Display',Georgia,serif;margin:15px 0 12px;color:inherit}
+.destination-hub .hub-lead{max-width:700px;color:#817a6d;font:italic 16px/1.7 'Playfair Display',Georgia,serif;margin:0 0 32px}
+.destination-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.destination-card{display:flex;flex-direction:column;align-items:flex-start;min-height:220px;padding:24px;text-align:left;border:1px solid #d9d1c2;background:#f8f6ef;color:#373b31;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease;min-width:0}
+button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
+.destination-card.featured{background:#394333;color:#f7f1e5;border-color:#394333}
+.destination-card>span{font:700 8px 'DM Sans';letter-spacing:1.8px;color:#997e59}
+.destination-card.featured>span{color:#d8c7a9}
+.destination-card strong{font:500 clamp(24px,3vw,34px)/1.15 'Playfair Display',Georgia,serif;margin:19px 0 9px}
+.destination-card small{font:12px/1.7 'DM Sans';color:#777366;max-width:470px}
+.destination-card.featured small{color:#e0dacd}
+.destination-card b{margin-top:auto;padding-top:22px;font:700 9px 'DM Sans';letter-spacing:1px;color:#8a704e}
+.destination-card.featured b{color:#e4d4b7}
+.hub-signin,.hub-note{margin-top:22px;padding:15px 17px;background:#eae5d9;color:#6f685a;font-size:11px;line-height:1.6}
+.hub-signin button{border:0;background:transparent;text-decoration:underline;color:#765b3d;cursor:pointer;font:inherit}
+.hub-back{margin:24px 5vw 0;padding:10px 0;border:0;background:transparent;color:#816a4d;font:11px 'DM Sans';cursor:pointer}
+.hub-card-action{margin-top:18px;padding:10px 13px;border:1px solid #b7a78f;background:transparent;color:#63563f;font:11px 'DM Sans';cursor:pointer}
+.beta-hub .destination-card{cursor:default}
+.beta-hub .destination-card:hover{transform:none}
+.beta-hub .hub-note{max-width:850px}
+@media(max-width:650px){
+ .destination-hub{padding:42px 6vw 85px}
+ .destination-hub .hub-lead{font-size:14px}
+ .destination-grid{grid-template-columns:1fr;gap:10px}
+ .destination-card{min-height:185px;padding:20px}
+ .destination-card strong{font-size:28px}
+ .hub-back{margin-left:6vw}
+}
