@@ -329,7 +329,7 @@ export default function App(){
  const navigatePortal=(destination:'home'|'read'|'community'|'studio'|'magazine'|'library'|'account'|'editorial')=>{
   setPortal(destination);
   const needsAccount=!user&&['studio','community','library','editorial'].includes(destination)||destination==='editorial'&&!isOwner;
-  if(!user&&['studio','community','library','editorial'].includes(destination))setPendingPortal(destination);
+  if(!user&&(destination==='studio'||destination==='community'||destination==='library'||destination==='editorial'))setPendingPortal(destination);
   setMobileActive(needsAccount||destination==='account'?'me':destination==='home'?'contents':destination==='studio'?'write':destination==='library'?'library':destination==='read'?'read':destination==='community'?'community':destination==='magazine'?'magazine':destination==='editorial'?'editorial':'contents');
   if(destination==='home'){setActiveShelf('All');setActiveGenre('All');setTab('works');}
   if(destination==='read'){setActiveShelf('All');setActiveGenre('All');}
