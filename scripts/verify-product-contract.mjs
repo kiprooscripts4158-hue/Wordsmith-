@@ -6,6 +6,7 @@ const studio = readFileSync('src/components/CreativeStudio.tsx', 'utf8');
 const main = readFileSync('src/main.tsx', 'utf8');
 const worker = readFileSync('public/sw.js', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
+const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 
 const checks = [
   ['Writing Studio has its own focused route', app.includes("portal==='studio'&&uid&&writeView==='studio'&&") && app.includes('data-studio-route="creative-studio-only"')],
@@ -19,6 +20,7 @@ const checks = [
   ['Account exposes an explicit sign-out action', app.includes('Log out of Wordsmith') && app.includes("supabase.auth.signOut({scope:'local'})")],
   ['In-app browser history navigation is implemented', app.includes('wordsmithNavigation') && app.includes("window.addEventListener('popstate'")],
   ['Mixed-genre poetry and story collections are implemented', studio.includes("'story_collection'") && studio.includes('Every poem or story has its own genre.')],
+  ['Mixed-genre database migration is versioned with the live schema', mixedGenreMigration.includes('story_collection') && mixedGenreMigration.includes('genre text not null default') && mixedGenreMigration.includes('archive_studio_part_revision')],
   ['Per-entry PDF, DOCX and TXT imports remain available', studio.includes('Import manuscript (PDF, DOCX or TXT)') && studio.includes('accept=".pdf,.docx,.txt')],
   ['Private writing desk remains available', studio.includes('Private writing desk')],
   ['Project collaboration and discussion remain available', studio.includes('Project collaborators') && studio.includes('Project discussion')],
