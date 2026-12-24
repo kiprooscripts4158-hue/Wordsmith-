@@ -7,7 +7,7 @@
 3. Wordsmith stores a frozen copy for that round. Later edits to the source manuscript do not silently alter the copy readers are reviewing.
 4. Add a separate invitation for each reader. Set a custom password, optionally restrict the invitation to the reader's account email, add a personal note, and choose an expiry.
 5. Copy the invitation link and send the password separately through a private channel.
-6. Keep the password somewhere safe. Wordsmith stores only a bcrypt password hash and cannot display the original password again. If it is lost, revoke that invitation and create a new one.
+6. Keep the password somewhere safe. Wordsmith stores only a bcrypt password hash and cannot display the original password again. If it is lost, use **Change password** on that invitation. The invitation link stays the same; share the new password privately.
 7. Review reader progress, private passage comments and questionnaire responses. Close a round or revoke an invitation to stop further access.
 
 ## Reader workflow
