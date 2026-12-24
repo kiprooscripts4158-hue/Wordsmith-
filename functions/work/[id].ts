@@ -17,8 +17,9 @@ export async function onRequest(context:PagesContext):Promise<Response>{
   const image=escapeHtml(work.cover||'https://kiproo.pages.dev/icon.svg');
   const html=await response.text();
   const metadata='<title>'+title+'</title><meta name="description" content="'+description+'"><meta property="og:type" content="article"><meta property="og:site_name" content="WORDSMITH"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:image" content="'+image+'"><meta property="og:url" content="https://kiproo.pages.dev/work/'+id+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><meta name="twitter:image" content="'+image+'">';
-  const output=html.replace(/<title>[\s\S]*?<\/title>/i,metadata);
-  const headers=new Headers(response.headers);headers.set('content-type','text/html; charset=utf-8');headers.set('cache-control','public, max-age=60, s-maxage=300');
+  const cleaned=html.replace(/<meta\s+(?:name|property)=["'](?:description|og:[^"']+|twitter:[^"']+)["'][^>]*>/gi,'');
+  const output=cleaned.replace(/<title>[\s\S]*?<\/title>/i,metadata);
+  const headers=new Headers(response.headers);headers.set('content-type','text/html; charset=utf-8');headers.set('cache-control','public, max-age=60, s-maxage=300');headers.delete('content-length');headers.delete('content-encoding');headers.delete('etag');
   return new Response(output,{status:response.status,statusText:response.statusText,headers});
  }catch{return response;}
 }
