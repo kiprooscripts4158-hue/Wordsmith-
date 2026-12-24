@@ -1540,3 +1540,28 @@ body{background:var(--ws-night)}
  .mobile-bottom-nav>button{flex:1 0 52px;min-width:52px}
  .mobile-bottom-nav.owner>button{flex:1 0 49px;min-width:49px}
 }
+
+/* Account dashboard overview */
+.account-overview{max-width:1000px;margin:0 auto 24px;padding:22px;background:var(--surface,#fff);border:1px solid var(--line,#ded8cb);border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;box-shadow:0 8px 24px rgba(35,31,22,.045)}
+.account-overview-main{display:flex;align-items:center;gap:16px;min-width:0}
+.account-overview-avatar{width:76px;height:76px;flex:0 0 76px;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--panel,#f1eee6);border:2px solid var(--line,#ded8cb);color:var(--accent,#8c6a43);font:500 25px 'Playfair Display',serif}
+.account-overview-avatar img{width:100%;height:100%;object-fit:cover}
+.account-overview-identity{min-width:0}
+.account-overview-identity h3{margin:5px 0 3px;font:500 clamp(22px,3vw,29px) 'Playfair Display',serif;color:var(--ink,#34372f);overflow-wrap:anywhere}
+.account-overview-identity p{margin:0 0 9px;color:var(--muted,#77786e);font-size:12px;overflow-wrap:anywhere}
+.account-role-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line,#ded8cb);border-radius:99px;font:700 9px 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.account-role-pill.writer{background:#eee8dc;color:#735a38}
+.account-role-pill.reader{background:#e8ece7;color:#52664e}
+.account-overview-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.account-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:9px 12px;border:1px solid var(--line,#ded8cb);border-radius:9px;background:transparent;color:var(--ink,#34372f);font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.account-shortcut:hover{border-color:var(--accent,#8c6a43);background:var(--panel,#f1eee6)}
+.account-shortcut:disabled{opacity:.55;cursor:wait}
+.account-overview-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line,#ded8cb);padding-top:16px}
+.account-overview-stats>div{display:grid;gap:4px;padding:0 16px;border-right:1px solid var(--line,#ded8cb)}
+.account-overview-stats>div:first-child{padding-left:0}
+.account-overview-stats>div:last-child{border:0}
+.account-overview-stats strong{font:500 25px 'Playfair Display',serif;color:var(--ink,#34372f)}
+.account-overview-stats span{font:600 9px 'DM Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted,#77786e)}
+.account-overview .account-logout-button{min-height:39px}
+@media(max-width:760px){.account-overview{grid-template-columns:1fr;padding:17px;gap:15px}.account-overview-main{align-items:center}.account-overview-avatar{width:64px;height:64px;flex-basis:64px}.account-overview-actions{justify-content:flex-start}.account-overview-actions>*{flex:1 1 auto}.account-overview-stats{margin-top:2px}}
+@media(max-width:420px){.account-overview-actions{display:grid;grid-template-columns:1fr 1fr}.account-overview-actions .account-logout-button{grid-column:1/-1}.account-overview-stats>div{padding:0 9px}.account-overview-stats strong{font-size:22px}}
