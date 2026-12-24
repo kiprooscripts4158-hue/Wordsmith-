@@ -83,7 +83,10 @@ jobs:
           grep -q 'Submission desk' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the Submissions portal."; exit 1; }
           grep -q 'Log out of Wordsmith' /tmp/wordsmith-live-js.js || { echo "::error::The live Account workspace is missing its sign-out action."; exit 1; }
           grep -q 'wordsmithNavigation' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing its in-app browser history integration."; exit 1; }
-          echo "Live Writing Studio, manuscript portals, account sign-out and in-app navigation verified across production JS assets."
+          grep -q 'Publish with Wordsmith' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated Publish destination."; exit 1; }
+          grep -q 'A house for stories' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated About destination."; exit 1; }
+          grep -q 'wordsmith-theme-choice-version' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing first-visit Midnight Gold theme migration."; exit 1; }
+          echo "Live Writing Studio, submissions, logout, navigation, Publish and About destinations verified across production JS assets."
           studio_asset="$(find dist/assets -maxdepth 1 -type f -name 'CreativeStudio-*.js' -printf '%f\n' | head -n 1)"
           test -n "$studio_asset" || { echo "::error::The Writer Studio production bundle is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$studio_asset" -o /tmp/wordsmith-studio.js
@@ -93,7 +96,10 @@ jobs:
           test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$css_asset" -o /tmp/wordsmith-styles.css
           grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
-          echo "Live poetry layout stylesheet verified."
+          grep -q -- '--ws-night:#10120f' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Midnight Gold charcoal palette."; exit 1; }
+          grep -q '.destination-feature-grid' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Publish and About destination layouts."; exit 1; }
+          grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
+          echo "Live Midnight Gold, ivory reading-room, Publish and About visual system verified."
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
           grep -q 'id="root"' /tmp/wordsmith-reader-route.html || { echo "::error::The public reading route did not return the application."; exit 1; }
           echo "Public reading route fallback verified without relying on sample content."
