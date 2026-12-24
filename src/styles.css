@@ -1103,3 +1103,8 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .catalogue-error{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0;padding:16px 18px;border:1px solid color-mix(in srgb,#b87942 55%,var(--line));background:var(--surface-2,rgba(184,121,66,.08));color:var(--ink)}
 .catalogue-error b{font-size:13px}.catalogue-error p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.55}.catalogue-error small{display:block;color:var(--muted);font-size:11px;line-height:1.5}.catalogue-error button{flex:0 0 auto;min-height:40px;border:1px solid var(--line);padding:8px 14px}
 @media(max-width:560px){.catalogue-error{align-items:stretch;flex-direction:column}.catalogue-error button{width:100%;justify-content:center}}
+
+
+/* Published editions are deliberately read-only until revision publishing is available. */
+.submission-edit-locked{display:block;max-width:190px;padding:9px 10px;border:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.45;text-align:center}
+@media(max-width:560px){.submission-edit-locked{max-width:none;width:100%;text-align:left}}
