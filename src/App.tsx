@@ -136,6 +136,8 @@ async function jpegFile(file:File):Promise<File>{
 export default function App(){
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'>('home');
  const [writeView,setWriteView]=useState<'hub'|'studio'>('hub');
+ useEffect(()=>{if(new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[]);
+ useEffect(()=>{if(uid&&new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[uid]);
  const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [loading,setLoading]=useState(true);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
  const [theme,setTheme]=useState<'dark'|'light'>(()=>{try{return localStorage.getItem('wordsmith-theme')==='light'?'light':'dark';}catch{return 'dark';}});
