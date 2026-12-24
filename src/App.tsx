@@ -665,6 +665,11 @@ export default function App(){
    <button type="button" className={portal==='library'?'active':''} aria-current={portal==='library'?'page':undefined} onClick={()=>navigatePortal('library')}><Library size={18}/><span>Library</span></button>
    <button type="button" className={portal==='editorial'?'active':''} aria-current={portal==='editorial'?'page':undefined} onClick={()=>navigatePortal('editorial')}><ShieldCheck size={18}/><span>Editorial</span></button>
   </nav>
+  {portal==='home'&&<nav className="home-portal-launcher" aria-label="Quick access to account and editorial portals">
+   <span>QUICK ACCESS</span>
+   <button type="button" onClick={()=>navigatePortal('account')}><UserRound size={16}/> Account <ArrowRight size={14}/></button>
+   <button type="button" onClick={()=>navigatePortal('editorial')}><ShieldCheck size={16}/> Editorial <ArrowRight size={14}/></button>
+  </nav>}
   <main className={`portal-main portal-${portal}`}>
    {portal==='home'&&<section className="editorial-home-cover" aria-label="WORDSMITH literary house">
     <div className="editorial-cover-masthead"><span>THE LITERARY HOUSE</span><span>EST. FOR THE LOVE OF WORDS</span><span>VOL. 01 · KENYA / THE WORLD</span></div>
