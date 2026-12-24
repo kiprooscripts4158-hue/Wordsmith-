@@ -77,9 +77,18 @@ jobs:
           : > /tmp/wordsmith-live-js.js
           for asset in dist/assets/*.js; do
             asset_file="$(basename "$asset")"
-            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file" >> /tmp/wordsmith-live-js.js
+            live_asset="/tmp/wordsmith-live-$asset_file"
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file" -o "$live_asset"
+            if ! cmp -s "$asset" "$live_asset"; then
+              echo "::error::Production asset $asset_file does not match the exact asset produced by this deployment."
+              echo "Built SHA256: $(sha256sum "$asset" | cut -d' ' -f1)"
+              echo "Live  SHA256: $(sha256sum "$live_asset" | cut -d' ' -f1)"
+              exit 1
+            fi
+            cat "$live_asset" >> /tmp/wordsmith-live-js.js
             printf '\\n' >> /tmp/wordsmith-live-js.js
           done
+          echo "Every live JavaScript asset matches the exact build artifact published by this workflow."
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'creative-studio-only' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not contain the dedicated Creative Studio-only route."; exit 1; }
           grep -q 'Opening the Writing Studio' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not mount the actual Creative Studio editor route."; exit 1; }
@@ -88,6 +97,9 @@ jobs:
           grep -q 'My manuscripts' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the My manuscripts portal."; exit 1; }
           grep -q 'Submission desk' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the Submissions portal."; exit 1; }
           grep -q 'Log out of Wordsmith' /tmp/wordsmith-live-js.js || { echo "::error::The live Account workspace is missing its sign-out action."; exit 1; }
+          grep -q 'account-overview' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the Account dashboard overview."; exit 1; }
+          grep -q 'Writer account' /tmp/wordsmith-live-js.js || { echo "::error::The live Account dashboard is missing Writer identity."; exit 1; }
+          grep -q 'Reader account' /tmp/wordsmith-live-js.js || { echo "::error::The live Account dashboard is missing Reader identity."; exit 1; }
           grep -q 'wordsmithNavigation' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing its in-app browser history integration."; exit 1; }
           grep -q 'Publish with Wordsmith' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated Publish destination."; exit 1; }
           grep -q 'A house for stories' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated About destination."; exit 1; }
