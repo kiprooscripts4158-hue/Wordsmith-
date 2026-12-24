@@ -1001,3 +1001,5 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .beta-steps section{display:grid;gap:3px;min-width:0}
 .beta-steps b{font-size:12px}.beta-steps small{font-size:10px;line-height:1.45;color:var(--muted,#77786e)}
 @media(max-width:620px){.beta-steps{grid-template-columns:1fr;gap:7px}.beta-steps>div{padding:10px 12px}}
+
+.beta-personal-note{margin:12px 0;padding:13px 15px;border-left:3px solid var(--accent,#8c6a43);border-radius:0 10px 10px 0;background:var(--panel,#f1eee6);max-width:680px}.beta-personal-note b{font-size:11px}.beta-personal-note p{margin:6px 0 0;color:var(--muted,#77786e);font-size:13px;line-height:1.65;white-space:pre-wrap}
