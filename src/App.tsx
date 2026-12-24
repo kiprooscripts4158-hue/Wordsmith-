@@ -189,22 +189,23 @@ export default function App(){
   }
  },[]);
  useEffect(()=>{
-  const syncReaderFromHash=async()=>{
-   const match=window.location.hash.match(/^#read\/([^/?#]+)/);
-   if(!match)return;
-   const workId=decodeURIComponent(match[1]);
+  const syncReaderFromLocation=async()=>{
+   const pathMatch=window.location.pathname.match(/^\/work\/([a-f0-9-]{36})\/?$/i);
+   const hashMatch=window.location.hash.match(/^#read\/([^/?#]+)/);
+   const workId=pathMatch?.[1]??(hashMatch?decodeURIComponent(hashMatch[1]):null);
+   if(!workId)return;
    const local=works.find(item=>item.work_id===workId);
    if(local){setSelected(current=>current?.work_id===workId?current:local);return;}
-   const client=supabase;
-   if(!client)return;
+   const client=supabase;if(!client)return;
    const {data,error}=await client.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').eq('work_id',workId).maybeSingle();
    if(data)setSelected(data as PublishedWork);
    else if(error)setNotice('This shared work could not be opened: '+error.message);
   };
-  void syncReaderFromHash();
-  window.addEventListener('hashchange',syncReaderFromHash);
-  return()=>window.removeEventListener('hashchange',syncReaderFromHash);
- },[works]);
+  void syncReaderFromLocation();
+  window.addEventListener('hashchange',syncReaderFromLocation);
+  window.addEventListener('popstate',syncReaderFromLocation);
+  return()=>{window.removeEventListener('hashchange',syncReaderFromLocation);window.removeEventListener('popstate',syncReaderFromLocation);};
+},[works]);
  useEffect(()=>{
   const term=query.trim();
   if(term.length<2){setSearchResults(null);setSearching(false);setCatalogueSort('newest');return;}
@@ -258,7 +259,7 @@ export default function App(){
  const persistReaderProgress=useCallback(()=>{const client=supabase;const reader=selected;if(!client||!uid||!reader||!readerTouchedRef.current)return;if(progressTimer.current)clearTimeout(progressTimer.current);readerTouchedRef.current=false;const pct=readerProgressRef.current;void client.from('reading_progress').upsert({user_id:uid,work_id:reader.work_id,progress_percent:pct,updated_at:new Date().toISOString()},{onConflict:'user_id,work_id'}).then(({error})=>{if(error)readerTouchedRef.current=true;else window.dispatchEvent(new Event('wordsmith-reading-progress-updated'));},()=>{readerTouchedRef.current=true;});},[selected,uid]);
  const shareWork=async()=>{
   if(!selected)return;
-  const url=window.location.origin+window.location.pathname+'#read/'+selected.work_id;
+  const url=window.location.origin+'/work/'+selected.work_id;
   const shareData={title:selected.title,text:'Read '+selected.title+' by '+selected.author+' on WORDSMITH.',url};
   if(navigator.share){
    try{await navigator.share(shareData);return;}
@@ -267,10 +268,10 @@ export default function App(){
   try{await navigator.clipboard.writeText(url);setNotice('Reading link copied. Share it with another reader.');}
   catch{setNotice('Share link: '+url);}
  };
- const openWork=(work:PublishedWork)=>{setSelected(work);window.history.pushState({reader:true},'',`#read/${work.work_id}`);};
+ const openWork=(work:PublishedWork)=>{setSelected(work);window.history.pushState({reader:true},'',`/work/${work.work_id}`);};
  const openAuthorWork=(work:PublishedWork)=>{setSelectedAuthor('');openWork(work);};
  const openAuthorSignIn=()=>{setSelectedAuthor('');setSelected(null);navigatePortal('account');setNotice('Sign in to follow writers and build your reading community.');};
- const closeReader=()=>{persistReaderProgress();if(window.location.hash.startsWith('#read/')&&window.history.state?.reader){window.history.back();return;}if(window.location.hash.startsWith('#read/'))window.history.replaceState({},'',window.location.pathname+window.location.search);setSelected(null);};
+ const closeReader=()=>{persistReaderProgress();if((window.location.pathname.startsWith('/work/')||window.location.hash.startsWith('#read/'))&&window.history.state?.reader){window.history.back();return;}if(window.location.pathname.startsWith('/work/')||window.location.hash.startsWith('#read/'))window.history.replaceState({},'',window.location.origin+window.location.search);setSelected(null);};
  useEffect(()=>{const onPop=()=>{persistReaderProgress();setSelected(null);};window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);},[persistReaderProgress]);
  useEffect(()=>{if(!selected||!uid||!supabase){setIsBookmarked(false);setReaderProgress(0);readerProgressRef.current=0;readerTouchedRef.current=false;return;}let alive=true;readerProgressRef.current=0;readerTouchedRef.current=false;Promise.all([supabase.from('marks').select('work_id').eq('user_id',uid).eq('work_id',selected.work_id).eq('kind','save').maybeSingle(),supabase.from('reading_progress').select('progress_percent').eq('user_id',uid).eq('work_id',selected.work_id).maybeSingle()]).then(([markRes,progressRes])=>{if(!alive)return;setIsBookmarked(Boolean(markRes.data));const pct=Number(progressRes.data?.progress_percent??0);setReaderProgress(pct);readerProgressRef.current=pct;readerTouchedRef.current=false;if(pct>0)window.setTimeout(()=>{const el=readerContainer.current;if(el){const max=el.scrollHeight-el.clientHeight;el.scrollTop=max*pct/100;}},180);});return()=>{alive=false;persistReaderProgress();};},[selected,uid,persistReaderProgress]);
  useEffect(()=>{
