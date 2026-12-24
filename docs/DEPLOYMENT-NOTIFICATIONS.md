@@ -23,4 +23,4 @@ For a separate email sent by the deployment workflow, configure repository Actio
 - `WORDSMITH_NOTIFY_TO`
 - `WORDSMITH_NOTIFY_FROM`
 
-Do not put credentials in source files, commits, issue comments or chat messages. Direct SMTP delivery is not active until these secrets are configured and a successful test email is received.
+For port 587, the workflow uses STARTTLS; use port 465 for implicit TLS. Do not put credentials in source files, commits, issue comments or chat messages. Direct SMTP delivery is not active until these secrets are configured and a successful test email is received.
