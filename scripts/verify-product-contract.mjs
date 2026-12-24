@@ -18,7 +18,7 @@ const checks = [
   ['Writing Studio hub and editor render outside the manuscripts dashboard gate', dashboardStart>=0 && dashboardClose>dashboardStart && studioHub>dashboardClose && studioView>dashboardClose],
   ['Writing Studio actually mounts its CreativeStudio editor with the authenticated user id', (app.match(/<CreativeStudio\b/g)||[]).length===1 && app.includes('<CreativeStudio userId={uid} notify={setNotice}/>') && app.includes('Opening the Writing Studio…')],
   ['Homepage stays focused on the published-work catalogue', app.includes('data-home-catalogue="published-work-library"') && !app.includes('editorial-home-journal') && !app.includes("const Magazine=lazy")],
-  ['Old manuscripts dashboard is excluded from the Writing Studio route', app.includes("user&&(['community','library','account','editorial'].includes(portal)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))")],
+  ['Old manuscripts dashboard is excluded from the Writing Studio route', app.includes("user&&(['community','library','account'].includes(portal)||(portal==='editorial'&&isOwner)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))")],
   ['Desktop Write entrance is visible for every account type', app.includes("onClick={()=>navigatePortal('studio')}>Write</button>")],
   ['Mobile Write entrance is visible for every account type', app.includes("<span>Write</span></button>")],
   ['My manuscripts destination remains available', app.includes('<strong>My manuscripts</strong>')],
