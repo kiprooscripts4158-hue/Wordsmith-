@@ -125,6 +125,24 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setInviteBusy(false);
  }
  const totalWords=useMemo(()=>words(parts.map(p=>p.body).join(' ')),[parts]);
+ const preflight=useMemo(()=>{
+  const names=parts.map(part=>part.title.trim().toLocaleLowerCase()).filter(Boolean);
+  const duplicateNames=names.filter((name,index)=>names.indexOf(name)!==index);
+  const emptySections=parts.filter(part=>!part.body.trim()).length;
+  const shortSections=parts.filter(part=>{const count=words(part.body);return count>0&&count<80;}).length;
+  const longSections=parts.filter(part=>words(part.body)>6000).length;
+  const checks=[
+   {label:'Project title',ok:Boolean(selected?.title.trim()),detail:selected?.title.trim()?'A working title is in place.':'Add a title so exports and project records are identifiable.'},
+   {label:'Project description',ok:Boolean(selected?.description.trim()),detail:selected?.description.trim()?'A premise or development note is recorded.':'Add a short premise, logline or purpose for future reference.'},
+   {label:'Manuscript sections',ok:parts.length>0,detail:parts.length?parts.length+' sections are saved in the binder.':'Add the first chapter, scene, act or stanza.'},
+   {label:'Section titles',ok:parts.length>0&&duplicateNames.length===0&&parts.every(part=>part.title.trim()),detail:!parts.length?'Section titles will be checked once you add material.':duplicateNames.length?duplicateNames.length+' repeated section title(s) found.':parts.some(part=>!part.title.trim())?'One or more sections need a title.':'Every saved section has a distinct title.'},
+   {label:'Empty sections',ok:emptySections===0,detail:emptySections?emptySections+' section(s) have no manuscript text.':'No empty sections detected.'},
+   {label:'Very short sections',ok:shortSections===0,detail:shortSections?shortSections+' section(s) contain fewer than 80 words. Check whether they are intentional.':'No unusually short sections detected.'},
+   {label:'Long sections',ok:longSections===0,detail:longSections?longSections+' section(s) exceed 6,000 words. Check navigation and export formatting.':'No section exceeds 6,000 words.'},
+   {label:'Section target',ok:parts.length>=Math.max(1,selected?.target_parts??1),detail:parts.length+' of '+(selected?.target_parts??1)+' planned sections saved.'}
+  ];
+  return {checks,passed:checks.filter(check=>check.ok).length,words:totalWords,minutes:Math.max(1,Math.ceil(totalWords/220)),duplicateNames};
+ },[selected,parts,totalWords]);
 
  async function createProject(){
   if(!supabase||!title.trim())return notify('Give the project a title first.');
@@ -255,6 +273,12 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START SOMETHING</span><h3>New creative project</h3><div className="creative-kind"><button className={kind==='poetry'?'active':''} onClick={()=>setKind('poetry')}><BookOpen size={15}/> Poetry</button><button className={kind==='story'?'active':''} onClick={()=>setKind('story')}><BookOpen size={15}/> Story / novel</button><button className={kind==='play'?'active':''} onClick={()=>setKind('play')}><BookOpen size={15}/> Stage play</button><button className={kind==='film'?'active':''} onClick={()=>setKind('film')}><Clapperboard size={15}/> Film / screenplay</button></div><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Working title"/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label><label>Project description<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Premise, logline or development notes"/></label><label>Target {kind==='poetry'?'stanzas':kind==='play'?'acts':kind==='film'?'scenes':'chapters'}<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label><button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
     :selected?<><div className="creative-project-head"><div><span className="eyebrow">{projectLabel(selected.kind).toUpperCase()+' DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {partPlural(selected.kind)} · {totalWords.toLocaleString()} words</small></div><div className="creative-export-actions"><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export TXT</button><button className="quiet" onClick={exportProjectDocx} disabled={!parts.length||exportingDocx}><Download size={15}/> {exportingDocx?'Preparing Word…':'Export DOCX'}</button></div></div>
       <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
+      <section className="creative-panel manuscript-preflight" aria-labelledby="preflight-title">
+       <div className="creative-panel-top"><div><span className="eyebrow">EDITORIAL SELF-CHECK</span><h3 id="preflight-title">Manuscript Preflight</h3><p className="muted">A practical structural check before export, beta reading or submission. It does not score literary quality or alter your text.</p></div><strong className="preflight-count">{preflight.passed}/{preflight.checks.length} clear</strong></div>
+       <div className="preflight-stats"><div><b>{preflight.words.toLocaleString()}</b><span>Words</span></div><div><b>{parts.length}</b><span>Sections</span></div><div><b>{preflight.minutes} min</b><span>Estimated reading time</span></div><div><b>{Math.round(parts.length/Math.max(1,selected.target_parts)*100)}%</b><span>Section target</span></div></div>
+       <div className="preflight-list">{preflight.checks.map(check=><article key={check.label} className={check.ok?'preflight-check is-clear':'preflight-check needs-review'}><span aria-hidden="true">{check.ok?'✓':'!'}</span><div><b>{check.label}</b><small>{check.detail}</small></div></article>)}</div>
+       <div className="preflight-footer"><small>These checks are mechanical prompts, not editorial verdicts. A short stanza or long chapter may be exactly right for the form.</small><button className="quiet" onClick={()=>downloadText(selected.title+'-preflight-checklist',[selected.title,'MANUSCRIPT PREFLIGHT','',...preflight.checks.map(check=>(check.ok?'[CLEAR] ':'[REVIEW] ')+check.label+' — '+check.detail),'','Word count: '+preflight.words,'Sections: '+parts.length,'Estimated reading time: '+preflight.minutes+' minutes','', 'Structural checklist only. No literary-quality score is implied.'].join('\n'))}><Download size={14}/> Download checklist</button></div>
+      </section>
       <div className="creative-panel creative-project-boards">
        <div className="creative-panel-top"><h3><FileText size={16}/> Story bible &amp; project boards</h3><span>{assets.length} entries</span></div>
        <p className="muted">Keep continuity details beside the manuscript. These entries are visible only to project members.</p>
