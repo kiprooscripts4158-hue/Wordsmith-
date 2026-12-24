@@ -1,0 +1,2 @@
+alter table public.beta_feedback drop constraint if exists beta_feedback_round_id_section_id_reader_id_question_key_key;
+alter table public.beta_feedback add constraint beta_feedback_unique_answer unique nulls not distinct (round_id,section_id,reader_id,question_key);
