@@ -50,8 +50,14 @@ jobs:
           set -euo pipefail
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/ -o /tmp/wordsmith-production.html
           grep -q 'id="root"' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the application root."; exit 1; }
+          grep -q '<title>WORDSMITH | The Literary House</title>' /tmp/wordsmith-production.html || { echo "::error::Production homepage title is stale."; exit 1; }
           grep -qi 'WORDSMITH' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the expected brand marker."; exit 1; }
           echo "Production smoke test passed for https://kiproo.pages.dev/"
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/work/5311a08d-860f-423c-8407-f429ac228449 -o /tmp/wordsmith-share.html
+          grep -q '<title>A telephone booth at the edge of the world by MJ | WORDSMITH</title>' /tmp/wordsmith-share.html || { echo "::error::Per-work page title was not generated."; exit 1; }
+          grep -q 'og:title" content="A telephone booth at the edge of the world by MJ | WORDSMITH"' /tmp/wordsmith-share.html || { echo "::error::Per-work Open Graph title was not generated."; exit 1; }
+          grep -q 'og:image" content="https://iqzekkiikzszwepuxrkl.supabase.co/storage/v1/object/public/images/' /tmp/wordsmith-share.html || { echo "::error::Per-work cover image preview was not generated."; exit 1; }
+          echo "Per-work social preview passed for the live public reading URL."
       - name: Publish deployment result summary
         if: always()
         env:

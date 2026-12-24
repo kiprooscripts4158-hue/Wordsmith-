@@ -1,4 +1,7 @@
 name = "wordsmith"
 compatibility_date = "2026-12-23"
 pages_build_output_dir = "./dist"
-\n[vars]\nSUPABASE_URL = "https://iqzekkiikzszwepuxrkl.supabase.co"\nSUPABASE_PUBLISHABLE_KEY = "sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA"\n
+
+[vars]
+SUPABASE_URL = "https://iqzekkiikzszwepuxrkl.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA"
