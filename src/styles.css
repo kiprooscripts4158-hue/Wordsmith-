@@ -610,3 +610,121 @@
  .mobile-bottom-nav{grid-template-columns:repeat(8,minmax(66px,1fr));overflow-x:auto;justify-content:start;scrollbar-width:none}.mobile-bottom-nav::-webkit-scrollbar{display:none}.mobile-bottom-nav button{min-width:66px}
 .shelf-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:850px){.shelf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* WORDSMITH editorial refinement: each destination should feel like its own publication space */
+.portal-main{min-height:calc(100vh - 82px);background:#f4f1e9}
+.portal-intro{max-width:1320px;margin:0 auto;padding:64px 7vw 42px;border-bottom:1px solid #ddd5c8}
+.portal-intro .eyebrow{color:#92764f}
+.portal-intro h1{font:500 clamp(42px,6vw,68px)/1.02 'Playfair Display',Georgia,serif;letter-spacing:-1.8px;color:#30372b;margin:14px 0 12px}
+.portal-intro p{max-width:650px;color:#777164;font:13px/1.8 'DM Sans',sans-serif;margin:0}
+.portal-topbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(12px,2vw,28px);padding-left:4vw;padding-right:4vw;min-height:82px;height:auto}
+.portal-topbar nav{min-width:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:clamp(10px,1.35vw,19px);scrollbar-width:none}
+.portal-topbar nav::-webkit-scrollbar{display:none}
+.portal-topbar nav button{position:relative;flex:none;white-space:nowrap;font-size:10px;letter-spacing:.15px;padding:13px 1px;color:#706958}
+.portal-topbar nav button.active{color:#30372b;font-weight:700}
+.portal-topbar nav button.active:after{content:"";position:absolute;left:0;right:0;bottom:5px;height:2px;background:#9a7950}
+.portal-topbar .account{white-space:nowrap}
+.portal-topbar .account .quiet,.portal-topbar .account .login{font-size:10px}
+.portal-main .dashboard{max-width:1320px;margin:0 auto;padding:42px 7vw 90px}
+.portal-main .dash-heading{padding-bottom:22px;border-bottom:1px solid #dcd5c8;margin-bottom:24px}
+.portal-main .dash-heading h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.8px}
+.portal-main .dash-heading p{max-width:650px;line-height:1.7}
+.portal-main .dash-tabs{gap:5px;margin-bottom:28px}
+.portal-main .dash-tabs button{padding:12px 14px}
+.portal-main .dash-tabs button.active{color:#343b2e;border-bottom-color:#9a7950}
+.workspace-studio .dash-heading,.workspace-community .dash-heading{margin-bottom:18px}
+.portal-main .magazine-room{max-width:1320px;margin:0 auto;padding:55px 7vw 80px;border-top:0}
+.portal-main .contributor-directory,.portal-main .quote-wall,.portal-main .promotion-spotlight{max-width:1320px;margin-left:auto;margin-right:auto;padding-left:7vw;padding-right:7vw}
+.genre-grid{grid-template-columns:minmax(0,1fr);max-width:980px;gap:0;border-top:1px solid #d9d1c2}
+.genre-card{min-height:0;display:grid;grid-template-columns:48px minmax(170px,.85fr) minmax(0,1.5fr) auto;align-items:center;gap:18px;padding:18px 20px;border:0;border-bottom:1px solid #d9d1c2;background:transparent;transition:background .18s ease,padding .18s ease}
+.genre-card:hover{transform:none;background:#eee9df;padding-left:25px}
+.genre-card strong{font-size:21px;margin:0}
+.genre-card small{font-size:11px;line-height:1.65}
+.genre-card b{margin:0;padding:0;white-space:nowrap}
+.genre-card.active{background:#394333}
+.genre-magazine{padding:28px 0;background:transparent;border:0}
+.genre-masthead{padding:8px 0 28px}
+.genre-masthead h2{font-size:clamp(38px,5vw,58px);max-width:850px}
+.genre-masthead p{max-width:650px;line-height:1.8}
+.my-library-portal{display:grid;gap:42px}
+.my-library-portal .continue-reading{padding:0 0 34px;border-bottom:1px solid #ddd5c8}
+.saved-library-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:20px}
+.saved-library-heading h3{font:500 clamp(27px,3vw,38px) 'Playfair Display',Georgia,serif;color:#34382f;margin:8px 0}
+.saved-library-heading p{font-size:11px;line-height:1.6;color:#817a6c;margin:0}
+.saved-library-count{font:700 9px 'DM Sans';letter-spacing:1px;text-transform:uppercase;color:#8d7858}
+.saved-library-list{display:grid;gap:0;border-top:1px solid #ddd5c8}
+.saved-library-item{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 4px;border-bottom:1px solid #ddd5c8}
+.saved-library-cover{width:76px;height:104px;border:0;padding:0;background:#e5ded1;overflow:hidden;display:grid;place-items:center;color:#7c765f;cursor:pointer}
+.saved-library-cover img{width:100%;height:100%;object-fit:cover}
+.saved-library-copy{min-width:0;display:grid;gap:5px}
+.saved-library-copy>small{font:700 8px 'DM Sans';letter-spacing:1.1px;text-transform:uppercase;color:#987c54}
+.saved-library-copy h4{font:500 21px 'Playfair Display',Georgia,serif;color:#34382f;margin:0}
+.saved-library-copy p{font-size:10px;color:#8a806e;margin:0}
+.saved-library-copy>span{font-size:10px;line-height:1.5;color:#777366;max-width:650px}
+.saved-library-open{justify-self:start;border:0;background:transparent;padding:5px 0;color:#63573f;font:600 10px 'DM Sans';cursor:pointer}
+.saved-library-open b{padding-left:9px}
+.saved-library-remove{border:0;background:transparent;color:#938a7b;padding:9px;cursor:pointer}
+.saved-library-remove:hover{color:#8a4e40}
+.saved-library-empty{margin-top:12px}
+.portal-home .library.section{max-width:1440px;margin:0 auto;padding-left:7vw;padding-right:7vw}
+.portal-home .library .section-head{align-items:flex-end}
+.portal-home .library .section-head h2{font-size:clamp(40px,5vw,62px)}
+.portal-home .work-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 22px}
+.portal-home .cover{height:clamp(210px,24vw,310px);background:#e3ddcf}
+.portal-home .work-meta h3{font-size:22px;line-height:1.15}
+.portal-home .work-meta small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.portal-read .library.section,.portal-collection .library.section{max-width:1440px;margin:0 auto;padding-left:7vw;padding-right:7vw}
+.portal-read .shelf-intro{max-width:720px;margin:0 0 24px}
+.portal-read .shelf-intro p{font-size:13px;line-height:1.8;color:#777164}
+.portal-read .shelf-tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.portal-read .shelf-tile{min-height:220px;padding:20px 17px}
+.portal-read .shelf-tile strong{font-size:clamp(22px,2.1vw,31px)}
+.portal-read .shelf-tile small{font-size:10px;line-height:1.65}
+@media(max-width:1050px){
+ .portal-topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding-left:3vw;padding-right:3vw}
+ .portal-topbar nav{gap:12px}
+ .portal-topbar nav button{font-size:9px}
+ .portal-home .work-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .portal-read .shelf-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .portal-topbar{display:flex;min-height:70px;padding:0 5vw}
+ .portal-topbar nav{display:none}
+ .portal-topbar .account{margin-left:auto}
+ .portal-intro{padding:42px 7vw 30px}
+ .portal-main .dashboard{padding:28px 7vw 90px}
+ .portal-main .dash-heading{align-items:flex-start}
+ .genre-card{grid-template-columns:34px minmax(0,1fr);gap:8px 13px;padding:15px 12px}
+ .genre-card strong{font-size:19px}
+ .genre-card small{grid-column:2;grid-row:2}
+ .genre-card b{grid-column:2;justify-self:start;padding-top:5px}
+ .portal-read .shelf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .portal-home .work-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
+ .portal-home .cover{height:clamp(180px,52vw,250px)}
+ .portal-main .magazine-room{padding:38px 7vw 65px}
+ .saved-library-item{grid-template-columns:62px minmax(0,1fr) auto;gap:12px}
+ .saved-library-cover{width:62px;height:88px}
+ .saved-library-copy h4{font-size:18px}
+}
+@media(max-width:430px){
+ .portal-topbar .brand{font-size:11px;letter-spacing:1px}
+ .portal-topbar .brand-mark{width:31px;height:31px}
+ .portal-topbar .account .quiet,.portal-topbar .account .login{font-size:9px;padding:5px}
+ .portal-read .shelf-tiles{grid-template-columns:1fr}
+ .portal-read .shelf-tile{min-height:160px}
+ .portal-home .section-head{gap:15px}
+ .saved-library-heading{align-items:flex-start;flex-direction:column}
+}
+
+
+/* Visible choice tiles replace native dropdown pickers across the writing experience. */
+.form-choice-block,.community-choice-block{display:grid;gap:9px;min-width:0}
+.form-choice-label,.community-choice-label{font-size:11px;font-weight:700;letter-spacing:.04em;color:#716b5e}
+.form-choice-row,.community-choice-row{display:flex;flex-wrap:wrap;gap:8px;max-height:210px;overflow:auto;padding:2px 1px}
+.form-choice,.community-choice{border:1px solid #d8d0c3;border-radius:999px;background:#f7f4ed;color:#59584d;padding:9px 13px;font:500 11px/1.25 'DM Sans',sans-serif;cursor:pointer;max-width:100%;text-align:left}
+.form-choice:hover,.community-choice:hover{border-color:#9a7950;background:#eee8dc}
+.form-choice.active,.community-choice.active{background:#394333;border-color:#394333;color:#fff}
+.community-choice-block{margin:12px 0}
+.report-reason-choices{max-height:150px}
+@media(max-width:430px){.form-choice,.community-choice{padding:8px 10px;font-size:10px}.form-choice-row,.community-choice-row{gap:6px}}
