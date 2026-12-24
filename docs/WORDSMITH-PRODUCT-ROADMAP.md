@@ -18,7 +18,7 @@ The platform is not a social feed with a text editor attached. It is a literary 
 
 ## Current foundation
 
-The existing React application already contains public reading/catalogue portals, writer accounts and manuscript drafts, editorial review and publication, reader bookmarks/progress/annotations, offline reading support, contributor profiles, community features, owner moderation, and a Creative Studio with private projects, sections, revision snapshots, discussions and collaborator invitations.
+The existing React application already contains public reading/catalogue portals, writer accounts and manuscript drafts, editorial review and publication, a writer-facing submission timeline, reader bookmarks/progress/annotations, offline reading support, contributor profiles, community features, owner moderation, and a Creative Studio with private projects, sections, revision snapshots, discussions, collaborator invitations and project story-bible boards. Personal data export includes private writing, project boards and submission history.
 
 The Creative Studio expansion in this release adds poetry collections and stage plays alongside stories and screenplays. Poetry projects are organised into stanzas, stories into chapters, plays into acts and screenplays into scenes. Private project boards now hold character profiles, location dossiers, timeline events and research notes, with database policies limiting access to project owners and invited members.
 
