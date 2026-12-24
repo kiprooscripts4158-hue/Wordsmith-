@@ -25,6 +25,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
       - name: Build production site
         run: npm run build
         env:
@@ -35,3 +37,21 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Verify live production response
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/ -o /tmp/wordsmith-production.html
+          grep -q 'id="root"' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the application root."; exit 1; }
+          grep -qi 'WORDSMITH' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the expected brand marker."; exit 1; }
+          echo "Production smoke test passed for https://kiproo.pages.dev/"
+      - name: Publish deployment result summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "## WORDSMITH production deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: **$JOB_STATUS**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Production: https://kiproo.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Run log: $RUN_URL" >> "$GITHUB_STEP_SUMMARY"
