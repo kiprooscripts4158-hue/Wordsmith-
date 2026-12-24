@@ -9,7 +9,7 @@ type Section={id:string;round_id:string;sequence:number;kind:string;title:string
 type Invite={id:string;access_code:string;invitee_email:string|null;status:string;expires_at:string|null;created_at:string;accepted_by:string|null};
 type Comment={id:string;section_id:string;reader_id:string;quote:string;body:string;created_at:string};
 type Feedback={id:string;section_id:string|null;reader_id:string;question_key:string;answer:string;rating:number|null};
-type Progress={section_id:string;completed:boolean};
+type Progress={section_id:string;completed:boolean;reader_id:string};
 const DEFAULT_QUESTIONS=['Where did your attention sharpen, drift or stop? Identify the section.','Which character felt most believable, and which felt least convincing? Why?','Was anything confusing, implausible or difficult to follow?','How did the pacing and chapter transitions feel?','Did the ending satisfy you and feel earned? Explain.'];
 const words=(s:string)=>s.trim()?s.trim().split(/\s+/).length:0;
 const date=(s:string|null)=>s?new Date(s).toLocaleDateString():'No expiry';
