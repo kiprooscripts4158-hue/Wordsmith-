@@ -1207,3 +1207,9 @@ button,.quiet,.browse-all,.login,.text-link,.reader-toolbar button{font-size:13p
 .creative-panel label small{display:block;margin-top:6px;color:var(--muted,#777366);line-height:1.55}
 .creative-part summary small{max-width:45%;text-align:right;line-height:1.4}
 @media(max-width:640px){.creative-part summary{gap:8px}.creative-part summary b{min-width:0;overflow-wrap:anywhere}.creative-part summary small{font-size:10px!important}}
+
+
+/* Manuscript imports: readable paragraph reflow and faithful verse spacing. */
+.creative-import-label{display:grid;gap:7px;margin:13px 0;padding:13px 15px;border:1px dashed #b7a88e;background:#f4f0e7;color:#655a48;font-size:11px}.creative-import-label input{max-width:100%;font:inherit;color:inherit}.creative-import-label small{font-size:10px;line-height:1.55;color:#827866}.creative-part>pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font:14px/1.8 Georgia,serif}.reader-poetry .reader-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.95;tab-size:4}.reader-poetry .reader-body::selection{background:#cbb58e;color:#24251f}
+:root[data-theme="dark"] .creative-import-label{background:#1b211b;border-color:#68604d;color:#e9e1d0}:root[data-theme="dark"] .creative-import-label small{color:#b4aa97}
+@media(max-width:600px){.creative-import-label{padding:11px}.creative-import-label input{font-size:12px}}

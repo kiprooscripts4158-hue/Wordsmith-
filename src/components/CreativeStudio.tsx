@@ -13,6 +13,65 @@ type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
 
 function words(value:string){return value.trim()?value.trim().split(/\s+/).length:0;}
+async function extractPdfManuscript(file:File,preserveVerse:boolean):Promise<string>{
+ const pdfjs=await import('pdfjs-dist');
+ const worker=await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
+ pdfjs.GlobalWorkerOptions.workerSrc=worker.default;
+ const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+ const pages:string[]=[];
+ for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+  const page=await pdf.getPage(pageNo);
+  const content=await page.getTextContent();
+  const rows:{y:number;items:{x:number;text:string}[]}[]=[];
+  for(const item of content.items as any[]){
+   if(!('str' in item)||!item.str?.trim())continue;
+   const x=Number(item.transform?.[4]??0),y=Number(item.transform?.[5]??0);
+   let row=rows.find(candidate=>Math.abs(candidate.y-y)<2.5);
+   if(!row){row={y,items:[]};rows.push(row);}
+   row.items.push({x,text:item.str});
+  }
+  rows.sort((a,b)=>b.y-a.y);
+  const lines=rows.map(row=>({
+   y:row.y,
+   x:Math.min(...row.items.map(item=>item.x)),
+   text:row.items.sort((a,b)=>a.x-b.x).map(item=>item.text).join(' ').replace(/\s+([,.;:!?])/g,'$1').replace(/\s{2,}/g,' ').trim()
+  })).filter(row=>row.text);
+  const gaps=lines.slice(1).map((line,index)=>Math.abs(lines[index].y-line.y)).filter(gap=>gap>0.5).sort((a,b)=>a-b);
+  const baseline=gaps.length?gaps[Math.floor(gaps.length/2)]:12;
+  const paragraphGap=Math.max(4,baseline*1.65);
+  let pageText='',previous:{y:number;x:number}|null=null;
+  for(const line of lines){
+   if(previous){
+    const gap=Math.abs(previous.y-line.y);
+    if(preserveVerse)pageText+=(gap>paragraphGap?'\n\n':'\n');
+    else pageText+=(gap>paragraphGap||line.x>previous.x+18?'\n\n':' ');
+   }
+   pageText+=line.text;
+   previous={y:line.y,x:line.x};
+  }
+  pages.push(pageText.trim());
+ }
+ return pages.filter(Boolean).join('\n\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function docxHtmlToText(html:string,preserveVerse:boolean):string{
+ const root=document.createElement('div');
+ root.innerHTML=html;
+ const blockTags=new Set(['P','DIV','H1','H2','H3','H4','H5','H6','LI','BLOCKQUOTE']);
+ const read=(node:Node):string=>{
+  if(node.nodeType===Node.TEXT_NODE)return node.textContent??'';
+  if(!(node instanceof HTMLElement))return Array.from(node.childNodes).map(read).join('');
+  if(node.tagName==='BR')return '\n';
+  const inner=Array.from(node.childNodes).map(read).join('');
+  if(blockTags.has(node.tagName)){
+   const content=inner.trim();
+   if(!content)return preserveVerse?'\n':'';
+   return (node.tagName==='LI'?'• ':'')+content+'\n'+(preserveVerse?'':'\n');
+  }
+  return inner;
+ };
+ return Array.from(root.childNodes).map(read).join('').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+
 function projectLabel(kind:Project['kind']){return kind==='poetry'?'Poetry collection':kind==='story_collection'?'Short story collection':kind==='play'?'Stage play':kind==='film'?'Film / screenplay':'Story / novel';}
 function partLabel(kind:Project['kind']){return kind==='poetry'?'poem':kind==='story_collection'?'short story':kind==='play'?'act':kind==='film'?'scene':'chapter';}
 function partPlural(kind:Project['kind']){return kind==='poetry'?'poems':kind==='story_collection'?'short stories':kind==='play'?'acts':kind==='film'?'scenes':'chapters';}
@@ -54,6 +113,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [partTitle,setPartTitle]=useState('');
  const [partBody,setPartBody]=useState('');
  const [partGenre,setPartGenre]=useState('Poetry');
+ const [importingPart,setImportingPart]=useState(false);
  const [editing,setEditing]=useState<Part|null>(null);
  const [editTitle,setEditTitle]=useState('');
  const [editBody,setEditBody]=useState('');
@@ -162,6 +222,31 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   if(error)notify('Project could not be created: '+error.message);
   else{setProjects(old=>[data as Project,...old]);setProjectId(data.id);setTitle('');setDescription('');setGenre('');notify('Your project workspace is ready.');}
   setBusy(false);
+ }
+
+ async function importPartFile(event:React.ChangeEvent<HTMLInputElement>,target:'new'|'edit'){
+  const file=event.target.files?.[0];if(!file)return;
+  const lower=file.name.toLowerCase();
+  const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx'),isTxt=lower.endsWith('.txt');
+  if(!isPdf&&!isDocx&&!isTxt){notify('Choose a PDF, DOCX or TXT manuscript.');event.target.value='';return;}
+  if(file.size>25*1024*1024){notify('Choose a manuscript file under 25 MB.');event.target.value='';return;}
+  const current=target==='edit'?editBody:partBody;
+  if(current.trim()&&!window.confirm('Replace the text currently in this editor with the imported manuscript? Your saved version will remain unchanged until you save this edit.')){event.target.value='';return;}
+  setImportingPart(true);
+  try{
+   const preserveVerse=selected?.kind==='poetry';
+   let text='';
+   if(isPdf)text=await extractPdfManuscript(file,preserveVerse);
+   else if(isDocx){
+    const mammoth=await import('mammoth');
+    const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
+    text=docxHtmlToText(result.value,preserveVerse);
+   }else text=(await file.text()).replace(/\r\n?/g,'\n').replace(/\u0000/g,'');
+   if(!text.trim())throw new Error('No readable text was found. Scanned PDFs need OCR before they can be imported.');
+   if(target==='edit')setEditBody(text);else setPartBody(text);
+   notify((preserveVerse?'Poem':'Story')+' imported. '+(preserveVerse?'Verse line breaks and stanza spacing were retained where present.':'The text has been arranged as clean paragraphs, independent of the PDF page design.')+' Review it before saving.');
+  }catch(error){notify(error instanceof Error?'Import failed: '+error.message:'Import failed.');}
+  finally{setImportingPart(false);event.target.value='';}
  }
  async function addPart(){
   if(!supabase||!selected)return;
@@ -298,8 +383,8 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
        <div className="creative-asset-list">{assets.length?assets.map(asset=><article className="creative-asset" key={asset.id}><div><small>{asset.asset_type==='character'?'CHARACTER':asset.asset_type==='location'?'PLACE':asset.asset_type==='timeline'?'TIMELINE':'RESEARCH'}</small><b>{asset.title}</b><pre>{asset.details||'No details added yet.'}</pre></div>{(asset.created_by===userId||selected.owner_id===userId)&&<button className="quiet" onClick={()=>deleteAsset(asset)} title="Delete board entry"><Trash2 size={14}/></button>}</article>):<p className="muted">Your characters, places, timeline and research notes will appear here.</p>}</div>
       </div>
       <div className="creative-panel creative-collaboration"><div className="creative-panel-top"><h3><Users size={16}/> Project collaborators</h3><span>{projectInvites.filter(x=>x.status==='accepted').length} joined · {projectInvites.filter(x=>x.status==='pending').length} pending</span></div><div className="creative-team">{projectInvites.filter(x=>x.status==='accepted').map(member=><article key={member.id}><div className="creative-avatar">{member.invitee_photo?<img src={member.invitee_photo} alt=""/>:(member.invitee_name||'W').slice(0,1).toUpperCase()}</div><div><b>{member.invitee_name||'WORDSMITH member'}</b><small>Collaborator · joined {new Date(member.created_at).toLocaleDateString()}</small></div></article>)}</div>{selected.owner_id===userId&&<><label>Find a WORDSMITH writer<input value={inviteSearch} onChange={e=>{setInviteSearch(e.target.value);setProfileMatches([]);}} placeholder="Search by display name"/></label><button className="quiet" onClick={searchProfiles} disabled={inviteSearch.trim().length<2||inviteBusy}><UserPlus size={14}/> Find writers</button>{profileMatches.map(profile=><article className="creative-match" key={profile.user_id}><div><b>{profile.name}</b><small>{profile.bio||'WORDSMITH member'}</small></div><button className="quiet" onClick={()=>inviteMember(profile)} disabled={inviteBusy||projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))}>{projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))?'Already invited':'Invite'}</button></article>)}</>}{projectInvites.filter(x=>x.status==='pending').length>0&&<div className="creative-sent-invites"><small>Pending invitations</small>{projectInvites.filter(x=>x.status==='pending').map(x=><p key={x.id}>{x.invitee_name||'Writer'} · awaiting response</p>)}</div>}</div>
-      {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise {partLabel(selected.kind)} {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>{partLabel(selected.kind)} title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label>{isCollectionKind(selected.kind)&&<label>Genre<select value={editGenre} onChange={e=>setEditGenre(e.target.value)}>{COLLECTION_GENRES[selected.kind].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}<label>{partLabel(selected.kind)} text<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
-      :<div className="creative-panel"><h3>Add {partLabel(selected.kind)} {nextSequence}</h3><label>{partLabel(selected.kind)+' title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder={'Title of this '+partLabel(selected.kind)}/></label>{isCollectionKind(selected.kind)&&<label>Genre for this {partLabel(selected.kind)}<select value={partGenre} onChange={e=>setPartGenre(e.target.value)}>{COLLECTION_GENRES[selected.kind].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select><small>Every poem or story has its own genre. The collection can contain several genres.</small></label>}<label>{selected.kind==='poetry'?'Poem text':selected.kind==='story_collection'?'Short story text':'Manuscript text'}<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Write the complete poem. Preserve its line breaks and shape.':selected.kind==='story_collection'?'Write the complete short story. Line breaks are preserved.':selected.kind==='play'?'Write dialogue and stage directions for this act.':selected.kind==='film'?'Write the scene, action and dialogue.':'Write this chapter. Line breaks are preserved.'}/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {partLabel(selected.kind)}</button></div>}
+      {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise {partLabel(selected.kind)} {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>{partLabel(selected.kind)} title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label>{isCollectionKind(selected.kind)&&<label>Genre<select value={editGenre} onChange={e=>setEditGenre(e.target.value)}>{COLLECTION_GENRES[selected.kind].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>}<label className="creative-import-label">Import manuscript (PDF, DOCX or TXT)<input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>void importPartFile(e,'edit')} disabled={importingPart||busy}/><small>{importingPart?'Reading and formatting your manuscript…':'Stories are reflowed into clean paragraphs. Poems retain verse line breaks and stanza spacing.'}</small></label><label>{partLabel(selected.kind)} text<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
+      :<div className="creative-panel"><h3>Add {partLabel(selected.kind)} {nextSequence}</h3><label>{partLabel(selected.kind)+' title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder={'Title of this '+partLabel(selected.kind)}/></label>{isCollectionKind(selected.kind)&&<label>Genre for this {partLabel(selected.kind)}<select value={partGenre} onChange={e=>setPartGenre(e.target.value)}>{COLLECTION_GENRES[selected.kind].map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select><small>Every poem or story has its own genre. The collection can contain several genres.</small></label>}<label className="creative-import-label">Import manuscript (PDF, DOCX or TXT)<input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>void importPartFile(e,'new')} disabled={importingPart||busy}/><small>{importingPart?'Reading and formatting your manuscript…':'Stories are reflowed into clean paragraphs. Poems retain verse line breaks and stanza spacing.'}</small></label><label>{selected.kind==='poetry'?'Poem text':selected.kind==='story_collection'?'Short story text':'Manuscript text'}<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Write the complete poem. Preserve its line breaks and shape.':selected.kind==='story_collection'?'Write the complete short story. Line breaks are preserved.':selected.kind==='play'?'Write dialogue and stage directions for this act.':selected.kind==='film'?'Write the scene, action and dialogue.':'Write this chapter. Line breaks are preserved.'}/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {partLabel(selected.kind)}</button></div>}
       <div className="creative-panel"><div className="creative-panel-top"><h3>{selected.kind==='poetry'?'Poem collection':selected.kind==='story_collection'?'Short story collection':partLabel(selected.kind)+' binder'}</h3><span>{parts.length} {partPlural(selected.kind)} saved</span></div>{parts.map(p=><details className="creative-part" key={p.id}><summary><span>{String(p.sequence).padStart(2,'0')}</span><b>{p.title}</b><small>{p.genre||partLabel(selected.kind)} · {words(p.body)} words</small></summary><pre>{p.body}</pre><div className="creative-part-actions"><button onClick={()=>beginEdit(p)}><Pencil size={14}/> Revise</button><button onClick={()=>downloadText(p.title,p.body)}><Download size={14}/> Export</button><button onClick={()=>deletePart(p)}><Trash2 size={14}/> Delete</button></div></details>)}{!parts.length&&<p className="muted">Your saved sections will appear here.</p>}</div>
       <div className="creative-panel"><div className="creative-panel-top"><h3><MessageSquare size={16}/> Project discussion</h3><span>{comments.length} notes</span></div><label>Share a project note<textarea rows={3} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Discuss structure, continuity, research or next steps"/></label><button className="quiet" onClick={addComment} disabled={!comment.trim()}>Post note</button>{comments.map(c=><article className="creative-comment" key={c.id}><small>{new Date(c.created_at).toLocaleString()}</small><p>{c.body}</p></article>)}</div>
       <div className="creative-panel"><div className="creative-panel-top"><h3><History size={16}/> Revision history</h3><span>{revisions.length} snapshots</span></div>{revisions.map(r=><details className="creative-revision" key={r.id}><summary><b>{r.title}</b><small>{new Date(r.created_at).toLocaleString()}</small></summary><pre>{r.body}</pre><div className="creative-part-actions"><button onClick={()=>void restoreRevision(r)} disabled={busy}><RefreshCw size={14}/> Restore this version</button></div></details>)}{!revisions.length&&<p className="muted">Previous text is saved here when a chapter or scene is revised.</p>}</div>
