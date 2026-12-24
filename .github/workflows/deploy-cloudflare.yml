@@ -8,6 +8,13 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      WORDSMITH_SMTP_HOST: ${{ secrets.WORDSMITH_SMTP_HOST }}
+      WORDSMITH_SMTP_PORT: ${{ secrets.WORDSMITH_SMTP_PORT }}
+      WORDSMITH_SMTP_USER: ${{ secrets.WORDSMITH_SMTP_USER }}
+      WORDSMITH_SMTP_PASSWORD: ${{ secrets.WORDSMITH_SMTP_PASSWORD }}
+      WORDSMITH_NOTIFY_TO: ${{ secrets.WORDSMITH_NOTIFY_TO }}
+      WORDSMITH_NOTIFY_FROM: ${{ secrets.WORDSMITH_NOTIFY_FROM }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -55,3 +62,23 @@ jobs:
           echo "- Result: **$JOB_STATUS**" >> "$GITHUB_STEP_SUMMARY"
           echo "- Production: https://kiproo.pages.dev" >> "$GITHUB_STEP_SUMMARY"
           echo "- Run log: $RUN_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Email deployment result (optional SMTP)
+        if: ${{ always() && env.WORDSMITH_SMTP_HOST != '' && env.WORDSMITH_NOTIFY_TO != '' }}
+        uses: dawidd6/action-send-mail@v4
+        with:
+          server_address: ${{ env.WORDSMITH_SMTP_HOST }}
+          server_port: ${{ env.WORDSMITH_SMTP_PORT || '587' }}
+          username: ${{ env.WORDSMITH_SMTP_USER }}
+          password: ${{ env.WORDSMITH_SMTP_PASSWORD }}
+          subject: "WORDSMITH deployment ${{ job.status }} · ${{ github.sha }}"
+          to: ${{ env.WORDSMITH_NOTIFY_TO }}
+          from: ${{ env.WORDSMITH_NOTIFY_FROM || env.WORDSMITH_SMTP_USER }}
+          secure: true
+          body: |
+            WORDSMITH production deployment result: ${{ job.status }}
+            Commit: ${{ github.sha }}
+            Workflow run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Production site: https://kiproo.pages.dev
+
+            The workflow includes a production HTTP smoke test. Open the run log for the exact build, audit, deployment and verification results.
