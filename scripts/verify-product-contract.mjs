@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const app = readFileSync('src/App.tsx', 'utf8');
+const studio = readFileSync('src/components/CreativeStudio.tsx', 'utf8');
+const main = readFileSync('src/main.tsx', 'utf8');
+const worker = readFileSync('public/sw.js', 'utf8');
+const css = readFileSync('src/styles.css', 'utf8');
+
+const checks = [
+  ['Writing Studio has its own focused route', app.includes("portal==='studio'&&uid&&writeView==='studio'&&")],
+  ['Old manuscripts dashboard is excluded from the Writing Studio route', app.includes("user&&(['community','library','account','editorial'].includes(portal)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))")],
+  ['Desktop Write entrance is visible for every account type', app.includes("onClick={()=>navigatePortal('studio')}>Write</button>")],
+  ['Mobile Write entrance is visible for every account type', app.includes("<span>Write</span></button>")],
+  ['My manuscripts destination remains available', app.includes('<strong>My manuscripts</strong>')],
+  ['Submission tracking destination remains available', app.includes('<strong>Submissions</strong>')],
+  ['Original Submit a manuscript destination remains available', app.includes('<strong>Submit a manuscript</strong>')],
+  ['Account exposes an explicit sign-out action', app.includes('Log out of Wordsmith') && app.includes("supabase.auth.signOut({scope:'local'})")],
+  ['In-app browser history navigation is implemented', app.includes('wordsmithNavigation') && app.includes("window.addEventListener('popstate'")],
+  ['Mixed-genre poetry and story collections are implemented', studio.includes("'story_collection'") && studio.includes('Every poem or story has its own genre.')],
+  ['Per-entry PDF, DOCX and TXT imports remain available', studio.includes('Import manuscript (PDF, DOCX or TXT)') && studio.includes('accept=".pdf,.docx,.txt')],
+  ['Private writing desk remains available', studio.includes('Private writing desk')],
+  ['Project collaboration and discussion remain available', studio.includes('Project collaborators') && studio.includes('Project discussion')],
+  ['Project boards support private file attachments', studio.includes('Attach a supporting file (PDF, DOCX, TXT or image)') && studio.includes('attachment_path') && studio.includes('createSignedUrl')],
+  ['Midnight Gold first-visit migration is implemented', main.includes('wordsmith-theme-choice-version')],
+  ['Service worker updates its shell cache and removes old versions', worker.includes('wordsmith-shell-v3') && worker.includes('key!==CACHE_NAME')],
+  ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
+];
+
+for (const [label, passed] of checks) console.log((passed ? 'PASS' : 'FAIL') + '  ' + label);
+const failed = checks.filter(([, passed]) => !passed);
+console.log('\n' + (checks.length - failed.length) + '/' + checks.length + ' product-contract checks passed.');
+assert.equal(failed.length, 0, 'WORDSMITH product contract verification failed.');
