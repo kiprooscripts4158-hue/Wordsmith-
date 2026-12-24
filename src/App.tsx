@@ -133,30 +133,63 @@ async function jpegFile(file:File):Promise<File>{
 }
 
 export default function App(){
- const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'>('home');
- const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'>('hub');
+ const initialNavigation=useMemo(()=>{
+  const hash=window.location.hash;
+  if(!hash.startsWith('#portal='))return {portal:'home' as const,writeView:'hub' as const};
+  const params=new URLSearchParams(hash.slice(1));
+  const requested=params.get('portal');
+  const validPortals=['home','read','collection','community','studio','magazine','library','account','editorial','beta'] as const;
+  const portal=validPortals.includes(requested as typeof validPortals[number])?requested as typeof validPortals[number]:'home';
+  const requestedView=params.get('view');
+  const validViews=['hub','studio','manuscripts','submissions'] as const;
+  const writeView=validViews.includes(requestedView as typeof validViews[number])?requestedView as typeof validViews[number]:'hub';
+  return {portal,writeView};
+ },[]);
+ const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'>(initialNavigation.portal);
+ const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'>(initialNavigation.writeView);
  const navigationInitialized=useRef(false);
  const restoringNavigation=useRef(false);
  useEffect(()=>{
   const navigation={portal,writeView};
+  const navigationUrl=new URL(window.location.href);
+  if(navigationUrl.pathname.startsWith('/work/')||navigationUrl.hash.startsWith('#read/'))return;
+  if(portal==='home'&&writeView==='hub')navigationUrl.hash='';
+  else navigationUrl.hash='portal='+encodeURIComponent(portal)+'&view='+encodeURIComponent(writeView);
+  const nextState={...window.history.state,wordsmithNavigation:navigation};
   if(!navigationInitialized.current){
-   window.history.replaceState({...window.history.state,wordsmithNavigation:navigation},'',window.location.href);
+   window.history.replaceState(nextState,'',navigationUrl.toString());
    navigationInitialized.current=true;
    return;
   }
-  const nextState={...window.history.state,wordsmithNavigation:navigation};
   if(restoringNavigation.current){
-   window.history.replaceState(nextState,'',window.location.href);
+   window.history.replaceState(nextState,'',navigationUrl.toString());
    restoringNavigation.current=false;
-  }else window.history.pushState(nextState,'',window.location.href);
+  }else if(window.location.href!==navigationUrl.toString()){
+   window.history.pushState(nextState,'',navigationUrl.toString());
+  }
  },[portal,writeView]);
  useEffect(()=>{
   const restoreNavigation=(event:PopStateEvent)=>{
    const navigation=event.state?.wordsmithNavigation;
-   if(!navigation)return;
-   restoringNavigation.current=true;
-   setPortal(navigation.portal);
-   setWriteView(navigation.writeView??'hub');
+   if(navigation){
+    restoringNavigation.current=true;
+    setPortal(navigation.portal);
+    setWriteView(navigation.writeView??'hub');
+    return;
+   }
+   const hash=window.location.hash;
+   if(hash.startsWith('#portal=')){
+    const params=new URLSearchParams(hash.slice(1));
+    const requested=params.get('portal');
+    const validPortals=['home','read','collection','community','studio','magazine','library','account','editorial','beta'];
+    setPortal(validPortals.includes(requested??'')?requested as typeof portal:'home');
+    const view=params.get('view');
+    setWriteView(view==='studio'||view==='manuscripts'||view==='submissions'?view:'hub');
+   }else{
+    restoringNavigation.current=true;
+    setPortal('home');
+    setWriteView('hub');
+   }
   };
   window.addEventListener('popstate',restoreNavigation);
   return()=>window.removeEventListener('popstate',restoreNavigation);
@@ -580,7 +613,20 @@ export default function App(){
   }catch(error){setNotice(error instanceof Error?error.message:'Profile could not be saved.');}
   finally{setBusy(false);}
  };
- const logout=async()=>{if(!supabase)return;setBusy(true);const {error}=await supabase.auth.signOut({scope:'local'});setBusy(false);if(error){setNotice('Sign out could not complete: '+error.message);return;}setEditor(null);setPortal('account');setNotice('You have signed out.');};
+ const logout=async()=>{
+  if(!supabase||busy)return;
+  setBusy(true);
+  const {error}=await supabase.auth.signOut({scope:'local'});
+  setBusy(false);
+  if(error){setNotice('Sign out could not complete: '+error.message);return;}
+  setEditor(null);
+  setAuthMode('signin');
+  setPassword('');
+  setTab('works');
+  setWriteView('hub');
+  setPortal('account');
+  setNotice('You have signed out of this device.');
+ };
  return <div className={`site-shell theme-${theme}`}>
   <header className="topbar portal-topbar"><button className="brand" onClick={()=>navigatePortal('home')}><span className="brand-mark"><Feather size={22}/></span><span>WORDSMITH<small>THE LITERARY HOUSE</small></span></button><nav className="primary-nav" aria-label="Main destinations"><button className={portal==='home'?'active':''} aria-current={portal==='home'?'page':undefined} onClick={()=>navigatePortal('home')}>Home</button><button className={portal==='read'||portal==='collection'?'active':''} aria-current={portal==='read'||portal==='collection'?'page':undefined} onClick={()=>navigatePortal('read')} >Catalogue</button><button className={portal==='community'?'active':''} aria-current={portal==='community'?'page':undefined} onClick={()=>navigatePortal('community')}>Community</button>{accountType!=='reader'&&<button className={portal==='studio'?'active':''} aria-current={portal==='studio'?'page':undefined} onClick={()=>navigatePortal('studio')}>Write</button>}<button className={portal==='library'?'active':''} aria-current={portal==='library'?'page':undefined} onClick={()=>navigatePortal('library')}>Library</button>{isOwner&&<button className={portal==='editorial'?'active':''} aria-current={portal==='editorial'?'page':undefined} onClick={()=>navigatePortal('editorial')}>Admin</button>}</nav><div className="account"><button className="theme-toggle" type="button" onClick={()=>setTheme(value=>value==='dark'?'light':'dark')} aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} title="Change appearance">{theme==='dark'?<Sun size={14}/>:<Moon size={14}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button>{installPrompt&&<button className="install-app" onClick={installApp}><Download size={13}/> Install</button>}{user?<><button className="quiet" onClick={()=>navigatePortal('account')}><UserRound size={14}/> My Account</button><button className="quiet" onClick={logout}><LogOut size={14}/> Sign out</button></>:<button className="login" onClick={()=>navigatePortal('account')}><LogIn size={16}/> Sign in</button>}</div></header>
   <nav className={isOwner?"mobile-bottom-nav owner":"mobile-bottom-nav"} aria-label="Main destinations">
@@ -637,7 +683,7 @@ export default function App(){
    {user&&(['community','library','account','editorial'].includes(portal)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions'||writeView==='studio')))&&<section id="dashboard" className={`dashboard section workspace-${portal}`}>
     {portal==='studio'&&<button className="hub-back" onClick={()=>setWriteView('hub')}>← Back to writing destinations</button>}
     <div className="dash-heading"><div><div className="eyebrow">{portal==='account'?'YOUR CONTRIBUTOR SPACE':portal==='editorial'?'PUBLICATION MANAGEMENT':'YOUR PRIVATE WORKSPACE'}</div><h2>{portal==='account'?'Profile & settings':portal==='editorial'?'Editorial operations':portal==='library'?'Your reading shelf':portal==='studio'?(writeView==='submissions'?'Submission desk':'My manuscripts'):'Community space'}</h2><p>{portal==='studio'?(writeView==='submissions'?'Follow editorial decisions, feedback and the publication journey for each work.':'Manage your drafts and every manuscript you have created.'):portal==='account'?'Your public identity and account controls. Private manuscripts remain private.':portal==='editorial'?'Review submissions and manage the publication process.':'Your WORDSMITH workspace.'}</p></div>{(portal==='account'||portal==='studio')&&tab==='manuscripts'&&<button className="primary" onClick={openNew}><Plus size={17}/> New manuscript</button>}</div>
-    {portal==='account'&&user&&<div className="account-session-strip"><div><span className="eyebrow">SIGNED IN</span><strong>{profileName||fullName||user}</strong><small>{user} · {accountType==='writer'?'Writer account':'Reader account'}</small></div>{accountType==='reader'&&<button className="quiet" onClick={()=>void becomeWriter()} disabled={busy}><Feather size={14}/> Become a Writer</button>}<button className="danger-button" onClick={()=>void logout()} disabled={busy}><LogOut size={15}/> Log out</button></div>}
+    {portal==='account'&&user&&<div className="account-session-strip"><div><span className="eyebrow">SIGNED IN</span><strong>{profileName||fullName||user}</strong><small>{user} · {accountType==='writer'?'Writer account':'Reader account'}</small></div>{accountType==='reader'&&<button className="quiet" onClick={()=>void becomeWriter()} disabled={busy}><Feather size={14}/> Become a Writer</button>}<button className="danger-button account-logout-button" type="button" onClick={()=>void logout()} disabled={busy} aria-label="Log out of your WORDSMITH account"><LogOut size={15}/> Log out of Wordsmith</button></div>}
     {portal==='account'&&<div className="dash-tabs account-tabs" role="tablist" aria-label="Account sections"><button className={tab==='works'?'active':''} onClick={()=>setTab('works')}><UserRound size={15}/> Profile</button>{accountType==='writer'&&<><button className={tab==='manuscripts'?'active':''} onClick={()=>setTab('manuscripts')}><FileText size={15}/> My manuscripts</button><button className={tab==='ideas'?'active':''} onClick={()=>setTab('ideas')}><Lightbulb size={15}/> Ideas</button></>}<button className={tab==='security'?'active':''} onClick={()=>setTab('security')}><ShieldCheck size={15}/> Security</button></div>}
     {portal==='editorial'&&isOwner&&<div className="dash-tabs editorial-tabs"><button className={tab==='admin'?'active':''} onClick={()=>setTab('admin')}><ShieldCheck size={15}/> Submission queue ({adminWorks.length})</button><button className={tab==='forbidden'?'active':''} onClick={()=>setTab('forbidden')}><ShieldAlert size={15}/> Owner controls</button></div>}
     {tab==='works'&&portal==='library'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening your library…</div>}><MyLibrary userId={uid} notify={setNotice} onOpenWork={openWork} onOpenAuthor={setSelectedAuthor}/></Suspense>}
