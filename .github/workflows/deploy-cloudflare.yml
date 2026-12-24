@@ -46,7 +46,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Deploy to Cloudflare Pages
-        run: npx wrangler@4.177.0 pages deploy dist --project-name=kiproo --branch=main
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler@4.177.0 pages deploy dist --project-name=kiproo --branch=main 2>&1 | tee /tmp/wordsmith-pages-deploy.log
+          deployment_url="$(grep -Eo 'https://[a-z0-9-]+\.kiproo\.pages\.dev' /tmp/wordsmith-pages-deploy.log | tail -n 1)"
+          test -n "$deployment_url" || { echo "::error::Wrangler did not report the immutable Pages deployment URL."; exit 1; }
+          echo "WORDSMITH_DEPLOYMENT_URL=$deployment_url" >> "$GITHUB_ENV"
+          echo "Immutable deployment URL captured: $deployment_url"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -82,9 +89,9 @@ jobs:
           for asset in dist/assets/*.js; do
             asset_file="$(basename "$asset")"
             live_asset="/tmp/wordsmith-live-$asset_file"
-            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file?wordsmith_release=${GITHUB_SHA}" -o "$live_asset"
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "$WORDSMITH_DEPLOYMENT_URL/assets/$asset_file" -o "$live_asset"
             if ! cmp -s "$asset" "$live_asset"; then
-              echo "::error::Production asset $asset_file does not match the exact asset produced by this deployment."
+              echo "::error::Immutable deployment asset $asset_file does not match the exact build artifact."
               echo "Built SHA256: $(sha256sum "$asset" | cut -d' ' -f1)"
               echo "Live  SHA256: $(sha256sum "$live_asset" | cut -d' ' -f1)"
               exit 1
@@ -92,7 +99,7 @@ jobs:
             cat "$live_asset" >> /tmp/wordsmith-live-js.js
             printf '\\n' >> /tmp/wordsmith-live-js.js
           done
-          echo "Every live JavaScript asset matches the exact build artifact published by this workflow."
+          echo "Every JavaScript asset at the immutable deployment URL matches the exact build artifact."
           grep -Fq 'https://iqzekkiikzszwepuxrkl.supabase.co' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is not configured for the canonical WORDSMITH Supabase project."; exit 1; }
           grep -q 'sb_publishable_' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is missing its Supabase publishable key."; exit 1; }
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
@@ -113,19 +120,19 @@ jobs:
           echo "Live Writing Studio, submissions, logout, navigation, Publish and About destinations verified across production JS assets."
           studio_asset="$(find dist/assets -maxdepth 1 -type f -name 'CreativeStudio-*.js' -printf '%f\n' | head -n 1)"
           test -n "$studio_asset" || { echo "::error::The Writer Studio production bundle is missing."; exit 1; }
-          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$studio_asset" -o /tmp/wordsmith-studio.js
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "$WORDSMITH_DEPLOYMENT_URL/assets/$studio_asset" -o /tmp/wordsmith-studio.js
           grep -q 'Import manuscript (PDF, DOCX or TXT)' /tmp/wordsmith-studio.js || { echo "::error::The live Writer Studio bundle does not contain the manuscript import feature."; exit 1; }
           grep -q 'Attach a supporting file' /tmp/wordsmith-studio.js || { echo "::error::The live Writer Studio bundle does not contain project-board file attachments."; exit 1; }
           echo "Live Writer Studio manuscript imports and project-board attachments verified."
           css_asset="$(find dist/assets -maxdepth 1 -type f -name '*.css' -printf '%f\n' | head -n 1)"
           test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
-          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$css_asset" -o /tmp/wordsmith-styles.css
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "$WORDSMITH_DEPLOYMENT_URL/assets/$css_asset" -o /tmp/wordsmith-styles.css
           grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
           grep -q -- '--ws-night:#10120f' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Midnight Gold charcoal palette."; exit 1; }
           grep -q '.destination-feature-grid' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Publish and About destination layouts."; exit 1; }
           grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
           echo "Live Midnight Gold, ivory reading-room, Publish and About visual system verified."
-          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors $WORDSMITH_DEPLOYMENT_URL/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
           grep -q 'id="root"' /tmp/wordsmith-reader-route.html || { echo "::error::The public reading route did not return the application."; exit 1; }
           echo "Public reading route fallback verified without relying on sample content."
       - name: Publish deployment result summary
