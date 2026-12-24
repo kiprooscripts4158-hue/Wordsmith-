@@ -635,6 +635,7 @@ export default function App(){
    {accountType!=='reader'&&<button type="button" className={portal==='studio'?'active':''} aria-current={portal==='studio'?'page':undefined} onClick={()=>navigatePortal('studio')}><Feather size={18}/><span>Write</span></button>}
    <button type="button" className={portal==='publish'?'active':''} aria-current={portal==='publish'?'page':undefined} onClick={()=>navigatePortal('publish')}><Send size={18}/><span>Publish</span></button>
    <button type="button" className={portal==='community'?'active':''} aria-current={portal==='community'?'page':undefined} onClick={()=>navigatePortal('community')}><Users size={18}/><span>Community</span></button>
+   <button type="button" className={portal==='about'?'active':''} aria-current={portal==='about'?'page':undefined} onClick={()=>navigatePortal('about')}><Sparkles size={18}/><span>About</span></button>
    <button type="button" className={portal==='account'?'active':''} aria-current={portal==='account'?'page':undefined} onClick={()=>navigatePortal('account')}><UserRound size={18}/><span>Account</span></button>
    <button type="button" className={portal==='library'?'active':''} aria-current={portal==='library'?'page':undefined} onClick={()=>navigatePortal('library')}><Library size={18}/><span>Library</span></button>
    {isOwner&&<button type="button" className={portal==='editorial'?'active':''} aria-current={portal==='editorial'?'page':undefined} onClick={()=>navigatePortal('editorial')}><ShieldCheck size={18}/><span>Admin</span></button>}
