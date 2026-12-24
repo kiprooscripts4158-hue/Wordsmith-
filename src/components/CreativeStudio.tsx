@@ -98,6 +98,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [assetTitle,setAssetTitle]=useState('');
  const [assetDetails,setAssetDetails]=useState('');
  const [assetFile,setAssetFile]=useState<File|null>(null);
+ const [assetInputKey,setAssetInputKey]=useState(0);
  const [assetFileBusy,setAssetFileBusy]=useState(false);
  const [revisions,setRevisions]=useState<Revision[]>([]);
  const [privateRecords,setPrivateRecords]=useState<PrivateRecord[]>([]);
@@ -165,7 +166,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setPrivateRecords((data??[]) as PrivateRecord[]);
  },[userId,notify]);
  useEffect(()=>{void loadProjects();void loadPrivate();void loadPendingInvites();},[loadProjects,loadPrivate,loadPendingInvites]);
- useEffect(()=>{if(projectId&&projectId!=='new'){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setAssets([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
+ useEffect(()=>{setAssetFile(null);setAssetInputKey(value=>value+1);if(projectId&&projectId!=='new'){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setAssets([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
 
  const selected=projects.find(p=>p.id===projectId)||null;
  useEffect(()=>{if(selected?.kind==='poetry')setPartGenre('Poetry');else if(selected?.kind==='story_collection')setPartGenre('Short story');},[selected?.kind]);
@@ -327,18 +328,20 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     if(attachmentPath)await supabase.storage.from('manuscripts').remove([attachmentPath]);
     throw new Error('Project board entry could not be saved: '+error.message);
    }
-   setAssets(old=>[data as ProjectAsset,...old]);setAssetTitle('');setAssetDetails('');setAssetFile(null);
+   setAssets(old=>[data as ProjectAsset,...old]);setAssetTitle('');setAssetDetails('');setAssetFile(null);setAssetInputKey(value=>value+1);
    notify(assetFile?'Project board entry and attachment saved.':'Saved to the project board.');
   }catch(error){notify(error instanceof Error?error.message:'Project board entry could not be saved.');}
   finally{setBusy(false);}
  }
  async function downloadAsset(asset:ProjectAsset){
-  if(!supabase||!asset.attachment_path)return;
+  if(!supabase||!asset.attachment_path||assetFileBusy)return;
   setAssetFileBusy(true);
-  const {data,error}=await supabase.storage.from('manuscripts').createSignedUrl(asset.attachment_path,60,{download:asset.attachment_name||true});
-  setAssetFileBusy(false);
-  if(error||!data?.signedUrl){notify('Attachment could not be opened: '+(error?.message||'No download link was returned.'));return;}
-  const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.download=asset.attachment_name||'';document.body.appendChild(link);link.click();link.remove();
+  try{
+   const {data,error}=await supabase.storage.from('manuscripts').createSignedUrl(asset.attachment_path,60,{download:asset.attachment_name||true});
+   if(error||!data?.signedUrl){notify('Attachment could not be opened: '+(error?.message||'No download link was returned.'));return;}
+   const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.download=asset.attachment_name||'';document.body.appendChild(link);link.click();link.remove();
+  }catch(error){notify(error instanceof Error?'Attachment could not be opened: '+error.message:'Attachment could not be opened.');}
+  finally{setAssetFileBusy(false);}
  }
  async function deleteAsset(asset:ProjectAsset){
   if(!supabase||!window.confirm('Delete this project board entry?'))return;
@@ -418,7 +421,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
        <div className="creative-kind">{(['character','location','timeline','research'] as const).map(type=><button key={type} className={assetType===type?'active':''} onClick={()=>setAssetType(type)}>{type==='character'?'Characters':type==='location'?'Places':type==='timeline'?'Timeline':'Research'}</button>)}</div>
        <label>{assetType==='character'?'Character name':assetType==='location'?'Place name':assetType==='timeline'?'Event title':'Research title'}<input value={assetTitle} onChange={e=>setAssetTitle(e.target.value)} placeholder={assetType==='character'?'e.g. protagonist, antagonist…':assetType==='location'?'e.g. town, room, institution…':assetType==='timeline'?'e.g. the night everything changed…':'e.g. source, historical detail, question…'}/></label>
        <label>{assetType==='character'?'Character profile and arc':assetType==='location'?'Description, atmosphere and details':assetType==='timeline'?'What happens, when and why': 'Notes, source details and follow-up questions'}<textarea rows={5} value={assetDetails} onChange={e=>setAssetDetails(e.target.value)} placeholder="Add the details you need to keep consistent while writing."/></label>
-       <label className="creative-import-label">Attach a supporting file (PDF, DOCX, TXT or image)<input type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" onChange={e=>setAssetFile(e.target.files?.[0]??null)} disabled={busy||assetFileBusy}/><small>{assetFile?assetFile.name+' · '+(assetFile.size/1024/1024).toFixed(2)+' MB':'Optional · PDF, DOCX, TXT, JPG, PNG or WEBP · maximum 25 MB. Files stay in the private project workspace.'}</small></label>
+       <label className="creative-import-label">Attach a supporting file (PDF, DOCX, TXT or image)<input key={assetInputKey} type="file" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/jpeg,image/png,image/webp" onChange={e=>setAssetFile(e.target.files?.[0]??null)} disabled={busy||assetFileBusy}/><small>{assetFile?assetFile.name+' · '+(assetFile.size/1024/1024).toFixed(2)+' MB':'Optional · PDF, DOCX, TXT, JPG, PNG or WEBP · maximum 25 MB. Files stay in the private project workspace.'}</small></label>
        <button className="quiet" onClick={()=>void saveAsset()} disabled={busy||assetFileBusy||!assetTitle.trim()}><Plus size={14}/> Add to project board</button>
        <div className="creative-asset-list">{assets.length?assets.map(asset=><article className="creative-asset" key={asset.id}><div><small>{asset.asset_type==='character'?'CHARACTER':asset.asset_type==='location'?'PLACE':asset.asset_type==='timeline'?'TIMELINE':'RESEARCH'}</small><b>{asset.title}</b><pre>{asset.details||'No details added yet.'}</pre>{asset.attachment_path&&<button className="quiet" type="button" onClick={()=>void downloadAsset(asset)} disabled={assetFileBusy}><Download size={14}/> {asset.attachment_name||'Download attachment'}</button>}</div>{(asset.created_by===userId||selected.owner_id===userId)&&<button className="quiet" onClick={()=>void deleteAsset(asset)} title="Delete board entry"><Trash2 size={14}/></button>}</article>):<p className="muted">Your characters, places, timeline, research notes and supporting files will appear here.</p>}</div>
       </div>
