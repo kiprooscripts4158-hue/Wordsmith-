@@ -5,8 +5,13 @@ import './styles.css';
 
 // Apply the saved appearance before React paints to avoid a light-theme flash.
 const initialTheme = (() => {
-  try { return localStorage.getItem('wordsmith-theme') === 'light' ? 'light' : 'dark'; }
-  catch { return 'dark'; }
+  try {
+    const saved = localStorage.getItem('wordsmith-theme');
+    const version = localStorage.getItem('wordsmith-theme-choice-version');
+    if (version === '2') return saved === 'light' ? 'light' : 'dark';
+    localStorage.setItem('wordsmith-theme-choice-version', '2');
+    return 'dark';
+  } catch { return 'dark'; }
 })();
 document.documentElement.dataset.theme = initialTheme;
 document.documentElement.style.colorScheme = initialTheme;
