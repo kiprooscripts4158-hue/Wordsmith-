@@ -1034,3 +1034,29 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .beta-source-empty button{margin-top:.35rem}
 
 .portal-loading{max-width:1320px;margin:2rem auto;padding:1.25rem 7vw;color:#777164;font:500 12px/1.7 'DM Sans',sans-serif}
+
+/* Manuscript Preflight: practical structural diagnostics, not an AI writing score. */
+.manuscript-preflight{border:1px solid var(--line,#d9d1c2);background:var(--surface,#fbfaf5);padding:clamp(16px,3vw,26px);margin:20px 0}
+.manuscript-preflight .creative-panel-top{align-items:flex-start}
+.manuscript-preflight .creative-panel-top h3{font:500 27px 'Playfair Display';margin:7px 0}
+.manuscript-preflight .creative-panel-top p{max-width:620px;line-height:1.6;margin:0}
+.preflight-count{white-space:nowrap;border:1px solid var(--line,#d9d1c2);padding:9px 12px;font-size:12px;color:var(--accent,#8c6a43)}
+.preflight-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px 0}
+.preflight-stats>div{padding:13px;border:1px solid var(--line,#ded8cb);background:var(--panel,#f1eee6);min-width:0}
+.preflight-stats b,.preflight-stats span{display:block}
+.preflight-stats b{font:500 22px 'Playfair Display';overflow-wrap:anywhere}
+.preflight-stats span{font-size:10px;color:var(--muted,#77786e);margin-top:4px}
+.preflight-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.preflight-check{display:flex;gap:11px;align-items:flex-start;padding:12px;border:1px solid var(--line,#ded8cb);min-width:0}
+.preflight-check>span{display:grid;place-items:center;flex:0 0 23px;height:23px;border-radius:50%;font-weight:700;font-size:12px}
+.preflight-check.is-clear>span{background:#e1eadc;color:#42633e}
+.preflight-check.needs-review>span{background:#f1e7d8;color:#8b6339}
+.preflight-check b,.preflight-check small{display:block}
+.preflight-check b{font-size:11px}
+.preflight-check small{font-size:10px;line-height:1.55;color:var(--muted,#77786e);margin-top:4px;overflow-wrap:anywhere}
+.preflight-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line,#ded8cb)}
+.preflight-footer>small{max-width:570px;color:var(--muted,#77786e);font-size:10px;line-height:1.6}
+.preflight-footer button{display:flex;align-items:center;gap:7px;white-space:nowrap}
+@media(max-width:600px){.preflight-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.preflight-list{grid-template-columns:1fr}.preflight-footer{align-items:flex-start;flex-direction:column}.preflight-footer button{width:100%;justify-content:center}.manuscript-preflight .creative-panel-top{flex-direction:column}.preflight-count{align-self:flex-start}}
+/* The top destination line is the single navigation system; remove the duplicate bottom panels. */
+.mobile-bottom-nav,.mobile-more-menu{display:none!important}
