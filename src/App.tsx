@@ -331,7 +331,6 @@ export default function App(){
  const openNew=()=>{setEditor({...blankWork(),author:profileName||'Writer'});setEditorId(null);setCoverFile(null);setPdfFile(null);setNotice('');};
  const navigatePortal=(destination:'home'|'read'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta')=>{
   setPortal(destination);
-  const needsAccount=!user&&['studio','community','library','editorial'].includes(destination)||destination==='editorial'&&!isOwner;
   if(!user&&(destination==='studio'||destination==='community'||destination==='library'||destination==='editorial'))setPendingPortal(destination);
   if(destination==='home'){setActiveShelf('All');setActiveGenre('All');setTab('works');}
   if(destination==='read'){setActiveShelf('All');setActiveGenre('All');}
