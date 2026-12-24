@@ -27,13 +27,14 @@ Do not create a replacement project, reset the database, or move hosting. Preser
 - DOCX import/export and selectable-text PDF import.
 - Cover image uploads with database-enforced URL constraints.
 - Editorial submission, return, approval, decline and publication workflow.
-- Submission event history and owner editorial queue.
+- Writer-facing submission timeline with status changes and editorial feedback history.
 
 ### Creative Studio
 - Private creative projects for poetry, stories, stage plays and screenplays, organised into stanzas, chapters, acts and scenes.
 - Section revision snapshots, project discussion and collaborator invitations.
 - Project story-bible boards for characters, locations, timeline events and research, protected by membership-aware RLS.
 - Private writing desk for standalone poems, character dossiers and research notes.
+- Personal data export includes private writing, project boards and submission history.
 - The new database changes are additive and preserve existing projects and their existing access policies.
 
 ### Community and administration
