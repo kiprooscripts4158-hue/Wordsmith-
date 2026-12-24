@@ -1089,3 +1089,11 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .submission-edit{flex:0 0 auto}
 @media(max-width:760px){.submission-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.submission-work-heading{flex-direction:column}.submission-work-heading .status{align-self:flex-start}}
 @media(max-width:420px){.submission-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.submission-overview-heading{flex-direction:column}.submission-total{align-self:flex-start}.submission-passport-timeline summary{align-items:flex-start;flex-direction:column}}
+
+
+/* Beta Reading round lifecycle controls */
+.beta-round-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.beta-delete-round{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid #a65c52;background:transparent;color:#a65c52;font:600 11px 'DM Sans';cursor:pointer}
+.beta-delete-round:hover:not(:disabled){background:#a65c52;color:#fff}
+.beta-delete-round:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.beta-round-tools{width:100%}.beta-round-tools button{flex:1}}
