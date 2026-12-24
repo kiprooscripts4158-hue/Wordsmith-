@@ -48,8 +48,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          entry_js="$(grep -oE 'assets/[^"]+\\.js' dist/index.html | head -n 1 | sed 's#^assets/##')"
-          entry_css="$(grep -oE 'assets/[^"]+\\.css' dist/index.html | head -n 1 | sed 's#^assets/##')"
+          entry_js="$(grep -oE 'assets/[^"]+[.]js' dist/index.html | head -n 1 | sed 's#^assets/##')"
+          entry_css="$(grep -oE 'assets/[^"]+[.]css' dist/index.html | head -n 1 | sed 's#^assets/##')"
           test -n "$entry_js" || { echo "::error::The production build has no entry JavaScript asset."; exit 1; }
           test -n "$entry_css" || { echo "::error::The production build has no entry stylesheet."; exit 1; }
           # Cloudflare's project alias can take a few seconds to move from the previous
