@@ -93,7 +93,8 @@ jobs:
           test -n "$studio_asset" || { echo "::error::The Writer Studio production bundle is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$studio_asset" -o /tmp/wordsmith-studio.js
           grep -q 'Import manuscript (PDF, DOCX or TXT)' /tmp/wordsmith-studio.js || { echo "::error::The live Writer Studio bundle does not contain the manuscript import feature."; exit 1; }
-          echo "Live Writer Studio manuscript-import bundle verified."
+          grep -q 'Attach a supporting file' /tmp/wordsmith-studio.js || { echo "::error::The live Writer Studio bundle does not contain project-board file attachments."; exit 1; }
+          echo "Live Writer Studio manuscript imports and project-board attachments verified."
           css_asset="$(find dist/assets -maxdepth 1 -type f -name '*.css' -printf '%f\n' | head -n 1)"
           test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$css_asset" -o /tmp/wordsmith-styles.css
