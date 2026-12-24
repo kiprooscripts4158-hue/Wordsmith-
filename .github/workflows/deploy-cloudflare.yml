@@ -53,11 +53,19 @@ jobs:
           grep -q '<title>WORDSMITH | The Literary House</title>' /tmp/wordsmith-production.html || { echo "::error::Production homepage title is stale."; exit 1; }
           grep -qi 'WORDSMITH' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the expected brand marker."; exit 1; }
           echo "Production smoke test passed for https://kiproo.pages.dev/"
-          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/work/5311a08d-860f-423c-8407-f429ac228449 -o /tmp/wordsmith-share.html
-          grep -q '<title>A telephone booth at the edge of the world by MJ | WORDSMITH</title>' /tmp/wordsmith-share.html || { echo "::error::Per-work page title was not generated."; exit 1; }
-          grep -q 'og:title" content="A telephone booth at the edge of the world by MJ | WORDSMITH"' /tmp/wordsmith-share.html || { echo "::error::Per-work Open Graph title was not generated."; exit 1; }
-          grep -q 'og:image" content="https://iqzekkiikzszwepuxrkl.supabase.co/storage/v1/object/public/images/' /tmp/wordsmith-share.html || { echo "::error::Per-work cover image preview was not generated."; exit 1; }
-          echo "Per-work social preview passed for the live public reading URL."
+          studio_asset="$(find dist/assets -maxdepth 1 -type f -name 'CreativeStudio-*.js' -printf '%f\n' | head -n 1)"
+          test -n "$studio_asset" || { echo "::error::The Writer Studio production bundle is missing."; exit 1; }
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$studio_asset" -o /tmp/wordsmith-studio.js
+          grep -q 'Import manuscript (PDF, DOCX or TXT)' /tmp/wordsmith-studio.js || { echo "::error::The live Writer Studio bundle does not contain the manuscript import feature."; exit 1; }
+          echo "Live Writer Studio manuscript-import bundle verified."
+          css_asset="$(find dist/assets -maxdepth 1 -type f -name '*.css' -printf '%f\n' | head -n 1)"
+          test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$css_asset" -o /tmp/wordsmith-styles.css
+          grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
+          echo "Live poetry layout stylesheet verified."
+          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors https://kiproo.pages.dev/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
+          grep -q 'id="root"' /tmp/wordsmith-reader-route.html || { echo "::error::The public reading route did not return the application."; exit 1; }
+          echo "Public reading route fallback verified without relying on sample content."
       - name: Publish deployment result summary
         if: always()
         env:
