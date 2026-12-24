@@ -152,7 +152,7 @@ export default function App(){
  useEffect(()=>{
   const navigation={portal,writeView};
   const navigationUrl=new URL(window.location.href);
-  if(navigationUrl.pathname.startsWith('/work/'))return;
+  if(navigationUrl.pathname.startsWith('/work/')||navigationUrl.hash.startsWith('#read/'))return;
   if(portal==='home'&&writeView==='hub')navigationUrl.hash='';
   else navigationUrl.hash='portal='+encodeURIComponent(portal)+'&view='+encodeURIComponent(writeView);
   const nextState={...window.history.state,wordsmithNavigation:navigation};
