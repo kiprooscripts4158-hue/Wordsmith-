@@ -728,3 +728,10 @@
 .community-choice-block{margin:12px 0}
 .report-reason-choices{max-height:150px}
 @media(max-width:430px){.form-choice,.community-choice{padding:8px 10px;font-size:10px}.form-choice-row,.community-choice-row{gap:6px}}
+
+.creative-asset-list{display:grid;gap:9px;margin-top:15px}
+.creative-asset{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px;background:#f0ece3;border:1px solid #e0d8ca;min-width:0}
+.creative-asset>div{min-width:0;flex:1}
+.creative-asset small{display:block;font-size:8px;letter-spacing:1.7px;color:#967c57;margin-bottom:5px}
+.creative-asset b{display:block;font:500 16px 'Playfair Display',Georgia,serif;color:#42453a}
+.creative-asset pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 'DM Sans',sans-serif;color:#777366;margin:8px 0 0}
