@@ -735,3 +735,11 @@
 .creative-asset small{display:block;font-size:8px;letter-spacing:1.7px;color:#967c57;margin-bottom:5px}
 .creative-asset b{display:block;font:500 16px 'Playfair Display',Georgia,serif;color:#42453a}
 .creative-asset pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.7 'DM Sans',sans-serif;color:#777366;margin:8px 0 0}
+
+.submission-timeline{list-style:none;margin:14px 0 0;padding:0 0 0 14px;border-left:1px solid #cfc3ae;display:grid;gap:12px}
+.submission-timeline li{position:relative;padding:0 0 0 9px}
+.submission-timeline li:before{content:'';position:absolute;left:-19px;top:5px;width:8px;height:8px;border-radius:50%;background:#9a7952;border:2px solid #f7f4ec}
+.submission-timeline li>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.submission-timeline strong{font-size:10px;color:#4e5146;text-transform:capitalize}
+.submission-timeline small{font-size:9px;color:#8b8374}
+.submission-timeline p{font-size:11px;color:#777366;line-height:1.6;margin:5px 0 0}
