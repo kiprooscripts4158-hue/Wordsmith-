@@ -74,7 +74,7 @@ jobs:
           subject: "WORDSMITH deployment ${{ job.status }} · ${{ github.sha }}"
           to: ${{ env.WORDSMITH_NOTIFY_TO }}
           from: ${{ env.WORDSMITH_NOTIFY_FROM || env.WORDSMITH_SMTP_USER }}
-          secure: true
+          secure: ${{ env.WORDSMITH_SMTP_PORT == '465' }}
           body: |
             WORDSMITH production deployment result: ${{ job.status }}
             Commit: ${{ github.sha }}
