@@ -437,6 +437,9 @@ export default function App(){
    ]);
    const workIds=(works as Work[]).map(item=>item.id);
    const submissionEvents=workIds.length?await fetchRows('submission history',supabase.from('submission_events').select('*').in('work_id',workIds)):[];
+   const privateWriting=await fetchRows('private writing desk',supabase.from('studio').select('*').eq('user_id',uid));
+   const projectIds=[...new Set([...(projects as {id:string}[]).map(item=>item.id),...(members as {project_id:string}[]).map(item=>item.project_id)])];
+   const projectAssets=projectIds.length?await fetchRows('project boards',supabase.from('studio_project_assets').select('*').in('project_id',projectIds)):[];
    const exportData={
     format:'WORDSMITH personal data export',
     version:1,
@@ -448,7 +451,7 @@ export default function App(){
     ideas,
     reading:{bookmarks:marks,progress,highlights:annotations,private_notes:notes,comments:readerComments},
     community:{posts:communityPosts,replies:communityComments,reactions,following,followers,saved_posts:saves},
-    studio:{owned_projects:projects,memberships:members,sent_invitations:invitesSent,received_invitations:invitesReceived,authored_sections:parts,comments:projectComments,revision_snapshots:revisions},
+    studio:{owned_projects:projects,memberships:members,private_writing:privateWriting,project_assets:projectAssets,sent_invitations:invitesSent,received_invitations:invitesReceived,authored_sections:parts,comments:projectComments,revision_snapshots:revisions},
     submissions:{events:submissionEvents},
     promotions:{campaigns,personas,posts:promotionalPosts,administrative_activity:promotionActivity},
     export_warnings:warnings
