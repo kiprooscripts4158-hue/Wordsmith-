@@ -6,6 +6,7 @@ import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } fro
 type Project = { id:string; owner_id:string; kind:'poetry'|'story'|'play'|'film'; title:string; description:string; genre:string; target_parts:number; cover:string; created_at:string; updated_at:string };
 type Part = { id:string; project_id:string; author_id:string; kind:'stanza'|'chapter'|'act'|'scene'; sequence:number; title:string; body:string; created_at:string; updated_at:string };
 type Comment = { id:string; author_id:string; body:string; created_at:string };
+type ProjectAsset = { id:string; project_id:string; created_by:string; asset_type:'character'|'location'|'timeline'|'research'; title:string; details:string; sort_order:number; created_at:string; updated_at:string };
 type Revision = { id:number; editor_id:string; title:string; body:string; created_at:string };
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
 type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
@@ -27,6 +28,10 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [projectId,setProjectId]=useState('');
  const [parts,setParts]=useState<Part[]>([]);
  const [comments,setComments]=useState<Comment[]>([]);
+ const [assets,setAssets]=useState<ProjectAsset[]>([]);
+ const [assetType,setAssetType]=useState<ProjectAsset['asset_type']>('character');
+ const [assetTitle,setAssetTitle]=useState('');
+ const [assetDetails,setAssetDetails]=useState('');
  const [revisions,setRevisions]=useState<Revision[]>([]);
  const [privateRecords,setPrivateRecords]=useState<PrivateRecord[]>([]);
  const [projectInvites,setProjectInvites]=useState<ProjectInvite[]>([]);
@@ -58,15 +63,18 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  },[notify]);
  const loadProject=useCallback(async(id:string)=>{
   if(!supabase||!id)return;
-  const [p,c,i]=await Promise.all([
+  const [p,c,i,a]=await Promise.all([
    supabase.from('studio_parts').select('*').eq('project_id',id).order('sequence'),
    supabase.from('studio_project_comments').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(80),
-   supabase.from('studio_project_invites').select('id,project_id,invitee_id,project_title,status,created_at').eq('project_id',id).order('created_at',{ascending:false}).limit(30)
+   supabase.from('studio_project_invites').select('id,project_id,invitee_id,project_title,status,created_at').eq('project_id',id).order('created_at',{ascending:false}).limit(30),
+   supabase.from('studio_project_assets').select('*').eq('project_id',id).order('created_at',{ascending:false}).limit(200)
   ]);
   if(p.error){notify('Project sections could not load: '+p.error.message);return;}
   const loaded=(p.data??[]) as Part[];
   setParts(loaded);
   setComments((c.data??[]) as Comment[]);
+  if(a.error){notify('Project boards could not load: '+a.error.message);setAssets([]);}
+  else setAssets((a.data??[]) as ProjectAsset[]);
   const invites=(i.data??[]) as ProjectInvite[];
   if(invites.length){
    const {data:profiles}=await supabase.from('profiles').select('user_id,name,photo').in('user_id',invites.map(x=>x.invitee_id));
@@ -87,7 +95,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setPrivateRecords((data??[]) as PrivateRecord[]);
  },[userId,notify]);
  useEffect(()=>{void loadProjects();void loadPrivate();void loadPendingInvites();},[loadProjects,loadPrivate,loadPendingInvites]);
- useEffect(()=>{if(projectId){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
+ useEffect(()=>{if(projectId){setProjectInvites([]);setProfileMatches([]);void loadProject(projectId);}else{setParts([]);setComments([]);setAssets([]);setRevisions([]);setProjectInvites([]);setProfileMatches([]);}},[projectId,loadProject]);
 
  const selected=projects.find(p=>p.id===projectId)||null;
  const nextSequence=useMemo(()=>parts.reduce((n,p)=>Math.max(n,p.sequence),0)+1,[parts]);
@@ -156,6 +164,22 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   if(error)notify('Could not delete section: '+error.message);
   else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
  }
+ async function saveAsset(){
+  if(!supabase||!selected)return;
+  if(!assetTitle.trim())return notify('Give this board entry a title.');
+  if(assetDetails.trim().length>12000)return notify('Keep this entry under 12,000 characters.');
+  setBusy(true);
+  const {data,error}=await supabase.from('studio_project_assets').insert({project_id:selected.id,created_by:userId,asset_type:assetType,title:assetTitle.trim(),details:assetDetails.trim()}).select('*').single();
+  if(error)notify('Project board entry could not be saved: '+error.message);
+  else{setAssets(old=>[data as ProjectAsset,...old]);setAssetTitle('');setAssetDetails('');notify('Saved to the project board.');}
+  setBusy(false);
+ }
+ async function deleteAsset(asset:ProjectAsset){
+  if(!supabase||!window.confirm('Delete this project board entry?'))return;
+  const {error}=await supabase.from('studio_project_assets').delete().eq('id',asset.id);
+  if(error)notify('This board entry could not be deleted: '+error.message);
+  else setAssets(old=>old.filter(item=>item.id!==asset.id));
+ }
  async function addComment(){
   if(!supabase||!selected||!comment.trim())return;
   const {data,error}=await supabase.from('studio_project_comments').insert({project_id:selected.id,author_id:userId,body:comment.trim()}).select('*').single();
@@ -212,6 +236,15 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START SOMETHING</span><h3>New creative project</h3><div className="creative-kind"><button className={kind==='poetry'?'active':''} onClick={()=>setKind('poetry')}><BookOpen size={15}/> Poetry</button><button className={kind==='story'?'active':''} onClick={()=>setKind('story')}><BookOpen size={15}/> Story / novel</button><button className={kind==='play'?'active':''} onClick={()=>setKind('play')}><BookOpen size={15}/> Stage play</button><button className={kind==='film'?'active':''} onClick={()=>setKind('film')}><Clapperboard size={15}/> Film / screenplay</button></div><label>Project title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Working title"/></label><label>Genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label><label>Project description<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Premise, logline or development notes"/></label><label>Target {kind==='poetry'?'stanzas':kind==='play'?'acts':kind==='film'?'scenes':'chapters'}<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label><button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
     :selected?<><div className="creative-project-head"><div><span className="eyebrow">{projectLabel(selected.kind).toUpperCase()+' DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {partPlural(selected.kind)} · {totalWords.toLocaleString()} words</small></div><div className="creative-export-actions"><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export TXT</button><button className="quiet" onClick={exportProjectDocx} disabled={!parts.length||exportingDocx}><Download size={15}/> {exportingDocx?'Preparing Word…':'Export DOCX'}</button></div></div>
       <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
+      <div className="creative-panel creative-project-boards">
+       <div className="creative-panel-top"><h3><FileText size={16}/> Story bible &amp; project boards</h3><span>{assets.length} entries</span></div>
+       <p className="muted">Keep continuity details beside the manuscript. These entries are visible only to project members.</p>
+       <div className="creative-kind">{(['character','location','timeline','research'] as const).map(type=><button key={type} className={assetType===type?'active':''} onClick={()=>setAssetType(type)}>{type==='character'?'Characters':type==='location'?'Places':type==='timeline'?'Timeline':'Research'}</button>)}</div>
+       <label>{assetType==='character'?'Character name':assetType==='location'?'Place name':assetType==='timeline'?'Event title':'Research title'}<input value={assetTitle} onChange={e=>setAssetTitle(e.target.value)} placeholder={assetType==='character'?'e.g. protagonist, antagonist…':assetType==='location'?'e.g. town, room, institution…':assetType==='timeline'?'e.g. the night everything changed…':'e.g. source, historical detail, question…'}/></label>
+       <label>{assetType==='character'?'Character profile and arc':assetType==='location'?'Description, atmosphere and details':assetType==='timeline'?'What happens, when and why': 'Notes, source details and follow-up questions'}<textarea rows={5} value={assetDetails} onChange={e=>setAssetDetails(e.target.value)} placeholder="Add the details you need to keep consistent while writing."/></label>
+       <button className="quiet" onClick={saveAsset} disabled={busy||!assetTitle.trim()}><Plus size={14}/> Add to project board</button>
+       <div className="creative-asset-list">{assets.length?assets.map(asset=><article className="creative-asset" key={asset.id}><div><small>{asset.asset_type==='character'?'CHARACTER':asset.asset_type==='location'?'PLACE':asset.asset_type==='timeline'?'TIMELINE':'RESEARCH'}</small><b>{asset.title}</b><pre>{asset.details||'No details added yet.'}</pre></div>{(asset.created_by===userId||selected.owner_id===userId)&&<button className="quiet" onClick={()=>deleteAsset(asset)} title="Delete board entry"><Trash2 size={14}/></button>}</article>):<p className="muted">Your characters, places, timeline and research notes will appear here.</p>}</div>
+      </div>
       <div className="creative-panel creative-collaboration"><div className="creative-panel-top"><h3><Users size={16}/> Project collaborators</h3><span>{projectInvites.filter(x=>x.status==='accepted').length} joined · {projectInvites.filter(x=>x.status==='pending').length} pending</span></div><div className="creative-team">{projectInvites.filter(x=>x.status==='accepted').map(member=><article key={member.id}><div className="creative-avatar">{member.invitee_photo?<img src={member.invitee_photo} alt=""/>:(member.invitee_name||'W').slice(0,1).toUpperCase()}</div><div><b>{member.invitee_name||'WORDSMITH member'}</b><small>Collaborator · joined {new Date(member.created_at).toLocaleDateString()}</small></div></article>)}</div>{selected.owner_id===userId&&<><label>Find a WORDSMITH writer<input value={inviteSearch} onChange={e=>{setInviteSearch(e.target.value);setProfileMatches([]);}} placeholder="Search by display name"/></label><button className="quiet" onClick={searchProfiles} disabled={inviteSearch.trim().length<2||inviteBusy}><UserPlus size={14}/> Find writers</button>{profileMatches.map(profile=><article className="creative-match" key={profile.user_id}><div><b>{profile.name}</b><small>{profile.bio||'WORDSMITH member'}</small></div><button className="quiet" onClick={()=>inviteMember(profile)} disabled={inviteBusy||projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))}>{projectInvites.some(x=>x.invitee_id===profile.user_id&&['pending','accepted'].includes(x.status))?'Already invited':'Invite'}</button></article>)}</>}{projectInvites.filter(x=>x.status==='pending').length>0&&<div className="creative-sent-invites"><small>Pending invitations</small>{projectInvites.filter(x=>x.status==='pending').map(x=><p key={x.id}>{x.invitee_name||'Writer'} · awaiting response</p>)}</div>}</div>
       {editing?<div className="creative-panel"><div className="creative-panel-top"><h3>Revise section {editing.sequence}</h3><button className="quiet" onClick={()=>setEditing(null)}><X size={16}/></button></div><label>Section title<input value={editTitle} onChange={e=>setEditTitle(e.target.value)}/></label><label>Manuscript<textarea className="creative-manuscript" value={editBody} onChange={e=>setEditBody(e.target.value)}/></label><small>{words(editBody)} words</small><button className="primary" onClick={saveEdit} disabled={busy}><Save size={15}/> Save revision</button></div>
       :<div className="creative-panel"><h3>Add {partLabel(selected.kind)} {nextSequence}</h3><label>{partLabel(selected.kind)+' title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder="Give this section a title"/></label><label>Manuscript text<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Write this stanza. Preserve the line breaks and shape of the poem.':selected.kind==='play'?'Write dialogue and stage directions for this act.':selected.kind==='film'?'Write the scene, action and dialogue.':'Write this chapter. Line breaks are preserved.'}/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {partLabel(selected.kind)}</button></div>}
