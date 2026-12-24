@@ -1007,3 +1007,10 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .beta-return-button{margin-top:.25rem;min-height:42px;padding:.65rem 1rem;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);cursor:pointer}
 .beta-return-button:hover{border-color:var(--accent);color:var(--accent)}
 .beta-gate-help{display:block;max-width:520px;color:var(--muted);font-size:.78rem;line-height:1.65}
+
+.beta-reset-form{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;width:100%;padding:.85rem;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.beta-reset-form label{display:grid;gap:.35rem;font-size:.85rem;font-weight:600}
+.beta-reset-form input{width:100%;min-height:42px;padding:.65rem .75rem;border:1px solid var(--line);border-radius:8px;background:var(--background);color:var(--ink)}
+.beta-reset-form small{color:var(--muted);font-size:.78rem;line-height:1.5}
+.beta-reset-form .primary{justify-self:start}
+@media(max-width:520px){.beta-invite-actions{width:100%;flex-wrap:wrap}.beta-reset-form .primary{width:100%}}
