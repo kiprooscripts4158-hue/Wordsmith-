@@ -4,10 +4,6 @@ import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 const CreativeStudio=lazy(()=>import('./components/CreativeStudio'));
 const Community=lazy(()=>import('./components/Community'));
-const Magazine=lazy(()=>import('./components/Magazine'));
-const ContributorDirectory=lazy(()=>import('./components/ContributorDirectory'));
-const QuoteWall=lazy(()=>import('./components/QuoteWall'));
-const PromotionSpotlight=lazy(()=>import('./components/PromotionSpotlight'));
 const ForbiddenPanel=lazy(()=>import('./components/ForbiddenPanel'));
 const MyLibrary=lazy(()=>import('./components/MyLibrary'));
 const BetaReading=lazy(()=>import('./components/BetaReading'));
@@ -682,7 +678,7 @@ export default function App(){
     </>}
    </section>}
    <section id="mission" className="manifesto section portal-hidden"><div className="manifesto-symbol"><Feather size={34}/></div><div><div className="eyebrow">MORE THAN A READING PLATFORM</div><h2>Literature is not a quiet thing.</h2><p>Wordsmith is a home for writers and readers to meet. A place where a poem can hold its shape, a play can find its stage, and a story can travel beyond the page.</p></div></section>
-   {portal==='home'&&<Suspense fallback={<div className="portal-loading" role="status">Opening the editorial pages…</div>}><div className="editorial-home-journal"><Magazine isOwner={isOwner} notify={setNotice} onOpenWork={openWork}/><ContributorDirectory userId={uid} notify={setNotice} onOpenWork={openWork} refreshKey={profileVersion}/><QuoteWall notify={setNotice} onOpenWork={openWork} refreshKey={profileVersion}/><PromotionSpotlight notify={setNotice} onOpenWork={openWork}/></div></Suspense>}
+   
    <section id="write" className="writer section portal-hidden"><div><div className="eyebrow">THE WRITING ROOM</div><h2>Your words.<br/><em>Your own architecture.</em></h2><p>Create manuscripts, save drafts, import text-based PDFs, add a cover and submit work for editorial review. Your unpublished work stays private.</p><a className="primary" href={user?'#dashboard':'#account'}>{user?'Open my writing desk':'Join the writing room'} <ArrowRight size={17}/></a></div><div className="editor-preview"><div className="editor-bar"><span/><span/><span/><small>UNTITLED MANUSCRIPT</small></div><div className="paper"><small>CHAPTER ONE</small><h3>The beginning</h3><div className="skeleton long"/><div className="skeleton"/><div className="skeleton medium"/><div className="gap"/><div className="skeleton long"/><div className="skeleton medium"/></div><div className="editor-caption"><PenLine size={16}/> A quiet page for your next draft.</div></div></section>
    {user&&(['community','library','account','editorial'].includes(portal)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))&&<section id="dashboard" className={`dashboard section workspace-${portal}`}>
     {portal==='studio'&&<button className="hub-back" onClick={()=>setWriteView('hub')}>← Back to writing destinations</button>}
