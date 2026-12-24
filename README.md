@@ -1,37 +1,58 @@
-# Wordsmith
+# WORDSMITH
 
 **A home for stories, poems, plays and the people who make them.**
 
-Wordsmith is a React + TypeScript literary publishing platform hosted on Cloudflare Pages and powered by Supabase.
+WORDSMITH is an African literary and creative-industry platform built with React, TypeScript, Vite, Cloudflare Pages and Supabase. Its long-term purpose is to support the full creative journey: discovery, drafting, development, editorial review, publication, readership, rights and adaptation.
 
-## Current application features
+## Production architecture
 
-- Supabase email/password registration and sign-in.
-- Public catalogue of published works, search, cover display and reading view.
-- Private writer desk listing the signed-in writer's manuscripts.
-- Create and edit drafts with title, category, author name, summary and manuscript text.
-- Cover image upload to the public `images` bucket. PNG and WebP inputs are converted to JPEG for the current database cover URL constraint.
-- Text-based PDF import in the browser using PDF.js. Extracted text is placed in the native manuscript editor. Scanned PDFs need OCR and are not automatically recognised.
-- Submit drafts for editorial review.
-- Owner-only editorial queue with return, decline, approve and publish actions.
-- Writer profile name and community idea submissions.
-- Manuscript text preserves line breaks and blank lines.
+- **Production frontend:** Cloudflare Pages project `kiproo`, served at https://kiproo.pages.dev
+- **Source repository:** https://github.com/kiprooscripts4158-hue/Wordsmith-
+- **Backend:** existing Supabase project `iqzekkiikzszwepuxrkl`
+- **Legacy frontend:** Worker `white-base-d130` is a separate legacy application. It is not the Pages frontend and is not the deployment target for this React application.
 
-## Stack
+Do not create a replacement project, reset the database, or move hosting. Preserve the existing Supabase data and the legacy Worker backups.
+
+## Current implemented foundations
+
+### Reading and discovery
+- Public catalogue of published works with form/genre portals, search, covers and dedicated reading view.
+- Reader controls for typography/theme, bookmarks, reading progress, private highlights and notes.
+- Saved library, Continue Reading and offline reading support.
+- Reader comments and contributor profiles/directory.
+
+### Writing and manuscript management
+- Private writer desk with manuscript drafts and version-aware editing.
+- Manuscript categories covering poetry, fiction, drama, screenwriting and other literary forms.
+- DOCX import/export and selectable-text PDF import.
+- Cover image uploads with database-enforced URL constraints.
+- Editorial submission, return, approval, decline and publication workflow.
+- Submission event history and owner editorial queue.
+
+### Creative Studio
+- Private creative projects for stories and screenplays, with chapter/scene sections.
+- Section revision snapshots, project discussion and collaborator invitations.
+- Private writing desk for poems, character dossiers and research notes.
+- **This branch expands project types to poetry collections and stage plays, with stanza and act sections.** The database constraint expansion is additive and preserves existing projects.
+
+### Community and administration
+- Community posts, comments, reactions, follows, saves and reports.
+- Realtime refresh for public community content.
+- Owner moderation and promotional campaign controls.
+- Profile and privacy controls.
+
+## Stack and environment
 
 - React 19 + TypeScript + Vite
-- Supabase Auth, PostgreSQL, Row Level Security and Storage
-- Cloudflare Pages hosting
-- GitHub source control and build workflow
+- Supabase Auth, PostgreSQL, Row Level Security, Storage and Realtime
+- Cloudflare Pages
+- GitHub Actions deployment
 
-## Environment variables
-
-Set these in Cloudflare Pages:
-
+Cloudflare Pages environment variables:
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-Never put a Supabase secret/service-role key in the browser or commit it to this repository.
+Never expose a Supabase service-role or secret key in browser code or commit one to the repository.
 
 ## Build
 
@@ -40,11 +61,24 @@ npm install
 npm run build
 ```
 
-## Current limitations / next development work
+## Product roadmap
 
-- The writing room currently uses a whitespace-preserving manuscript text editor, not a full chapter/scene block editor.
-- PDF import extracts selectable text in the browser; it does not perform OCR on scanned pages and does not retain the source PDF as an attachment.
-- DOCX import/export, advanced book-layout controls, page numbering, chapter management, screenplay/play-specific structured blocks, beta-reader invitations, comments, likes, revision comparison, moderation/report workflows and comprehensive admin settings remain future work.
-- Run an end-to-end test with a real writer account and the designated owner account before public launch.
+The roadmap is staged. Features below are not to be represented as live until implemented and tested.
 
-Unpublished works are stored in the private `works` table and must remain protected by the existing Row Level Security policies. The public catalogue reads only from `published_works`.
+1. **Literary home and Reading Room:** fast mobile reading, separate form portals, author pages, reliable search, discovery, accessibility and reader retention.
+2. **Writer's Studio:** poetry, prose, drama and screenplay workspaces; chapters/scenes/stanzas/acts; character, setting and timeline boards; writing goals; safe autosave/offline recovery; version comparison; imports and exports.
+3. **Publishing house:** transparent submissions, editorial assignments, private feedback, revision requests, acceptance, publication scheduling, author consent and rights records.
+4. **African literary marketplace:** verified opportunities, digital editions, purchases, distribution, licensing and transparent earnings/royalty statements. No invented calls, prices or opportunities.
+5. **Screen and adaptation:** screenplay development, pitch materials, private producer access, adaptation requests, rights permissions and project tracking.
+6. **Community and industry:** workshops, critique exchanges, mentorship, events, competitions and collaboration, with moderation and abuse controls.
+7. **Owner centre and hardening:** audit trails, moderation, privacy, backups, restore drills, security review, analytics and operational controls.
+
+## Security and release rules
+
+- Unpublished manuscripts remain private under database Row Level Security.
+- Public catalogue reads from `published_works`, not the private manuscript table.
+- Never make a private table public to simplify UI access.
+- Authorization belongs in database policies and trusted server-side code, not hidden frontend controls.
+- No destructive migration, data reset, paid service, hosting migration or irreversible action without explicit approval.
+- Backups must include PostgreSQL data/schema, Auth state and Storage object bytes. A database dump alone is not a complete backup.
+- Do not claim full QA until distinct reader, writer, editor and owner journeys have been tested.
