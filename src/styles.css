@@ -1198,3 +1198,12 @@ button,.quiet,.browse-all,.login,.text-link,.reader-toolbar button{font-size:13p
 .section-create-copy small{font:400 12px 'DM Sans',sans-serif;color:#6e6b60;line-height:1.5}
 .section-create-arrow{display:grid;place-items:center;color:#795b3f}
 @media(max-width:640px){.section-create-button{padding:14px;gap:12px}.section-create-icon{width:48px;height:48px;flex-basis:48px}.section-create-copy strong{font-size:18px}.section-create-copy small{font-size:11px}}
+
+
+/* Mixed-genre poetry and short-story collection studio */
+.creative-kind{flex-wrap:wrap}
+.creative-kind button{min-height:42px}
+.creative-panel select{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--line,rgba(90,80,60,.25));border-radius:6px;background:var(--surface-1,#f8f5ed);color:var(--text,#30372b);font:inherit}
+.creative-panel label small{display:block;margin-top:6px;color:var(--muted,#777366);line-height:1.55}
+.creative-part summary small{max-width:45%;text-align:right;line-height:1.4}
+@media(max-width:640px){.creative-part summary{gap:8px}.creative-part summary b{min-width:0;overflow-wrap:anywhere}.creative-part summary small{font-size:10px!important}}
