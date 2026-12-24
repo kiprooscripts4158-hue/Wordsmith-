@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, LayoutGrid, Users, UserRound, Sun, Moon } from 'lucide-react';
+import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, ShieldAlert, Lightbulb, Share2, Download, LayoutGrid, Users, UserRound, Sun, Moon } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from 'docx';
 import * as mammoth from 'mammoth';
