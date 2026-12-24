@@ -719,7 +719,7 @@ export default function App(){
      </div>
      <div className="account-overview-actions">
       {accountType==='writer'?<><button className="account-shortcut" type="button" onClick={()=>navigatePortal('studio')}><PenLine size={15}/> Writing Studio</button><button className="account-shortcut" type="button" onClick={()=>{navigatePortal('studio');setWriteView('submissions');setTab('manuscripts');}}>My submissions</button></>:<><button className="account-shortcut" type="button" onClick={()=>navigatePortal('library')}><Library size={15}/> My reading library</button><button className="account-shortcut account-upgrade" type="button" onClick={()=>void becomeWriter()} disabled={busy}><Feather size={15}/> Become a Writer</button></>}
-      <button className="danger-button account-logout-button" type="button" onClick={()=>void logout()} disabled={busy} aria-label="Log out of your WORDSMITH account"><LogOut size={15}/> Log out</button>
+      <button className="danger-button account-logout-button" type="button" onClick={()=>void logout()} disabled={busy} aria-label="Log out of your WORDSMITH account"><LogOut size={15}/> Log out of Wordsmith</button>
      </div>
      {accountType==='writer'&&<div className="account-overview-stats" aria-label="Writing activity">
       <div><strong>{mine.length}</strong><span>My works</span></div><div><strong>{submissionCounts.submissions}</strong><span>Submissions</span></div><div><strong>{submissionCounts.published}</strong><span>Published</span></div>
