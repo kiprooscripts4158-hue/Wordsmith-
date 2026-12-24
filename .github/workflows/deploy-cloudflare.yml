@@ -82,7 +82,7 @@ jobs:
           for asset in dist/assets/*.js; do
             asset_file="$(basename "$asset")"
             live_asset="/tmp/wordsmith-live-$asset_file"
-            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file" -o "$live_asset"
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file?wordsmith_release=${GITHUB_SHA}" -o "$live_asset"
             if ! cmp -s "$asset" "$live_asset"; then
               echo "::error::Production asset $asset_file does not match the exact asset produced by this deployment."
               echo "Built SHA256: $(sha256sum "$asset" | cut -d' ' -f1)"
