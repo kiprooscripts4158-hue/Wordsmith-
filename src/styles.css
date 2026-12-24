@@ -453,7 +453,7 @@
  .mobile-bottom-nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .mobile-bottom-nav button.active{color:#526047}
  .mobile-bottom-nav button.active svg{stroke-width:2.5}
- .app-shell{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ .site-shell{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .toast{bottom:calc(72px + env(safe-area-inset-bottom))}
 }
 
