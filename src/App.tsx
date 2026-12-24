@@ -315,10 +315,11 @@ export default function App(){
  // The studio route must never disappear just because that second state is still resolving.
  useEffect(()=>{
   if(portal!=='studio'||writeView!=='studio'||uid||!user||!supabase)return;
+  const authClient=supabase;
   let active=true;
   const recoverStudioSession=async()=>{
    try{
-    const {data,error}=await supabase.auth.getSession();
+    const {data,error}=await authClient.auth.getSession();
     if(!active)return;
     if(error)throw error;
     const sessionUser=data.session?.user;
