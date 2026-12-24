@@ -24,6 +24,8 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install
+      - name: Verify requested product behavior contracts
+        run: npm run verify:product
       - name: Verify Supabase build configuration
         shell: bash
         run: |
