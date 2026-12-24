@@ -135,6 +135,32 @@ async function jpegFile(file:File):Promise<File>{
 export default function App(){
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'>('home');
  const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'>('hub');
+ const navigationInitialized=useRef(false);
+ const restoringNavigation=useRef(false);
+ useEffect(()=>{
+  const navigation={portal,writeView};
+  if(!navigationInitialized.current){
+   window.history.replaceState({...window.history.state,wordsmithNavigation:navigation},'',window.location.href);
+   navigationInitialized.current=true;
+   return;
+  }
+  const nextState={...window.history.state,wordsmithNavigation:navigation};
+  if(restoringNavigation.current){
+   window.history.replaceState(nextState,'',window.location.href);
+   restoringNavigation.current=false;
+  }else window.history.pushState(nextState,'',window.location.href);
+ },[portal,writeView]);
+ useEffect(()=>{
+  const restoreNavigation=(event:PopStateEvent)=>{
+   const navigation=event.state?.wordsmithNavigation;
+   if(!navigation)return;
+   restoringNavigation.current=true;
+   setPortal(navigation.portal);
+   setWriteView(navigation.writeView??'hub');
+  };
+  window.addEventListener('popstate',restoreNavigation);
+  return()=>window.removeEventListener('popstate',restoreNavigation);
+ },[]);
  useEffect(()=>{if(new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[]);
  useEffect(()=>{window.scrollTo(0,0);},[portal,writeView]);
 
@@ -269,7 +295,7 @@ export default function App(){
   try{await navigator.clipboard.writeText(url);setNotice('Reading link copied. Share it with another reader.');}
   catch{setNotice('Share link: '+url);}
  };
- const openWork=(work:PublishedWork)=>{setSelected(work);window.history.pushState({reader:true},'',`/work/${work.work_id}`);};
+ const openWork=(work:PublishedWork)=>{setSelected(work);window.history.pushState({...window.history.state,reader:true},'',`/work/${work.work_id}`);};
  const openAuthorWork=(work:PublishedWork)=>{setSelectedAuthor('');openWork(work);};
  const openAuthorSignIn=()=>{setSelectedAuthor('');setSelected(null);navigatePortal('account');setNotice('Sign in to follow writers and build your reading community.');};
  const closeReader=()=>{persistReaderProgress();if((window.location.pathname.startsWith('/work/')||window.location.hash.startsWith('#read/'))&&window.history.state?.reader){window.history.back();return;}if(window.location.pathname.startsWith('/work/')||window.location.hash.startsWith('#read/'))window.history.replaceState({},'',window.location.origin+window.location.search);setSelected(null);};
