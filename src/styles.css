@@ -1179,3 +1179,8 @@ small,.muted,.category,.eyebrow,.shelf-number,.shelf-bottom,.catalogue-result-co
 button,.quiet,.browse-all,.login,.text-link,.reader-toolbar button{font-size:13px}input,select,textarea{font-size:16px}
 
 @media(min-width:900px){.editorial-contents-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:38px}.editorial-contents-row{grid-template-columns:34px 68px minmax(0,1fr) 36px;gap:14px}.editorial-contents-cover{width:68px;height:88px}.editorial-contents-copy p{font-size:13px}.portal-home #library{max-width:1560px;margin:0 auto}}
+
+/* The literary house opens in its warm paper reading palette by default. */
+.site-shell.theme-light{background:#f5f1e8;color:#292a24}
+.site-shell.theme-light .portal-topbar{background:rgba(248,246,240,.96);border-bottom-color:#d9d1c3}
+.site-shell.theme-light .site-footer{background:#e9e3d7;color:#34372f}
