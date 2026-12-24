@@ -53,13 +53,19 @@ jobs:
           grep -q '<title>WORDSMITH | The Literary House</title>' /tmp/wordsmith-production.html || { echo "::error::Production homepage title is stale."; exit 1; }
           grep -qi 'WORDSMITH' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the expected brand marker."; exit 1; }
           echo "Production smoke test passed for https://kiproo.pages.dev/"
-          app_asset="$(grep -l 'Back to writing destinations' dist/assets/*.js | head -n 1 || true)"
-          test -n "$app_asset" || { echo "::error::The built app is missing its dedicated writing destination navigation."; exit 1; }
-          app_file="$(basename "$app_asset")"
-          curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$app_file" -o /tmp/wordsmith-app.js
-          grep -q 'My manuscripts' /tmp/wordsmith-app.js || { echo "::error::The live app bundle is missing the My manuscripts portal."; exit 1; }
-          grep -q 'Submission desk' /tmp/wordsmith-app.js || { echo "::error::The live app bundle is missing the Submissions portal."; exit 1; }
-          echo "Live Writing Studio, My manuscripts and Submissions destination portals verified."
+          grep -R -q 'Back to writing destinations' dist/assets --include='*.js' || { echo "::error::The built app is missing its dedicated writing destination navigation."; exit 1; }
+          grep -R -q 'My manuscripts' dist/assets --include='*.js' || { echo "::error::The built app is missing the My manuscripts portal."; exit 1; }
+          grep -R -q 'Submission desk' dist/assets --include='*.js' || { echo "::error::The built app is missing the Submissions portal."; exit 1; }
+          : > /tmp/wordsmith-live-js.js
+          for asset in dist/assets/*.js; do
+            asset_file="$(basename "$asset")"
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$asset_file" >> /tmp/wordsmith-live-js.js
+            printf '\\n' >> /tmp/wordsmith-live-js.js
+          done
+          grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
+          grep -q 'My manuscripts' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the My manuscripts portal."; exit 1; }
+          grep -q 'Submission desk' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing the Submissions portal."; exit 1; }
+          echo "Live Writing Studio, My manuscripts and Submissions destination portals verified across production JS assets."
           studio_asset="$(find dist/assets -maxdepth 1 -type f -name 'CreativeStudio-*.js' -printf '%f\n' | head -n 1)"
           test -n "$studio_asset" || { echo "::error::The Writer Studio production bundle is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "https://kiproo.pages.dev/assets/$studio_asset" -o /tmp/wordsmith-studio.js
