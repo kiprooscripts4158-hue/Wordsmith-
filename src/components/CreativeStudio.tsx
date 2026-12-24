@@ -7,7 +7,7 @@ type Project = { id:string; owner_id:string; kind:'poetry'|'story'|'play'|'film'
 type Part = { id:string; project_id:string; author_id:string; kind:'stanza'|'chapter'|'act'|'scene'; sequence:number; title:string; body:string; created_at:string; updated_at:string };
 type Comment = { id:string; author_id:string; body:string; created_at:string };
 type ProjectAsset = { id:string; project_id:string; created_by:string; asset_type:'character'|'location'|'timeline'|'research'; title:string; details:string; sort_order:number; created_at:string; updated_at:string };
-type Revision = { id:number; editor_id:string; title:string; body:string; created_at:string };
+type Revision = { id:number; part_id:string; editor_id:string; title:string; body:string; created_at:string };
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
 type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
@@ -158,6 +158,25 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   else{setRevisions((r??[]) as Revision[]);notify('Saved. The previous version is in revision history.');}
   setBusy(false);
  }
+ async function restoreRevision(revision:Revision){
+  if(!supabase||!selected)return;
+  const part=parts.find(item=>item.id===revision.part_id);
+  if(!part){notify('This section is no longer in the current project. Refresh the project and try again.');return;}
+  if(!window.confirm('Restore this earlier version? The current version will first be saved in revision history.'))return;
+  setBusy(true);
+  const {data,error}=await supabase.from('studio_parts').update({title:revision.title,body:revision.body,updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
+  if(error||!data){
+   notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');
+   setBusy(false);
+   return;
+  }
+  setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
+  const partIds=parts.map(item=>item.id);
+  const {data:history,error:historyError}=partIds.length?await supabase.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
+  if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
+  else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
+  setBusy(false);
+ }
  async function deletePart(part:Part){
   if(!supabase||!window.confirm('Delete this chapter or scene?'))return;
   const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
@@ -250,7 +269,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
       :<div className="creative-panel"><h3>Add {partLabel(selected.kind)} {nextSequence}</h3><label>{partLabel(selected.kind)+' title'}<input value={partTitle} onChange={e=>setPartTitle(e.target.value)} placeholder="Give this section a title"/></label><label>Manuscript text<textarea className="creative-manuscript" value={partBody} onChange={e=>setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Write this stanza. Preserve the line breaks and shape of the poem.':selected.kind==='play'?'Write dialogue and stage directions for this act.':selected.kind==='film'?'Write the scene, action and dialogue.':'Write this chapter. Line breaks are preserved.'}/></label><div className="creative-writing-meta"><span>{words(partBody)} words</span><span>{partBody.length.toLocaleString()} characters</span></div><button className="primary" onClick={addPart} disabled={busy||!partBody.trim()}><Save size={15}/> Save {partLabel(selected.kind)}</button></div>}
       <div className="creative-panel"><div className="creative-panel-top"><h3>{partLabel(selected.kind)} binder</h3><span>{parts.length} saved</span></div>{parts.map(p=><details className="creative-part" key={p.id}><summary><span>{String(p.sequence).padStart(2,'0')}</span><b>{p.title}</b><small>{words(p.body)} words</small></summary><pre>{p.body}</pre><div className="creative-part-actions"><button onClick={()=>beginEdit(p)}><Pencil size={14}/> Revise</button><button onClick={()=>downloadText(p.title,p.body)}><Download size={14}/> Export</button><button onClick={()=>deletePart(p)}><Trash2 size={14}/> Delete</button></div></details>)}{!parts.length&&<p className="muted">Your saved sections will appear here.</p>}</div>
       <div className="creative-panel"><div className="creative-panel-top"><h3><MessageSquare size={16}/> Project discussion</h3><span>{comments.length} notes</span></div><label>Share a project note<textarea rows={3} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Discuss structure, continuity, research or next steps"/></label><button className="quiet" onClick={addComment} disabled={!comment.trim()}>Post note</button>{comments.map(c=><article className="creative-comment" key={c.id}><small>{new Date(c.created_at).toLocaleString()}</small><p>{c.body}</p></article>)}</div>
-      <div className="creative-panel"><div className="creative-panel-top"><h3><History size={16}/> Revision history</h3><span>{revisions.length} snapshots</span></div>{revisions.map(r=><details className="creative-revision" key={r.id}><summary><b>{r.title}</b><small>{new Date(r.created_at).toLocaleString()}</small></summary><pre>{r.body}</pre></details>)}{!revisions.length&&<p className="muted">Previous text is saved here when a chapter or scene is revised.</p>}</div>
+      <div className="creative-panel"><div className="creative-panel-top"><h3><History size={16}/> Revision history</h3><span>{revisions.length} snapshots</span></div>{revisions.map(r=><details className="creative-revision" key={r.id}><summary><b>{r.title}</b><small>{new Date(r.created_at).toLocaleString()}</small></summary><pre>{r.body}</pre><div className="creative-part-actions"><button onClick={()=>void restoreRevision(r)} disabled={busy}><RefreshCw size={14}/> Restore this version</button></div></details>)}{!revisions.length&&<p className="muted">Previous text is saved here when a chapter or scene is revised.</p>}</div>
      </>:<div className="creative-panel"><span className="eyebrow">PRIVATE WRITING</span><h3>Choose a project or start a new one.</h3><p>Your personal poems, character dossiers and research notes live below.</p></div>}
     <div className="creative-panel"><div className="creative-panel-top"><h3><FileText size={16}/> Private writing desk</h3><span>{privateRecords.length} items</span></div><div className="creative-kind">{(['poem','note','character'] as const).map(k=><button className={privateKind===k?'active':''} key={k} onClick={()=>setPrivateKind(k)}>{k==='poem'?'Poem':k==='note'?'Research note':'Character dossier'}</button>)}</div><label>Title<input value={privateTitle} onChange={e=>setPrivateTitle(e.target.value)} placeholder="Untitled private work"/></label><label>Text / details<textarea className="creative-manuscript" value={privateBody} onChange={e=>setPrivateBody(e.target.value)} placeholder="Keep private drafts and research here."/></label><button className="quiet" onClick={savePrivate}><Save size={15}/> Save privately</button><div className="creative-private-list">{privateRecords.map(item=><article key={item.id}><div><b>{item.title}</b><small>{item.kind} · {words(item.body)} words</small></div><button className="quiet" onClick={()=>downloadText(item.title,item.body)}><Download size={14}/></button><button className="quiet" onClick={()=>deletePrivate(item)}><Trash2 size={14}/></button></article>)}</div></div>
    </div>
