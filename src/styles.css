@@ -1565,3 +1565,18 @@ body{background:var(--ws-night)}
 .account-overview .account-logout-button{min-height:39px}
 @media(max-width:760px){.account-overview{grid-template-columns:1fr;padding:17px;gap:15px}.account-overview-main{align-items:center}.account-overview-avatar{width:64px;height:64px;flex-basis:64px}.account-overview-actions{justify-content:flex-start}.account-overview-actions>*{flex:1 1 auto}.account-overview-stats{margin-top:2px}}
 @media(max-width:420px){.account-overview-actions{display:grid;grid-template-columns:1fr 1fr}.account-overview-actions .account-logout-button{grid-column:1/-1}.account-overview-stats>div{padding:0 9px}.account-overview-stats strong{font-size:22px}}
+
+
+/* Always-visible home entry points for Account and Editorial */
+.home-portal-launcher{max-width:1160px;margin:0 auto;padding:14px clamp(18px,5vw,64px);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line,#d9d1c2);background:var(--paper,#f8f6ef)}
+.home-portal-launcher>span{margin-right:auto;font:700 9px 'DM Sans',sans-serif;letter-spacing:1.8px;color:var(--muted,#817a6d)}
+.home-portal-launcher>button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 15px;border:1px solid var(--line,#d9d1c2);background:transparent;color:var(--ink,#34372f);font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.home-portal-launcher>button:first-of-type{background:#394333;border-color:#394333;color:#f7f1e5}
+.home-portal-launcher>button:hover{border-color:var(--accent,#94754f)}
+.home-portals{max-width:1160px;margin:0 auto;padding:44px clamp(18px,5vw,64px) 64px}
+.home-portals-heading{margin-bottom:20px;color:var(--ink,#34372f)}
+.home-portals-heading h2{font:500 clamp(30px,4vw,44px)/1.1 'Playfair Display',Georgia,serif;margin:10px 0}
+.home-portals-heading h2 em{color:var(--accent,#94754f)}
+.home-portals-heading p{max-width:650px;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
+.home-portals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px){.home-portal-launcher{padding:10px 14px;gap:7px}.home-portal-launcher>span{font-size:8px;letter-spacing:1px}.home-portal-launcher>button{flex:1;min-width:0;padding:8px 9px;font-size:10px;gap:5px}.home-portals{padding:34px 6vw 54px}.home-portals-grid{grid-template-columns:1fr}}
