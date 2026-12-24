@@ -31,7 +31,7 @@ using (
   and (storage.foldername(name))[2]='project-assets'
   and exists (
     select 1 from public.studio_projects p
-    where p.id = ((storage.foldername(name))[3])::uuid
+    where p.id::text = (storage.foldername(name))[3]
       and (
         p.owner_id=(select auth.uid())
         or exists (
@@ -52,7 +52,7 @@ using (
     (storage.foldername(name))[1]=(select auth.uid())::text
     or exists (
       select 1 from public.studio_projects p
-      where p.id=((storage.foldername(name))[3])::uuid
+      where p.id::text = (storage.foldername(name))[3]
         and p.owner_id=(select auth.uid())
     )
   )
