@@ -30,10 +30,11 @@ Do not create a replacement project, reset the database, or move hosting. Preser
 - Submission event history and owner editorial queue.
 
 ### Creative Studio
-- Private creative projects for stories and screenplays, with chapter/scene sections.
+- Private creative projects for poetry, stories, stage plays and screenplays, organised into stanzas, chapters, acts and scenes.
 - Section revision snapshots, project discussion and collaborator invitations.
-- Private writing desk for poems, character dossiers and research notes.
-- **This branch expands project types to poetry collections and stage plays, with stanza and act sections.** The database constraint expansion is additive and preserves existing projects.
+- Project story-bible boards for characters, locations, timeline events and research, protected by membership-aware RLS.
+- Private writing desk for standalone poems, character dossiers and research notes.
+- The new database changes are additive and preserve existing projects and their existing access policies.
 
 ### Community and administration
 - Community posts, comments, reactions, follows, saves and reports.
