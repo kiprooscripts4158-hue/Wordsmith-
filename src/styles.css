@@ -1087,6 +1087,8 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 .submission-passport-timeline .submission-timeline{margin-top:15px}
 .submission-download{display:inline-flex;align-items:center;gap:7px;margin-top:12px}
 .submission-edit{flex:0 0 auto}
+.submission-work-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;flex-wrap:wrap}.submission-delete{padding:9px 11px;white-space:nowrap}.submission-delete:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.submission-work-actions{width:100%;justify-content:flex-start}.submission-work-actions .submission-edit,.submission-work-actions .submission-delete{flex:1;justify-content:center}}
 @media(max-width:760px){.submission-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.submission-work-heading{flex-direction:column}.submission-work-heading .status{align-self:flex-start}}
 @media(max-width:420px){.submission-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.submission-overview-heading{flex-direction:column}.submission-total{align-self:flex-start}.submission-passport-timeline summary{align-items:flex-start;flex-direction:column}}
 
