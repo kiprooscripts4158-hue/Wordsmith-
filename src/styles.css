@@ -1108,3 +1108,9 @@ button.destination-card:hover{transform:translateY(-3px);border-color:#a78b67}
 /* Published editions are deliberately read-only until revision publishing is available. */
 .submission-edit-locked{display:block;max-width:190px;padding:9px 10px;border:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.45;text-align:center}
 @media(max-width:560px){.submission-edit-locked{max-width:none;width:100%;text-align:left}}
+
+
+/* Adult-only self-attestation at account creation */
+.age-confirmation{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--muted);font-size:12px;line-height:1.55;cursor:pointer}
+.age-confirmation input{flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.age-confirmation span{max-width:520px}
