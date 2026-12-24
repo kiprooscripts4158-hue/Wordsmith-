@@ -30,7 +30,11 @@ jobs:
         shell: bash
         run: |
           test -n "$VITE_SUPABASE_URL" || { echo "::error::Missing VITE_SUPABASE_URL repository Actions secret."; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "::error::Missing VITE_SUPABASE_PUBLISHABLE_KEY repository Actions secret."; exit 1; }
+          test "$VITE_SUPABASE_URL" = "https://iqzekkiikzszwepuxrkl.supabase.co" || { echo "::error::VITE_SUPABASE_URL does not point to the canonical WORDSMITH Supabase project."; exit 1; }
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_*) ;;
+            *) echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY is not a Supabase publishable key."; exit 1 ;;
+          esac
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -89,6 +93,8 @@ jobs:
             printf '\\n' >> /tmp/wordsmith-live-js.js
           done
           echo "Every live JavaScript asset matches the exact build artifact published by this workflow."
+          grep -Fq 'https://iqzekkiikzszwepuxrkl.supabase.co' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is not configured for the canonical WORDSMITH Supabase project."; exit 1; }
+          grep -q 'sb_publishable_' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is missing its Supabase publishable key."; exit 1; }
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'creative-studio-only' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not contain the dedicated Creative Studio-only route."; exit 1; }
           grep -q 'Opening the Writing Studio' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not mount the actual Creative Studio editor route."; exit 1; }
