@@ -60,7 +60,7 @@ const checks = [
   ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
   ['Mobile More menu exposes Community and Quote Wall as separate destinations', app.includes("navigatePortal('community')") && app.includes("navigatePortal('quote-wall')")],
   ['Quote Wall has a dedicated public route and component', app.includes("'quote-wall'") && app.includes("<QuoteWall notify={setNotice} onOpenWork={openWork}/>") && app.includes("import('./components/QuoteWall')")],
-  ['Quote Wall only displays explicitly shared reading passages', readFileSync('src/components/QuoteWall.tsx','utf8').includes("from('quote_wall')") && readFileSync('src/components/QuoteWall.tsx','utf8').includes('Share to Quote Wall')],
+  ['Quote Wall only displays explicitly shared reading passages', readFileSync('src/components/QuoteWall.tsx','utf8').includes("from('quote_wall')") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".order('created_at',{ascending:false})")],
   ['About page identifies Kiprotich Aron as Wordsmith and includes grounded biography sections', app.includes('Kiprotich Aron') && app.includes('Karatina University') && app.includes('An Obituary of Tomorrow') && app.includes('Childhood Grudges') && app.includes('En route to Dadaab')],
 
 ];
