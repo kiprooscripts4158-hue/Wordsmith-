@@ -19,6 +19,8 @@ const mobileNavStart = app.indexOf('<nav className={isOwner?"mobile-bottom-nav o
 const mobileNavEnd = app.indexOf('</nav>', mobileNavStart);
 const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobileNavStart,mobileNavEnd):'';
 
+const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation layout:'));
+
 const checks = [
   ['Writing Studio has its own focused route', app.includes("portal==='studio'&&writeView==='studio'&&") && app.includes('data-studio-route="creative-studio-only"') && app.includes('Restoring your secure writing session…')],
   ['Writing Studio hub and editor render outside the manuscripts dashboard gate', dashboardStart>=0 && dashboardClose>dashboardStart && studioHub>dashboardClose && studioView>dashboardClose],
@@ -52,6 +54,7 @@ const checks = [
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
   ['Mobile navigation fits one row and keeps Account directly visible', app.includes('const [mobileMoreOpen,setMobileMoreOpen]=useState(false)') && app.includes('<span>Account</span>') && app.includes('<span>Editorial</span>') && app.includes('<span>More</span>') && app.includes('aria-expanded={mobileMoreOpen}') && mobileNav.split('<button').length-1===7 && css.includes('grid-template-columns:repeat(7,minmax(0,1fr))')],
+  ['Final mobile CSS cascade shows all seven destinations without horizontal scrolling', finalMobileNavRule.includes('display:grid!important') && finalMobileNavRule.includes('grid-template-columns:repeat(7,minmax(0,1fr))') && finalMobileNavRule.includes('min-width:0') && finalMobileNavRule.includes('overflow:visible')],
   ['Mobile More menu exposes Community, About, Library, Editorial and Beta Reading', ['Community','About','Library','Beta Reading'].every(label=>app.includes(label+'</button>')) && css.includes('.mobile-more-menu{display:grid')],
   ['Legacy Magazine links safely redirect to the Read portal', (app.match(/const normalizedRequested=requested==='magazine'\?'read':requested;/g)||[]).length===2],
   ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
