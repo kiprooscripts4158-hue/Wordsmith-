@@ -31,6 +31,15 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Verify owner directory source contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f supabase/functions/admin-user-directory/index.ts || { echo "::error::Owner directory Edge Function source is missing."; exit 1; }
+          grep -q 'am_i_owner' supabase/functions/admin-user-directory/index.ts || { echo "::error::Owner authorization check is missing."; exit 1; }
+          grep -q 'admin-user-directory' src/App.tsx || { echo "::error::Admin directory invocation is missing."; exit 1; }
+          grep -q 'admin-directory-list' src/App.tsx || { echo "::error::Admin directory interface is missing."; exit 1; }
+          echo "Owner-only directory source checks passed."
       - name: Verify book-like reader source contracts
         shell: bash
         run: |
