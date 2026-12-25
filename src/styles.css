@@ -1718,3 +1718,9 @@ body{background:var(--ws-night)}
 .author-portrait-submission>a{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:11px 14px;border:1px solid #b99a64;color:#f0dfbd;text-decoration:none;font:600 11px 'DM Sans',sans-serif}
 .author-portrait-submission>a:hover{background:rgba(212,183,121,.12)}
 @media(max-width:600px){.author-portrait-submission{align-items:stretch;flex-direction:column}.author-portrait-submission>a{width:100%}}
+
+.author-about-hero{position:relative;overflow:hidden}
+.author-portrait{float:right;width:clamp(150px,24%,260px);margin:8px 0 24px 32px;border:1px solid rgba(212,183,121,.55);padding:7px;background:rgba(255,255,255,.035)}
+.author-portrait img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 30%}
+.author-portrait figcaption{padding:9px 3px 3px;text-align:center;color:#d4b779;font:700 8px 'DM Sans',sans-serif;letter-spacing:1.6px}
+@media(max-width:620px){.author-portrait{float:none;width:min(62%,240px);margin:24px auto 12px}}
