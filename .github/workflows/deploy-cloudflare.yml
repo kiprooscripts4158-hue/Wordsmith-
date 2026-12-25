@@ -140,7 +140,7 @@ jobs:
           grep -q 'Writer account' /tmp/wordsmith-live-js.js || { echo "::error::The live Account dashboard is missing Writer identity."; exit 1; }
           grep -q 'Reader account' /tmp/wordsmith-live-js.js || { echo "::error::The live Account dashboard is missing Reader identity."; exit 1; }
           grep -q 'wordsmithNavigation' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing its in-app browser history integration."; exit 1; }
-          grep -q 'Publish with Wordsmith' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated Publish destination."; exit 1; }
+          grep -q 'writing-publication-path' /tmp/wordsmith-live-js.js || { echo "::error::The live Write workspace is missing its integrated publishing pathway."; exit 1; }
           grep -q 'A house for stories' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated About destination."; exit 1; }
           grep -q 'wordsmith-theme-choice-version' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing first-visit Midnight Gold theme migration."; exit 1; }
           echo "Live Writing Studio, submissions, logout, navigation, Publish and About destinations verified across production JS assets."
@@ -161,7 +161,10 @@ jobs:
           grep -q '.destination-feature-grid' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Publish and About destination layouts."; exit 1; }
           grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
           grep -q 'display:grid!important' /tmp/wordsmith-styles.css || { echo "::error::The live mobile navigation is still using the conflicting flex/scroll layout."; exit 1; }
-          grep -q 'grid-template-columns:repeat(7,minmax(0,1fr))' /tmp/wordsmith-styles.css || { echo "::error::The live mobile navigation does not expose all seven destinations in one row."; exit 1; }
+          grep -q 'grid-template-columns:repeat(5,minmax(0,1fr))!important' /tmp/wordsmith-styles.css || { echo "::error::The live mobile navigation does not expose the five primary workspaces in one row."; exit 1; }
+          grep -Fq 'Shared passages' /tmp/wordsmith-live-js.js || { echo "::error::The live Community workspace is missing its shared passages tab."; exit 1; }
+          grep -Fq 'My reading shelf' /tmp/wordsmith-live-js.js || { echo "::error::The live Account workspace is missing the personal library section."; exit 1; }
+          grep -Fq 'Beta Reading' /tmp/wordsmith-live-js.js || { echo "::error::The live Write workspace is missing Beta Reading."; exit 1; }
           echo "Live Midnight Gold, ivory reading-room, Publish and About visual system verified."
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors $WORDSMITH_DEPLOYMENT_URL/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
           grep -q 'id="root"' /tmp/wordsmith-reader-route.html || { echo "::error::The public reading route did not return the application."; exit 1; }
