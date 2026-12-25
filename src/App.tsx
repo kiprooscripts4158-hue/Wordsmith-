@@ -257,8 +257,8 @@ export default function App(){
    throw lastError??new Error('The library could not be reached.');
   }catch(error){
    if(requestId!==catalogueRequestRef.current)return;
-   const message=error instanceof Error?error.message:String(error??'Unknown connection error');
-   console.warn('WORDSMITH catalogue request failed',error);setCatalogueError('The library is temporarily unavailable. Please try again shortly.');
+   console.warn('WORDSMITH catalogue request failed',error);
+   setCatalogueError('The library is temporarily unavailable. Please try again shortly.');
    setWorks(current=>current.length?current:offline);
   }finally{
    if(requestId===catalogueRequestRef.current)setLoading(false);
