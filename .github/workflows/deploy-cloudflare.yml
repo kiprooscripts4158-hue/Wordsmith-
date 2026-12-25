@@ -57,6 +57,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Attach and verify the WORDSMITH custom domain
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/kiproo/domains"
+          response="$(curl --fail-with-body --silent --show-error --request GET "$api" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json')"
+          if ! printf '%s' "$response" | jq -e '.result[]? | select(.name == "kiproo.dev")' >/dev/null; then
+            echo "kiproo.dev is not attached to the production Pages project; attaching it now."
+            response="$(curl --fail-with-body --silent --show-error --request POST "$api" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data '{"name":"kiproo.dev"}')"
+          fi
+          printf '%s' "$response" | jq -e '.success == true' >/dev/null
+          echo "Cloudflare Pages reports kiproo.dev attached to project kiproo."
+
       - name: Verify live production response
         shell: bash
         run: |
@@ -82,6 +98,20 @@ jobs:
           grep -q '<title>WORDSMITH | The Literary House</title>' /tmp/wordsmith-production.html || { echo "::error::Production homepage title is stale."; exit 1; }
           grep -qi 'WORDSMITH' /tmp/wordsmith-production.html || { echo "::error::Production response does not contain the expected brand marker."; exit 1; }
           echo "Production smoke test passed for the current release at https://kiproo.pages.dev/"
+          domain_ready=false
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 15 https://kiproo.dev/ -o /tmp/wordsmith-custom-domain.html; then
+              if grep -Fq "$entry_js" /tmp/wordsmith-custom-domain.html && grep -Fq "$entry_css" /tmp/wordsmith-custom-domain.html; then
+                domain_ready=true
+                break
+              fi
+            fi
+            echo "Waiting for kiproo.dev to serve the current production release (attempt $attempt/12)…"
+            sleep 5
+          done
+          test "$domain_ready" = true || { echo "::error::kiproo.dev is attached or reachable but is not serving the current production release. Check the Cloudflare zone DNS record and Pages custom-domain status."; exit 1; }
+          grep -q 'id="root"' /tmp/wordsmith-custom-domain.html || { echo "::error::kiproo.dev does not return the WORDSMITH application root."; exit 1; }
+          echo "Custom-domain smoke test passed: https://kiproo.dev/ serves the current release."
           grep -R -q 'Back to writing destinations' dist/assets --include='*.js' || { echo "::error::The built app is missing its dedicated writing destination navigation."; exit 1; }
           grep -R -q 'My manuscripts' dist/assets --include='*.js' || { echo "::error::The built app is missing the My manuscripts portal."; exit 1; }
           grep -R -q 'Submission desk' dist/assets --include='*.js' || { echo "::error::The built app is missing the Submissions portal."; exit 1; }
