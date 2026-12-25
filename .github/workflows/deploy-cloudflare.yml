@@ -116,6 +116,8 @@ jobs:
           grep -Fq 'https://iqzekkiikzszwepuxrkl.supabase.co' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is not configured for the canonical WORDSMITH Supabase project."; exit 1; }
           grep -q 'sb_publishable_' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is missing its Supabase publishable key."; exit 1; }
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
+          grep -q 'Reading settings' /tmp/wordsmith-live-js.js || { echo "::error::The live reader controls are missing from the production JavaScript."; exit 1; }
+          grep -q 'reader-chapter-heading' /tmp/wordsmith-live-js.js || { echo "::error::The live story chapter formatter is missing."; exit 1; }
           grep -q 'creative-studio-only' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not contain the dedicated Creative Studio-only route."; exit 1; }
           grep -q 'Opening the Writing Studio' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not mount the actual Creative Studio editor route."; exit 1; }
           grep -q 'published-work-library' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not expose the published-work catalogue homepage."; exit 1; }
@@ -141,6 +143,8 @@ jobs:
           test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "$WORDSMITH_DEPLOYMENT_URL/assets/$css_asset" -o /tmp/wordsmith-styles.css
           grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
+          grep -q 'reader-controls-panel' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the discreet reader settings panel."; exit 1; }
+          grep -q 'reader-prose' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing book-like story typography."; exit 1; }
           grep -q -- '--ws-night:#10120f' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Midnight Gold charcoal palette."; exit 1; }
           grep -q '.destination-feature-grid' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Publish and About destination layouts."; exit 1; }
           grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
