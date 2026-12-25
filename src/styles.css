@@ -448,7 +448,7 @@
  .topbar .signed-in{display:none}
  .topbar .account .quiet{padding:6px 7px;font-size:9px}
  .install-app{padding:7px 8px;font-size:9px}
- .mobile-bottom-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:120;background:rgba(247,244,236,.98);border-top:1px solid #d8cfbf;backdrop-filter:blur(18px);padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px #2a24130d}
+ .mobile-bottom-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:120;background:rgba(247,244,236,.98);border-top:1px solid #d8cfbf;backdrop-filter:blur(18px);padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 25px #2a24130d}
  .mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;padding:3px 1px;border:0;background:transparent;color:#817865;font:8px 'DM Sans';cursor:pointer}
  .mobile-bottom-nav button svg{flex:none}
  .mobile-bottom-nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
