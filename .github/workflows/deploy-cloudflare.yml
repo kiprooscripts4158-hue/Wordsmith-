@@ -73,6 +73,38 @@ jobs:
           printf '%s' "$response" | jq -e '.success == true' >/dev/null
           echo "Cloudflare Pages reports kiproo.dev attached to project kiproo."
 
+      - name: Configure DNS for kiproo.dev
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4"
+          zones="$(curl --fail-with-body --silent --show-error "$api/zones?name=kiproo.dev" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
+          zone_id="$(printf '%s' "$zones" | jq -r '.result[0].id // empty')"
+          if [ -z "$zone_id" ]; then
+            echo "::error::The Cloudflare account token cannot find an active kiproo.dev DNS zone. The domain must be added to this Cloudflare account and the nameservers activated."
+            printf '%s' "$zones" | jq -r '.errors[]?.message'
+            exit 1
+          fi
+          records="$(curl --fail-with-body --silent --show-error "$api/zones/$zone_id/dns_records?name=kiproo.dev" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
+          printf '%s' "$records" | jq -e '.success == true' >/dev/null
+          record_id="$(printf '%s' "$records" | jq -r '.result[]? | select(.type == "CNAME") | .id' | head -n 1)"
+          conflicts="$(printf '%s' "$records" | jq -r '.result[]? | select(.type == "A" or .type == "AAAA") | .type + " " + .content' | paste -sd ';' -)"
+          if [ -n "$conflicts" ] && [ -z "$record_id" ]; then
+            echo "::error::kiproo.dev already has apex address records ($conflicts). They were left untouched; replacing them automatically could disrupt other services on the domain."
+            exit 1
+          fi
+          if [ -n "$record_id" ]; then
+            payload='{"type":"CNAME","name":"kiproo.dev","content":"kiproo.pages.dev","ttl":1,"proxied":true}'
+            result="$(curl --fail-with-body --silent --show-error --request PUT "$api/zones/$zone_id/dns_records/$record_id" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data "$payload")"
+          else
+            payload='{"type":"CNAME","name":"kiproo.dev","content":"kiproo.pages.dev","ttl":1,"proxied":true}'
+            result="$(curl --fail-with-body --silent --show-error --request POST "$api/zones/$zone_id/dns_records" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data "$payload")"
+          fi
+          printf '%s' "$result" | jq -e '.success == true and .result.type == "CNAME" and .result.content == "kiproo.pages.dev"' >/dev/null
+          echo "DNS configured: kiproo.dev CNAME-flattened to kiproo.pages.dev through Cloudflare proxy."
+
       - name: Verify live production response
         shell: bash
         run: |
