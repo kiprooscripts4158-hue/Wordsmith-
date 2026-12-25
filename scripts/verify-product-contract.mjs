@@ -50,7 +50,7 @@ const checks = [
   ['Project collaboration and discussion remain available', studio.includes('Project collaborators') && studio.includes('Project discussion')],
   ['Project boards support private file attachments', studio.includes('Attach a supporting file (PDF, DOCX, TXT or image)') && studio.includes('attachment_path') && studio.includes('createSignedUrl')],
   ['Midnight Gold first-visit migration is implemented', main.includes('wordsmith-theme-choice-version')],
-  ['Service worker updates to v6 and removes every older shell cache', worker.includes('wordsmith-shell-v6') && worker.includes('key!==CACHE_NAME')],
+  ['Service worker updates to v7 and removes every older shell cache', worker.includes('wordsmith-shell-v7') && worker.includes('key!==CACHE_NAME')],
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
   ['Mobile navigation fits one row and keeps Account directly visible', app.includes('const [mobileMoreOpen,setMobileMoreOpen]=useState(false)') && app.includes('<span>Account</span>') && app.includes('<span>Editorial</span>') && app.includes('<span>More</span>') && app.includes('aria-expanded={mobileMoreOpen}') && mobileNav.split('<button').length-1===7 && css.includes('grid-template-columns:repeat(7,minmax(0,1fr))')],
