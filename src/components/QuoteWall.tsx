@@ -14,7 +14,7 @@ export default function QuoteWall({notify,onOpenWork,refreshKey=0}:{notify:(mess
   if(!supabase){setLoading(false);return;}
   setLoading(true);
   try{
-   const {data,error}=await supabase.from('quote_wall').select('id,quote,work_id,user_id,created_at').order('created_at',{ascending:false}).limit(36);
+   const {data,error}=await supabase.from('reading_annotations').select('id,quote,work_id,user_id,created_at,shared').eq('shared',true).order('created_at',{ascending:false}).limit(36);
    if(error)throw error;
    const rows=(data??[]) as SharedQuote[];
    if(!rows.length){setQuotes([]);return;}

@@ -6,7 +6,8 @@ type Campaign={id:string;title:string;objective:string;status:'draft'|'active'|'
 type Persona={id:string;display_name:string;bio:string;avatar_url:string;persona_type:string;disclosure_label:string;active:boolean;created_at:string};
 type Post={id:string;campaign_id:string;persona_id:string;work_id:string;headline:string;body:string;published:boolean;created_at:string};
 type Work={work_id:string;title:string;author:string;cover:string};
-type Analytics={campaign_id:string;post_id:string;views:number|string;clicks:number|string;last_event_at:string|null};
+type Analytics={campaign_id:string;post_id:string;views:number;clicks:number;last_event_at:string|null};
+type PromotionEvent={campaign_id:string;post_id:string;event_type:'view'|'click';session_id:string;created_at:string};
 type ActivityRow={id:number;entity_type:string;entity_id:string;action:string;summary:string;created_at:string};
 type PanelTab='campaigns'|'personas'|'posts'|'analytics'|'activity';
 
@@ -45,7 +46,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
     supabase.from('promotional_personas').select('*').order('created_at',{ascending:false}),
     supabase.from('promotion_posts').select('*').order('created_at',{ascending:false}),
     supabase.from('published_works').select('work_id,title,author,cover').order('published_at',{ascending:false}),
-    supabase.from('promotion_analytics').select('*'),
+    supabase.from('promotion_events').select('campaign_id,post_id,event_type,session_id,created_at'),
     supabase.from('promotion_activity').select('*').order('created_at',{ascending:false}).limit(100)
    ]);
    for(const result of [c,p,po,w,a,h])if(result.error)throw result.error;
@@ -53,7 +54,20 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
    setPersonas((p.data??[]) as Persona[]);
    setPosts((po.data??[]) as Post[]);
    setWorks((w.data??[]) as Work[]);
-   setAnalytics((a.data??[]) as Analytics[]);
+   const eventRows=(a.data??[]) as PromotionEvent[];
+   const aggregated=new Map<string,Analytics>();
+   const seenEvents=new Set<string>();
+   for(const event of eventRows){
+    const eventKey=event.post_id+':'+event.event_type+':'+event.session_id;
+    if(seenEvents.has(eventKey))continue;
+    seenEvents.add(eventKey);
+    const row=aggregated.get(event.post_id)??{campaign_id:event.campaign_id,post_id:event.post_id,views:0,clicks:0,last_event_at:null};
+    if(event.event_type==='view')row.views+=1;
+    else if(event.event_type==='click')row.clicks+=1;
+    if(!row.last_event_at||event.created_at>row.last_event_at)row.last_event_at=event.created_at;
+    aggregated.set(event.post_id,row);
+   }
+   setAnalytics([...aggregated.values()]);
    setActivity((h.data??[]) as ActivityRow[]);
   }catch(error){notify(error instanceof Error?error.message:'The Forbidden Panel could not load.');}
   finally{setLoading(false);}
