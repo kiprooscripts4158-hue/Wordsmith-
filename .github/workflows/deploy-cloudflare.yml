@@ -137,6 +137,34 @@ jobs:
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors $WORDSMITH_DEPLOYMENT_URL/work/00000000-0000-4000-8000-000000000000 -o /tmp/wordsmith-reader-route.html
           grep -q 'id="root"' /tmp/wordsmith-reader-route.html || { echo "::error::The public reading route did not return the application."; exit 1; }
           echo "Public reading route fallback verified without relying on sample content."
+      - name: Diagnose kiproo.dev custom-domain route
+        if: always()
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          echo "Checking Cloudflare Pages custom-domain attachment for kiproo.dev"
+          api_code="$(curl -sS -o /tmp/wordsmith-pages-domains.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/kiproo/domains")"
+          echo "Cloudflare Pages domains API HTTP: $api_code"
+          if [ "$api_code" = "200" ]; then
+            python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Attached Pages domains:', ', '.join(x.get('name','?') for x in d.get('result',[]))); print('API success:', d.get('success'))"
+          else
+            python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Cloudflare API error:', d.get('errors'))" 2>/dev/null || cat /tmp/wordsmith-pages-domains.json
+          fi
+          echo "Checking public DNS for kiproo.dev"
+          curl -sS -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=A' -o /tmp/wordsmith-dns-a.json
+          python -c "import json; d=json.load(open('/tmp/wordsmith-dns-a.json')); print('A records:', [x.get('data') for x in d.get('Answer',[])])"
+          curl -sS -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=CNAME' -o /tmp/wordsmith-dns-cname.json
+          python -c "import json; d=json.load(open('/tmp/wordsmith-dns-cname.json')); print('CNAME records:', [x.get('data') for x in d.get('Answer',[])])"
+          echo "Checking the custom-domain HTTP response"
+          curl -sS -L --max-time 20 -o /tmp/wordsmith-custom-domain.html -w 'kiproo.dev HTTP: %{http_code}; final URL: %{url_effective}; remote IP: %{remote_ip}\n' https://kiproo.dev/
+          if [ -f /tmp/wordsmith-custom-domain.html ]; then
+            grep -o '<title>[^<]*</title>' /tmp/wordsmith-custom-domain.html | head -n 1 || true
+            grep -oE 'assets/[^"]+[.]js' /tmp/wordsmith-custom-domain.html | head -n 1 || true
+          fi
+          echo "Custom-domain diagnostics completed; this step does not modify DNS or domain settings."
       - name: Publish deployment result summary
         if: always()
         env:
