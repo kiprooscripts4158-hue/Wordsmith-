@@ -1580,3 +1580,53 @@ body{background:var(--ws-night)}
 .home-portals-heading p{max-width:650px;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
 .home-portals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:650px){.home-portal-launcher{padding:10px 14px;gap:7px}.home-portal-launcher>span{font-size:8px;letter-spacing:1px}.home-portal-launcher>button{flex:1;min-width:0;padding:8px 9px;font-size:10px;gap:5px}.home-portals{padding:34px 6vw 54px}.home-portals-grid{grid-template-columns:1fr}}
+
+/* Homepage is a vertical published catalogue, not a promotional landing page. */
+.portal-home #library{padding-top:clamp(34px,5vw,68px)}
+.portal-home #library .section-head{align-items:end;margin-bottom:30px}
+.portal-home #library .section-head h2{font-size:clamp(36px,5vw,58px);letter-spacing:-1.2px}
+.catalogue-deck{max-width:520px;margin:10px 0 0;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
+.home-catalogue-list{grid-template-columns:minmax(0,1fr);gap:52px;max-width:1040px;margin:0 auto}
+.home-catalogue-list .work-card{display:block;width:100%;text-align:left}
+.home-catalogue-list .cover{width:100%;height:auto;aspect-ratio:16/9;max-height:620px;min-height:250px;background:#ddd5c5}
+.home-catalogue-list .cover img{display:block;width:100%;height:100%;object-fit:cover}
+.home-catalogue-list .cover-placeholder{min-height:250px}
+.home-catalogue-list .work-meta{padding:0 2px}
+.home-catalogue-list .work-meta h3{font-size:clamp(25px,3.4vw,38px);margin:18px 0 6px}
+.home-catalogue-list .work-meta p{font-size:12px;margin-bottom:10px}
+.home-catalogue-list .work-meta small{font-size:13px;line-height:1.75;max-width:850px}
+@media(max-width:760px){
+ .portal-home #library{padding:30px 16px 54px}
+ .portal-home #library .section-head{display:block;margin-bottom:24px}
+ .portal-home #library .searchbox{width:100%;margin-top:18px}
+ .home-catalogue-list{gap:34px}
+ .home-catalogue-list .cover{aspect-ratio:4/3;min-height:220px}
+ .home-catalogue-list .work-meta h3{font-size:27px;margin-top:14px}
+ .home-catalogue-list .work-meta small{font-size:12px}
+}
+
+/* On the homepage, published works are large editorial entries stacked vertically. */
+.portal-home #library{padding-top:clamp(34px,5vw,68px)}
+.portal-home #library .section-head{align-items:end;margin-bottom:30px}
+.portal-home #library .section-head h2{font-size:clamp(36px,5vw,58px);letter-spacing:-1.2px}
+.catalogue-deck{max-width:520px;margin:10px 0 0;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
+.home-catalogue-list{display:flex;flex-direction:column;gap:52px;max-width:1040px;margin:0 auto;border:0}
+.home-catalogue-list .editorial-contents-row{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0 0 34px;border-bottom:1px solid #ded6c9}
+.home-catalogue-list .editorial-contents-number{display:none}
+.home-catalogue-list .editorial-contents-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:620px;min-height:250px;margin:0;background:#ddd5c5}
+.home-catalogue-list .editorial-contents-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.home-catalogue-list .editorial-contents-copy{padding:0 2px;margin-top:16px}
+.home-catalogue-list .editorial-contents-copy>button{font-size:clamp(25px,3.4vw,38px);margin:4px 0}
+.home-catalogue-list .editorial-contents-copy>small{font-size:12px}
+.home-catalogue-list .editorial-contents-copy p{font-size:13px;line-height:1.75;max-width:850px}
+.home-catalogue-list .editorial-contents-open{display:none}
+@media(max-width:760px){
+ .portal-home #library{padding:30px 16px 54px}
+ .portal-home #library .section-head{display:block;margin-bottom:24px}
+ .portal-home #library .searchbox{width:100%;margin-top:18px}
+ .home-catalogue-list{gap:34px}
+ .home-catalogue-list .editorial-contents-cover{aspect-ratio:4/3;min-height:220px}
+ .home-catalogue-list .editorial-contents-copy{margin-top:13px}
+ .home-catalogue-list .editorial-contents-copy>button{font-size:27px}
+ .home-catalogue-list .editorial-contents-copy p{font-size:12px}
+}
