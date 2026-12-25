@@ -194,9 +194,12 @@ export default function App(){
    const navigation=event.state?.wordsmithNavigation;
    if(navigation){
     restoringNavigation.current=true;
-    setPortal(navigation.portal);
-    setWriteView(navigation.writeView??'hub');
-    setCommunityView(navigation.communityView==='quotes'?'quotes':'for-you');
+    const legacyPortal=navigation.portal as typeof portal;
+    const restoredPortal=legacyPortal==='magazine'?'read':legacyPortal==='quote-wall'?'community':legacyPortal==='library'?'account':legacyPortal==='publish'||legacyPortal==='beta'?'studio':legacyPortal;
+    setPortal(restoredPortal as typeof portal);
+    setWriteView(navigation.writeView??(legacyPortal==='beta'?'beta':'hub'));
+    setCommunityView(legacyPortal==='quote-wall'||navigation.communityView==='quotes'?'quotes':'for-you');
+    if(legacyPortal==='library')setTab('library');
     return;
    }
    const hash=window.location.hash;
@@ -209,6 +212,7 @@ export default function App(){
     const view=params.get('view');
     setWriteView(requested==='beta'?'beta':view==='studio'||view==='manuscripts'||view==='submissions'||view==='beta'?view:'hub');
     setCommunityView(requested==='quote-wall'||params.get('community')==='quotes'?'quotes':'for-you');
+    if(requested==='library')setTab('library');
    }else{
     restoringNavigation.current=true;
     setPortal('home');
