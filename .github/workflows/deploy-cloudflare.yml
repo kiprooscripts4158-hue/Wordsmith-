@@ -31,6 +31,14 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Verify book-like reader source contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'function renderStoryText' src/App.tsx || { echo "::error::Story prose renderer is missing."; exit 1; }
+          grep -q 'reader-controls-panel' src/App.tsx || { echo "::error::Discreet reader settings panel is missing."; exit 1; }
+          grep -q 'reader-prose' src/styles.css || { echo "::error::Book-like prose typography is missing."; exit 1; }
+          echo "Story paragraph layout and discreet reader settings source checks passed."
       - name: Verify Supabase build configuration
         shell: bash
         run: |
