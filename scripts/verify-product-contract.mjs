@@ -66,6 +66,13 @@ const checks = [
   ['Published works can be linked to private poetry and story collections without republishing', readFileSync('src/components/PublishedWorkCollection.tsx','utf8').includes("from('studio_project_published_works')") && readFileSync('src/components/PublishedWorkCollection.tsx','utf8').includes('The original published edition remains unchanged') && studio.includes('<PublishedWorkCollection')],
   ['Published-work collection links are protected by ownership RLS and a versioned migration', readFileSync('supabase/migrations/20261225074053_published_work_collection_links.sql','utf8').includes('studio_project_published_works_insert_owner') && readFileSync('supabase/migrations/20261225074140_qualify_collection_link_work_ownership.sql','utf8').includes('studio_project_published_works.work_id') && readFileSync('supabase/migrations/20261225074053_published_work_collection_links.sql','utf8').includes('enable row level security')],
 
+  ['Writers can create or select a serial work and submit each instalment separately', app.includes('serial-publishing-panel') && app.includes('series_new_title') && app.includes('part_number') && app.includes('Submit for review')],
+  ['Ongoing instalments are clearly labelled in the catalogue, reader and share text', app.includes('TO BE CONTINUED') && app.includes('reader-series-panel') && app.includes('END OF INSTALMENT') && app.includes('More is to come.') && css.includes('.series-status.ongoing')],
+  ['Readers can navigate published instalments in sequence', app.includes('openSeriesPart') && app.includes('READ THE SERIES') && app.includes("order('part_number',{ascending:true})")],
+  ['Series completion updates the visible status across every published instalment', app.includes('SERIES COMPLETE') && readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('private.sync_published_series') && readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('where series_id = new.id')],
+  ['Serial publishing data is protected by ownership RLS and unique part numbers', readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('published_series_insert_owner') && readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('published_series_update_owner') && readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('works_series_part_unique') && readFileSync('supabase/migrations/20261225123000_serial_publishing_installments.sql','utf8').includes('published_works_series_part_unique')],
+
+
 ];
 
 for (const [label, passed] of checks) console.log((passed ? 'PASS' : 'FAIL') + '  ' + label);
