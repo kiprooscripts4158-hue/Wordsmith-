@@ -26,6 +26,11 @@ jobs:
         run: npm install
       - name: Verify requested product behavior contracts
         run: npm run verify:product
+      - name: Test anonymous public catalogue permissions
+        run: npm run test:public-catalogue
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Verify Supabase build configuration
         shell: bash
         run: |
