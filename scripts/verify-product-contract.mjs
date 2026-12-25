@@ -7,6 +7,8 @@ const main = readFileSync('src/main.tsx', 'utf8');
 const worker = readFileSync('public/sw.js', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
+const publishedEditMigration = readFileSync('supabase/migrations/20261225032253_allow_authors_to_edit_published_works.sql', 'utf8');
+const revisionMigration = readFileSync('supabase/migrations/20261225032330_snapshot_every_published_content_revision.sql', 'utf8');
 
 const dashboardStart = app.indexOf('<section id="dashboard"');
 const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section className=\"destination-hub section\">");
@@ -23,6 +25,11 @@ const checks = [
   ['Mobile Write entrance is visible for every account type', app.includes("<span>Write</span></button>")],
   ['My manuscripts destination remains available', app.includes('<strong>My manuscripts</strong>')],
   ['Submission tracking destination remains available', app.includes('<strong>Submissions</strong>')],
+  ['Writers can open and edit published manuscripts', app.includes("const openEdit=(w:Work)=>{setEditor({...w})") && app.includes("w.status==='published'?'Edit published work':'Edit'") && !app.includes('Published edition · editing locked')],
+  ['Saving a published revision preserves its publication status and updates the public edition', app.includes("isPublishedEdit?'published':submit?") && app.includes('Published work updated. Your changes are now live in the public library.') && publishedEditMigration.includes('private.sync_published_work')],
+  ['Published edits do not offer a misleading resubmission action', app.includes("editor.status!=='published'&&<button className=\"primary\"")],
+  ['Published-edit database migration is tracked in source control', publishedEditMigration.includes('private.sync_published_work') && publishedEditMigration.includes("new.status := 'published'")],
+  ['Every content revision is retained in the revision history', revisionMigration.includes('old.body is distinct from new.body') && revisionMigration.includes('public.work_revisions')],
   ['Original Submit a manuscript destination remains available', app.includes('<strong>Submit a manuscript</strong>')],
   ['Account exposes an explicit sign-out action', app.includes('Log out of Wordsmith') && app.includes("supabase.auth.signOut({scope:'local'})")],
   ['Account dashboard shows the member photo or initials and Reader/Writer identity', app.includes('className="account-overview"') && app.includes('account-overview-avatar') && app.includes("account-role-pill writer") && app.includes("account-role-pill reader")],
