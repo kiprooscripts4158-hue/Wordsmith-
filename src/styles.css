@@ -1634,3 +1634,34 @@ body{background:var(--ws-night)}
  .home-catalogue-list .editorial-contents-copy>button{font-size:27px}
  .home-catalogue-list .editorial-contents-copy p{font-size:12px}
 }
+
+
+/* Final mobile navigation layout: all seven destinations fit without horizontal scrolling. */
+@media(max-width:760px){
+ .mobile-bottom-nav,
+ .mobile-bottom-nav.owner{
+  display:grid!important;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-auto-flow:column;
+  justify-content:stretch;
+  gap:0;
+  overflow:visible;
+  overscroll-behavior:auto;
+  padding-left:4px;
+  padding-right:4px;
+ }
+ .mobile-bottom-nav>button,
+ .mobile-bottom-nav.owner>button{
+  flex:none;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+  padding:3px 0;
+  font-size:clamp(7px,2vw,8px);
+  gap:3px;
+ }
+ .mobile-bottom-nav>button svg,
+ .mobile-bottom-nav.owner>button svg{width:17px;height:17px}
+ .mobile-bottom-nav>button span,
+ .mobile-bottom-nav.owner>button span{max-width:100%;font-size:inherit;letter-spacing:-.15px}
+}
