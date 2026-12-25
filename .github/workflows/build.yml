@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 24
       - run: npm install
+      - name: Verify product behaviour contracts
+        run: npm run verify:product
       - run: npm run build
       - name: Dependency security audit
         run: npm audit --audit-level=high
