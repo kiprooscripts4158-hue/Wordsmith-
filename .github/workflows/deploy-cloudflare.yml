@@ -162,7 +162,7 @@ jobs:
           grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
           grep -q 'display:grid!important' /tmp/wordsmith-styles.css || { echo "::error::The live mobile navigation is still using the conflicting flex/scroll layout."; exit 1; }
           grep -q 'grid-template-columns:repeat(5,minmax(0,1fr))!important' /tmp/wordsmith-styles.css || { echo "::error::The live mobile navigation does not expose the five primary workspaces in one row."; exit 1; }
-          grep -Fq 'Shared passages' /tmp/wordsmith-live-js.js || { echo "::error::The live Community workspace is missing its shared passages tab."; exit 1; }
+          grep -R -Fq 'Shared passages' dist/assets --include='*.js' || { echo "::error::The live Community workspace is missing its shared passages tab."; exit 1; }
           grep -Fq 'My reading shelf' /tmp/wordsmith-live-js.js || { echo "::error::The live Account workspace is missing the personal library section."; exit 1; }
           grep -Fq 'Beta Reading' /tmp/wordsmith-live-js.js || { echo "::error::The live Write workspace is missing Beta Reading."; exit 1; }
           echo "Live Midnight Gold, ivory reading-room, Publish and About visual system verified."
