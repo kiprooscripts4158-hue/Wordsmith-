@@ -127,6 +127,8 @@ jobs:
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'Reading settings' /tmp/wordsmith-live-js.js || { echo "::error::The live reader controls are missing from the production JavaScript."; exit 1; }
           grep -q 'reader-chapter-heading' /tmp/wordsmith-live-js.js || { echo "::error::The live story chapter formatter is missing."; exit 1; }
+          grep -Fq 'Registered members' /tmp/wordsmith-live-js.js || { echo "::error::The live app bundle is missing the registered member directory."; exit 1; }
+          grep -Fq 'admin-user-directory' /tmp/wordsmith-live-js.js || { echo "::error::The live app bundle is missing the secured directory endpoint call."; exit 1; }
           grep -q 'creative-studio-only' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not contain the dedicated Creative Studio-only route."; exit 1; }
           grep -q 'Opening the Writing Studio' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not mount the actual Creative Studio editor route."; exit 1; }
           grep -q 'published-work-library' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets do not expose the published-work catalogue homepage."; exit 1; }
@@ -154,6 +156,7 @@ jobs:
           grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
           grep -q 'reader-controls-panel' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the discreet reader settings panel."; exit 1; }
           grep -q 'reader-prose' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing book-like story typography."; exit 1; }
+          grep -q '.admin-directory' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the owner directory layout."; exit 1; }
           grep -q -- '--ws-night:#10120f' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Midnight Gold charcoal palette."; exit 1; }
           grep -q '.destination-feature-grid' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the Publish and About destination layouts."; exit 1; }
           grep -q '.reader-page.theme-light' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the ivory reading-room palette."; exit 1; }
