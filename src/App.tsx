@@ -458,7 +458,7 @@ export default function App(){
  const becomeWriter=async()=>{if(!supabase||!uid)return;setBusy(true);try{const {error}=await supabase.auth.updateUser({data:{account_type:'writer'}});if(error)throw error;setAccountType('writer');setNotice('Your account is now a Writer account. The Writing Studio is available in your navigation.');}catch(error){setNotice(error instanceof Error?error.message:'Your account could not be upgraded.');}finally{setBusy(false);}};
  const openNew=()=>{setEditor({...blankWork(),author:profileName||'Writer'});setEditorId(null);setCoverFile(null);setPdfFile(null);setNotice('');};
  const openNewForSection=()=>{const category=activeGenre!=='All'?activeGenre:activeShelf==='Poetry'?'Poetry':activeShelf==='Stories'?'Short story':activeShelf==='Plays'?'Play':activeShelf==='Film & Screenplays'?'Screenplay':'Essay';setEditor({...blankWork(),author:profileName||'Writer',category});setEditorId(null);setCoverFile(null);setPdfFile(null);setNotice('');};
- const navigatePortal=(destination:'home'|'read'|'community'|'quote-wall'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'|'publish'|'about')=>{
+ const navigatePortal=(destination:'home'|'read'|'community'|'quote-wall'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'|'publish'|'about'|'terms')=>{
   if(destination==='studio'&&user&&accountType==='reader'){setNotice('You are currently using a Reader account. Upgrade to a Writer account from My Account to open the Writing Studio.');setPortal('account');return;}
   setPortal(destination);
   if(!user&&(destination==='studio'||destination==='community'||destination==='library'||destination==='editorial'))setPendingPortal(destination);
