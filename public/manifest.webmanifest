@@ -12,6 +12,11 @@
   "categories": ["books", "education", "entertainment"],
   "icons": [
     {
+      "src": "/WORDSMITH%20App%20Icon.png",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
