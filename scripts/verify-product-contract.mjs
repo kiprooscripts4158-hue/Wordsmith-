@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const app = readFileSync('src/App.tsx', 'utf8');
 const studio = readFileSync('src/components/CreativeStudio.tsx', 'utf8');
 const community = readFileSync('src/components/Community.tsx', 'utf8');
+const forbidden = readFileSync('src/components/ForbiddenPanel.tsx', 'utf8');
 const main = readFileSync('src/main.tsx', 'utf8');
 const worker = readFileSync('public/sw.js', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
@@ -60,12 +61,13 @@ const checks = [
   ['Legacy Magazine, Quote Wall, Library, Beta Reading and Publish links redirect into their parent workspaces', (app.match(/const normalizedRequested=requested==='magazine'\?'read':requested==='quote-wall'\?'community':requested==='library'\?'account':requested==='publish'\?'studio':requested==='beta'\?'studio':requested;/g)||[]).length===2 && app.includes("legacyPortal==='library'?'account'")],
   ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
   ['Community contains shared passages as a tab', community.includes("tab==='quotes'?<QuoteWall") && community.includes('onTabChange?.(next)') && app.includes('initialTab={communityView}')],
-  ['Quote Wall has a dedicated public route and component', app.includes("'quote-wall'") && app.includes("<QuoteWall notify={setNotice} onOpenWork={openWork}/>") && app.includes("import('./components/QuoteWall')")],
+  ['Legacy Quote Wall links open the public shared-passages view inside Community', app.includes("'quote-wall'") && app.includes("<QuoteWall notify={setNotice} onOpenWork={openWork}/>") && app.includes("import('./components/QuoteWall')")],
   ['My reading library is a section inside Account, not a separate top-level portal', app.includes("tab==='library'&&portal==='account'") && app.includes("setTab('library')") && app.includes('<MyLibrary userId={uid}')],
   ['Beta Reading is nested inside Write and remains accessible to Reader accounts', app.includes("portal==='studio'&&writeView==='beta'") && app.includes("requested==='beta'?'beta'") && app.includes("setWriteView('beta')") && app.includes("user&&accountType==='reader'&&<button className=\"destination-card\"")],
   ['Publishing pathway is integrated into Write and old Publish links redirect safely', app.includes('writing-publication-path') && app.includes("requested==='publish'?'studio'") && app.includes("destination==='publish'||destination==='beta'?'studio'")],
   ['Owner editorial desk is discoverable from Account without occupying public navigation', app.includes('owner-destination') && app.includes("navigatePortal('editorial')") && !mobileNav.includes('Editorial')],
   ['Footer links remain available across workspaces', app.includes('<footer className="site-footer">') && !app.includes("className={portal==='home'?'site-footer':'site-footer portal-hidden'}")],
+  ['Owner promotional analytics reads real session-deduplicated promotion events', forbidden.includes("from('promotion_events')") && forbidden.includes("event.post_id+':'+event.event_type+':'+event.session_id") && !forbidden.includes("from('promotion_analytics')")],
   ['Quote Wall only displays explicitly shared reading passages', readFileSync('src/components/QuoteWall.tsx','utf8').includes("from('reading_annotations')") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".eq('shared',true)") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".order('created_at',{ascending:false})")],
   ['About page identifies Kiprotich Aron as Wordsmith and reflects the approved biography', app.includes('Kiprotich Aron') && app.includes('Karatina University') && app.includes('Crime scene, do not cross!') && app.includes('Childhood Grudges') && app.includes('political satire about children born on an island') && app.includes('A Head Yet To Tassel') && !app.includes('Echoes of Silence') && !app.includes('En route to Dadaab') && !app.includes('Rewriting the Stars')],
   ['Terms and Conditions have a dedicated route and a visible footer entrance', app.includes("'about','terms'] as const") && app.includes("portal==='terms'") && app.includes('Terms &amp; Conditions') && readFileSync('src/components/TermsAndConditions.tsx','utf8').includes('Governing law')],
