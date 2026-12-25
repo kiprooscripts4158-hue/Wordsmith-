@@ -1724,3 +1724,26 @@ body{background:var(--ws-night)}
 .author-portrait img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 30%}
 .author-portrait figcaption{padding:9px 3px 3px;text-align:center;color:#d4b779;font:700 8px 'DM Sans',sans-serif;letter-spacing:1.6px}
 @media(max-width:620px){.author-portrait{float:none;width:min(62%,240px);margin:24px auto 12px}}
+
+
+/* Published works can be included in a private Studio collection without republishing. */
+.published-work-collection{margin:1.25rem 0}
+.published-work-add-row{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.published-work-add-row select{flex:1;min-width:220px}
+.published-work-linked-list{display:grid;gap:.65rem;margin-top:1rem}
+.published-work-linked-list article{display:grid;grid-template-columns:2rem 3.5rem minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.75rem;border:1px solid var(--line,rgba(120,120,120,.2));border-radius:12px}
+.published-work-linked-list img{width:3.5rem;height:4.5rem;object-fit:cover;border-radius:6px}
+.published-work-linked-list article>div{min-width:0}
+.published-work-linked-list b,.published-work-linked-list small{display:block}
+.published-work-linked-list small{opacity:.72;font-size:.78rem;margin-top:.2rem}
+.published-work-linked-list p{font-size:.86rem;margin:.35rem 0 0;opacity:.8}
+.published-work-order{font-variant-numeric:tabular-nums;opacity:.65}
+.terms-page{max-width:850px;margin:0 auto;padding-bottom:5rem}
+.terms-page h1{font-family:var(--display-font,Georgia,serif);font-size:clamp(2.2rem,5vw,4rem);margin:.4rem 0}
+.terms-updated{font-size:.85rem;opacity:.7}
+.terms-lead{font-size:1.1rem;line-height:1.8;max-width:70ch;margin:1.5rem 0 2.5rem}
+.terms-page article{padding:1.25rem 0;border-top:1px solid var(--line,rgba(120,120,120,.2))}
+.terms-page article h2{font-size:1.15rem;margin:0 0 .55rem}
+.terms-page article p{line-height:1.8;margin:.5rem 0;max-width:78ch}
+.terms-note{border-left:3px solid var(--accent,#b58b4b);padding:.8rem 1rem;margin-top:2rem;font-size:.9rem;line-height:1.7;opacity:.85}
+@media(max-width:600px){.published-work-linked-list article{grid-template-columns:1.5rem 2.8rem minmax(0,1fr) auto;gap:.5rem}.published-work-linked-list img{width:2.8rem;height:3.8rem}.published-work-add-row{align-items:stretch}.published-work-add-row select,.published-work-add-row button{width:100%}}
