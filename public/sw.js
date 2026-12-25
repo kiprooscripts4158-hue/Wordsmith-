@@ -1,5 +1,5 @@
-const CACHE_NAME='wordsmith-shell-v6';
-const SHELL_URLS=['/','/manifest.webmanifest','/icon.svg'];
+const CACHE_NAME='wordsmith-shell-v7';
+const SHELL_URLS=['/','/manifest.webmanifest','/icon.svg','/WORDSMITH%20App%20Icon.png'];
 
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
