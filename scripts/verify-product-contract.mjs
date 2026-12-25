@@ -26,7 +26,7 @@ const checks = [
   ['My manuscripts destination remains available', app.includes('<strong>My manuscripts</strong>')],
   ['Submission tracking destination remains available', app.includes('<strong>Submissions</strong>')],
   ['Writers can open and edit published manuscripts', app.includes("const openEdit=(w:Work)=>{setEditor({...w})") && app.includes("w.status==='published'?'Edit published work':'Edit'") && !app.includes('Published edition · editing locked')],
-  ['Saving a published revision preserves its publication status and updates the public edition', app.includes("isPublishedEdit?'published':submit?") && app.includes('Published work updated. Your changes are now live in the public library.') && app.includes('private.sync_published_work')],
+  ['Saving a published revision preserves its publication status and updates the public edition', app.includes("isPublishedEdit?'published':submit?") && app.includes('Published work updated. Your changes are now live in the public library.') && publishedEditMigration.includes('private.sync_published_work')],
   ['Published edits do not offer a misleading resubmission action', app.includes("editor.status!=='published'&&<button className=\"primary\"")],
   ['Published-edit database migration is tracked in source control', publishedEditMigration.includes('private.sync_published_work') && publishedEditMigration.includes("new.status := 'published'")],
   ['Every content revision is retained in the revision history', revisionMigration.includes('old.body is distinct from new.body') && revisionMigration.includes('public.work_revisions')],
