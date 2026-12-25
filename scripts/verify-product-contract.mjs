@@ -17,6 +17,9 @@ const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section c
 const dashboardClose = app.lastIndexOf("</section>}", studioHub);
 const studioView = app.indexOf("{portal==='studio'&&writeView==='studio'&&<><button className=\"hub-back\"");
 
+const desktopNavStart = app.indexOf('<nav className="primary-nav"');
+const desktopNavEnd = app.indexOf('</nav>', desktopNavStart);
+const desktopNav = desktopNavStart>=0&&desktopNavEnd>desktopNavStart?app.slice(desktopNavStart,desktopNavEnd):'';
 const mobileNavStart = app.indexOf('<nav className="mobile-bottom-nav"');
 const mobileNavEnd = app.indexOf('</nav>', mobileNavStart);
 const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobileNavStart,mobileNavEnd):'';
@@ -55,6 +58,7 @@ const checks = [
   ['Service worker updates to v7 and removes every older shell cache', worker.includes('wordsmith-shell-v7') && worker.includes('key!==CACHE_NAME')],
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
+  ['Desktop navigation presents the same five primary workspaces', ['Home','Read','Write','Community','Account'].every(label=>desktopNav.includes('>'+label+'</button>')) && desktopNav.split('<button').length-1===5],
   ['Mobile navigation has five clear workspaces and no More drawer', ['Home','Read','Write','Community','Account'].every(label=>mobileNav.includes('<span>'+label+'</span>')) && mobileNav.split('<button').length-1===5 && !app.includes('mobileMoreOpen') && css.includes('grid-template-columns:repeat(5,minmax(0,1fr))')],
   ['Final mobile CSS cascade shows five destinations without horizontal scrolling', finalMobileNavRule.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important') && finalMobileNavRule.includes('min-width:0') && finalMobileNavRule.includes('overflow:visible')],
   ['Secondary destinations are nested inside their relevant workspaces', app.includes('My reading shelf') && app.includes('Editorial desk') && app.includes('Beta Reading') && app.includes('writing-publication-path')],
