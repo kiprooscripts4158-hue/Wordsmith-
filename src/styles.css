@@ -1707,3 +1707,38 @@ body{background:var(--ws-night)}
 @media(max-width:760px){
  .mobile-more-menu{display:grid!important}
 }
+
+
+/* Keep every destination in one continuous mobile navigation row. */
+@media(max-width:760px){
+ .mobile-bottom-nav,
+ .mobile-bottom-nav.owner{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  justify-content:flex-start!important;
+  gap:2px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding:7px 8px!important;
+ }
+ .mobile-bottom-nav::-webkit-scrollbar,
+ .mobile-bottom-nav.owner::-webkit-scrollbar{display:none}
+ .mobile-bottom-nav>button,
+ .mobile-bottom-nav.owner>button{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:58px!important;
+  max-width:none!important;
+  padding:4px 7px!important;
+  font-size:9px!important;
+  white-space:nowrap;
+ }
+ .mobile-bottom-nav>button span,
+ .mobile-bottom-nav.owner>button span{font-size:9px!important;max-width:none!important}
+ .mobile-bottom-nav>button svg,
+ .mobile-bottom-nav.owner>button svg{width:17px;height:17px}
+ .mobile-more-menu{display:none!important}
+}
