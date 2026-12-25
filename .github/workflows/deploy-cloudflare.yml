@@ -158,6 +158,37 @@ jobs:
           else
             python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Cloudflare API error:', d.get('errors'))" 2>/dev/null || cat /tmp/wordsmith-pages-domains.json
           fi
+          echo "Checking authoritative DNS delegation and Cloudflare zone for kiproo.dev"
+          for type in NS SOA; do
+            curl -sS -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=$type" -o "/tmp/wordsmith-dns-$type.json"
+            python -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[2]+' records:', [x.get('data') for x in d.get('Answer',[])])" "/tmp/wordsmith-dns-$type.json" "$type"
+          done
+          zone_code="$(curl -sS -o /tmp/wordsmith-zone.json -w '%{http_code}' -G -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data-urlencode 'name=kiproo.dev' --data-urlencode "account.id=$CLOUDFLARE_ACCOUNT_ID" 'https://api.cloudflare.com/client/v4/zones')"
+          echo "Cloudflare DNS zone lookup HTTP: $zone_code"
+          if [ "$zone_code" = "200" ]; then
+            zone_id="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); print(d.get('result',[{}])[0].get('id',''))")"
+            zone_status="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); print(d.get('result',[{}])[0].get('status','missing'))")"
+            echo "Cloudflare zone status: $zone_status"
+            if [ -n "$zone_id" ] && [ "$zone_status" = "active" ]; then
+              records_code="$(curl -sS -o /tmp/wordsmith-zone-records.json -w '%{http_code}' -G -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data-urlencode 'name=kiproo.dev' 'https://api.cloudflare.com/client/v4/zones/'"$zone_id"'/dns_records')"
+              echo "Existing apex DNS records API HTTP: $records_code"
+              if [ "$records_code" = "200" ]; then
+                record_count="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone-records.json')); print(len([r for r in d.get('result',[]) if r.get('type') in ('A','AAAA','CNAME')]))")"
+                if [ "$record_count" = "0" ]; then
+                  echo "No apex address record exists. Creating the missing Cloudflare Pages CNAME."
+                  create_code="$(curl -sS -o /tmp/wordsmith-create-record.json -w '%{http_code}' -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data '{"type":"CNAME","name":"kiproo.dev","content":"kiproo.pages.dev","ttl":1,"proxied":true}' "https://api.cloudflare.com/client/v4/zones/$zone_id/dns_records")"
+                  echo "DNS record creation HTTP: $create_code"
+                  python -c "import json; d=json.load(open('/tmp/wordsmith-create-record.json')); print('DNS record creation success:',d.get('success')); print('DNS record errors:',d.get('errors'))"
+                else
+                  echo "An apex A/AAAA/CNAME record already exists; leaving it unchanged."
+                fi
+              fi
+            else
+              echo "No active Cloudflare DNS zone is available; DNS must be repaired at the domain's authoritative provider."
+            fi
+          else
+            echo "Cloudflare DNS zone lookup failed; no DNS changes were attempted."
+          fi
           echo "Checking public DNS for kiproo.dev"
           curl -sS -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=A' -o /tmp/wordsmith-dns-a.json
           python -c "import json; d=json.load(open('/tmp/wordsmith-dns-a.json')); print('A records:', [x.get('data') for x in d.get('Answer',[])])"
