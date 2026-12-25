@@ -1701,3 +1701,9 @@ body{background:var(--ws-night)}
 .site-shell.theme-light .quote-wall-card footer{border-color:#d8cbb8;color:#716c60}
 .site-shell.theme-light .quote-wall-card footer strong{color:#80613a}
 @media(max-width:650px){.author-about{padding:0 14px 48px}.author-about-hero{padding:28px 20px}.author-about-hero h2{letter-spacing:-1.8px}.author-project-grid,.quote-wall-grid{grid-template-columns:1fr}.author-about-section{padding:30px 0}.quote-wall-section{padding:0 14px 48px}}
+
+
+/* Restore the mobile More drawer. A legacy global hide rule must not suppress its destinations. */
+@media(max-width:760px){
+ .mobile-more-menu{display:grid!important}
+}
