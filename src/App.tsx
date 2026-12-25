@@ -679,7 +679,7 @@ export default function App(){
    <button type="button" className={portal==='publish'?'active':''} aria-current={portal==='publish'?'page':undefined} onClick={()=>navigatePortal('publish')}><Send size={18}/><span>Publish</span></button>
    <button type="button" className={portal==='account'?'active':''} aria-current={portal==='account'?'page':undefined} onClick={()=>navigatePortal('account')}><UserRound size={18}/><span>Account</span></button>
    <button type="button" className={portal==='editorial'?'active':''} aria-current={portal==='editorial'?'page':undefined} onClick={()=>navigatePortal('editorial')}><ShieldCheck size={18}/><span>Editorial</span></button>
-   <button type="button" className={['community','about','library','beta'].includes(portal)?'active':''} aria-expanded={mobileMoreOpen} aria-controls="mobile-more-menu" onClick={()=>setMobileMoreOpen(open=>!open)}><MoreHorizontal size={18}/><span>More</span></button>
+   <button type="button" className={['community','quote-wall','about','library','beta'].includes(portal)?'active':''} aria-expanded={mobileMoreOpen} aria-controls="mobile-more-menu" onClick={()=>setMobileMoreOpen(open=>!open)}><MoreHorizontal size={18}/><span>More</span></button>
   </nav>
   {mobileMoreOpen&&<div id="mobile-more-menu" className="mobile-more-menu" role="group" aria-label="More destinations">
    <button type="button" onClick={()=>navigatePortal('community')}><Users size={16}/> Community</button>
