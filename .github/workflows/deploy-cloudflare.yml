@@ -85,7 +85,8 @@ jobs:
           zone_id="$(printf '%s' "$zones" | jq -r '.result[0].id // empty')"
           if [ -z "$zone_id" ]; then
             echo "No active DNS zone exists in this Cloudflare account. Creating the zone so Cloudflare can issue the authoritative nameservers."
-            created="$(curl --fail-with-body --silent --show-error --request POST "$api/zones" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data "{\\"name\\":\\"kiproo.dev\\",\\"account\\":{\\"id\\":\\"$CLOUDFLARE_ACCOUNT_ID\\"},\\"type\\":\\"full\\"}")"
+            zone_payload="$(jq -n --arg name "kiproo.dev" --arg account "$CLOUDFLARE_ACCOUNT_ID" '{name:$name,account:{id:$account},type:"full"}')"
+            created="$(curl --fail-with-body --silent --show-error --request POST "$api/zones" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data "$zone_payload")"
             if ! printf '%s' "$created" | jq -e '.success == true' >/dev/null; then
               printf '%s' "$created" | jq -r '.errors[]? | .message'
               echo "::error::Could not create the kiproo.dev DNS zone with the configured Cloudflare token. The token needs Zone:Read and Zone:Edit permissions, or the zone must be added manually to this Cloudflare account."
