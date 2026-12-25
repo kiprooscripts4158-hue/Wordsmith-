@@ -77,15 +77,28 @@ jobs:
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           api="https://api.cloudflare.com/client/v4"
           zones="$(curl --fail-with-body --silent --show-error "$api/zones?name=kiproo.dev" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
           zone_id="$(printf '%s' "$zones" | jq -r '.result[0].id // empty')"
           if [ -z "$zone_id" ]; then
-            echo "::error::The Cloudflare account token cannot find an active kiproo.dev DNS zone. The domain must be added to this Cloudflare account and the nameservers activated."
-            printf '%s' "$zones" | jq -r '.errors[]?.message'
-            exit 1
+            echo "No active DNS zone exists in this Cloudflare account. Creating the zone so Cloudflare can issue the authoritative nameservers."
+            created="$(curl --fail-with-body --silent --show-error --request POST "$api/zones" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --header 'Content-Type: application/json' --data "{\\"name\\":\\"kiproo.dev\\",\\"account\\":{\\"id\\":\\"$CLOUDFLARE_ACCOUNT_ID\\"},\\"type\\":\\"full\\"}")"
+            if ! printf '%s' "$created" | jq -e '.success == true' >/dev/null; then
+              printf '%s' "$created" | jq -r '.errors[]? | .message'
+              echo "::error::Could not create the kiproo.dev DNS zone with the configured Cloudflare token. The token needs Zone:Read and Zone:Edit permissions, or the zone must be added manually to this Cloudflare account."
+              exit 1
+            fi
+            zone_id="$(printf '%s' "$created" | jq -r '.result.id')"
+            nameservers="$(printf '%s' "$created" | jq -r '.result.name_servers | join(", ")')"
+            {
+              echo "## kiproo.dev DNS delegation required"
+              echo "Cloudflare created the DNS zone. At the domain registrar, replace the current nameservers with:"
+              echo "$nameservers"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Cloudflare nameservers assigned to kiproo.dev: $nameservers. The registrar must delegate the domain to these nameservers before public DNS resolves."
           fi
           records="$(curl --fail-with-body --silent --show-error "$api/zones/$zone_id/dns_records?name=kiproo.dev" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
           printf '%s' "$records" | jq -e '.success == true' >/dev/null
