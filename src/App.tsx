@@ -508,7 +508,7 @@ export default function App(){
    const mammoth=await import('mammoth');const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
    if(!result.value.trim())throw new Error('No readable text was found in this Word document.');
    const importedText=result.value.replace(/\r\n/g,'\n').trimEnd();const detectedPlay=isPlayScript(importedText);
-   setPdfFile(null);setEditor(current=>({...current,body:importedText,category:detectedPlay?'Play':current.category}));
+   setPdfFile(null);setEditor(current=>({...current,body:importedText,category:detectedPlay?'Play':(current?.category??'Short story')}));
    setNotice(detectedPlay?'WORDSMITH recognised a stage-play structure from its character cues and stage directions. It has selected Plays · Stage plays. Your wording is unchanged.':'Word text imported. Paragraph text is preserved; review formatting before saving.');
   }catch(error){setNotice(error instanceof Error?'DOCX import failed: '+error.message:'DOCX import failed.');}
   finally{setBusy(false);event.target.value='';}
