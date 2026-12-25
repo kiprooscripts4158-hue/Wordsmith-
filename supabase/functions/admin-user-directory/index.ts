@@ -30,7 +30,7 @@ Deno.serve(async(req:Request)=>{
    admin.from("ideas").select("user_id").in("user_id",ids)
   ]);
   for(const result of [profiles,works,published,ideas])if(result.error){console.error("Directory enrichment failed:",result.error.message);return json(502,{error:"Member account details could not be loaded."});}
-  const names=new Map((profiles.data??[]).map(p=>[p.user_id,p.name]));
+  const names=new Map<string,string>((profiles.data??[]).map((p:{user_id:string;name:string})=>[p.user_id,p.name]));
   const countBy=(rows:Array<{writer_id?:string;user_id?:string}>,field:"writer_id"|"user_id")=>{const out=new Map<string,number>();for(const row of rows){const id=row[field];if(id)out.set(id,(out.get(id)??0)+1);}return out;};
   const manuscriptCounts=countBy(works.data??[],"writer_id"),publishedCounts=countBy(published.data??[],"writer_id"),ideaCounts=countBy(ideas.data??[],"user_id");
   const directoryUsers=users.map(user=>{
