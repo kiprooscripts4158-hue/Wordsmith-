@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2, BookOpen, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -11,7 +11,6 @@ export default function PublishedWorkCollection({projectId,userId,notify}:{proje
  const [links,setLinks]=useState<LinkRow[]>([]);
  const [selectedWork,setSelectedWork]=useState('');
  const [busy,setBusy]=useState(false);
- const linkedIds=useMemo(()=>new Set(links.map(link=>link.work_id)),[links]);
  const load=useCallback(async()=>{
   if(!supabase)return;
   const [worksResult,linksResult]=await Promise.all([
