@@ -145,6 +145,7 @@ export default function App(){
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'|'publish'|'about'>(initialNavigation.portal);
  const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'>(initialNavigation.writeView);
  const [mobileMoreOpen,setMobileMoreOpen]=useState(false);
+ useEffect(()=>{setMobileMoreOpen(false);},[portal]);
  const navigationInitialized=useRef(false);
  const restoringNavigation=useRef(false);
  useEffect(()=>{
