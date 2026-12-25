@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 const app = readFileSync('src/App.tsx', 'utf8');
 const studio = readFileSync('src/components/CreativeStudio.tsx', 'utf8');
+const community = readFileSync('src/components/Community.tsx', 'utf8');
 const main = readFileSync('src/main.tsx', 'utf8');
 const worker = readFileSync('public/sw.js', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
@@ -15,7 +16,7 @@ const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section c
 const dashboardClose = app.lastIndexOf("</section>}", studioHub);
 const studioView = app.indexOf("{portal==='studio'&&writeView==='studio'&&<><button className=\"hub-back\"");
 
-const mobileNavStart = app.indexOf('<nav className={isOwner?"mobile-bottom-nav owner":"mobile-bottom-nav"}');
+const mobileNavStart = app.indexOf('<nav className="mobile-bottom-nav"');
 const mobileNavEnd = app.indexOf('</nav>', mobileNavStart);
 const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobileNavStart,mobileNavEnd):'';
 
@@ -53,14 +54,19 @@ const checks = [
   ['Service worker updates to v7 and removes every older shell cache', worker.includes('wordsmith-shell-v7') && worker.includes('key!==CACHE_NAME')],
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
-  ['Mobile navigation fits one row and keeps Account directly visible', app.includes('const [mobileMoreOpen,setMobileMoreOpen]=useState(false)') && app.includes('<span>Account</span>') && app.includes('<span>Editorial</span>') && app.includes('<span>More</span>') && app.includes('aria-expanded={mobileMoreOpen}') && mobileNav.split('<button').length-1===7 && css.includes('grid-template-columns:repeat(7,minmax(0,1fr))')],
-  ['Final mobile CSS cascade shows all seven destinations without horizontal scrolling', finalMobileNavRule.includes('display:grid!important') && finalMobileNavRule.includes('grid-template-columns:repeat(7,minmax(0,1fr))') && finalMobileNavRule.includes('min-width:0') && finalMobileNavRule.includes('overflow:visible')],
-  ['Mobile More menu exposes Community, About, Library, Editorial and Beta Reading', ['Community','About','Library','Beta Reading'].every(label=>app.includes(label+'</button>')) && css.includes('.mobile-more-menu{display:grid')],
+  ['Mobile navigation has five clear workspaces and no More drawer', ['Home','Read','Write','Community','Account'].every(label=>mobileNav.includes('<span>'+label+'</span>')) && mobileNav.split('<button').length-1===5 && !app.includes('mobileMoreOpen') && css.includes('grid-template-columns:repeat(5,minmax(0,1fr))')],
+  ['Final mobile CSS cascade shows five destinations without horizontal scrolling', finalMobileNavRule.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important') && finalMobileNavRule.includes('min-width:0') && finalMobileNavRule.includes('overflow:visible')],
+  ['Secondary destinations are nested inside their relevant workspaces', app.includes('My reading shelf') && app.includes('Editorial desk') && app.includes('Beta Reading') && app.includes('writing-publication-path')],
   ['Legacy Magazine links safely redirect to the Read portal', (app.match(/const normalizedRequested=requested==='magazine'\?'read':requested;/g)||[]).length===2],
   ['Dedicated ivory reading-room styling remains available', css.includes('.site-shell.theme-dark .reader-page.theme-light')],
-  ['Mobile More menu exposes Community and Quote Wall as separate destinations', app.includes("navigatePortal('community')") && app.includes("navigatePortal('quote-wall')")],
+  ['Community contains shared passages as a tab', community.includes("tab==='quotes'?<QuoteWall") && community.includes('onTabChange?.(next)') && app.includes('initialTab={communityView}')],
   ['Quote Wall has a dedicated public route and component', app.includes("'quote-wall'") && app.includes("<QuoteWall notify={setNotice} onOpenWork={openWork}/>") && app.includes("import('./components/QuoteWall')")],
-  ['Quote Wall only displays explicitly shared reading passages', readFileSync('src/components/QuoteWall.tsx','utf8').includes("from('quote_wall')") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".order('created_at',{ascending:false})")],
+  ['My reading library is a section inside Account, not a separate top-level portal', app.includes("tab==='library'&&portal==='account'") && app.includes("setTab('library')") && app.includes('<MyLibrary userId={uid}')],
+  ['Beta Reading is nested inside the Write workspace', app.includes("portal==='studio'&&writeView==='beta'") && app.includes("requested==='beta'?'beta'") && app.includes("setWriteView('beta')")],
+  ['Publishing pathway is integrated into Write and old Publish links redirect safely', app.includes('writing-publication-path') && app.includes("requested==='publish'?'studio'") && app.includes("destination==='publish'?'studio'")],
+  ['Owner editorial desk is discoverable from Account without occupying public navigation', app.includes('owner-destination') && app.includes("navigatePortal('editorial')") && !mobileNav.includes('Editorial')],
+  ['Footer links remain available across workspaces', app.includes('<footer className="site-footer">') && !app.includes("className={portal==='home'?'site-footer':'site-footer portal-hidden'}")],
+  ['Quote Wall only displays explicitly shared reading passages', readFileSync('src/components/QuoteWall.tsx','utf8').includes("from('reading_annotations')") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".eq('shared',true)") && readFileSync('src/components/QuoteWall.tsx','utf8').includes(".order('created_at',{ascending:false})")],
   ['About page identifies Kiprotich Aron as Wordsmith and reflects the approved biography', app.includes('Kiprotich Aron') && app.includes('Karatina University') && app.includes('Crime scene, do not cross!') && app.includes('Childhood Grudges') && app.includes('political satire about children born on an island') && app.includes('A Head Yet To Tassel') && !app.includes('Echoes of Silence') && !app.includes('En route to Dadaab') && !app.includes('Rewriting the Stars')],
   ['Terms and Conditions have a dedicated route and a visible footer entrance', app.includes("'about','terms'] as const") && app.includes("portal==='terms'") && app.includes('Terms &amp; Conditions') && readFileSync('src/components/TermsAndConditions.tsx','utf8').includes('Governing law')],
   ['Published works can be linked to private poetry and story collections without republishing', readFileSync('src/components/PublishedWorkCollection.tsx','utf8').includes("from('studio_project_published_works')") && readFileSync('src/components/PublishedWorkCollection.tsx','utf8').includes('The original published edition remains unchanged') && studio.includes('<PublishedWorkCollection')],
