@@ -1789,3 +1789,32 @@ body{background:var(--ws-night)}
 @media(max-width:600px){.published-work-linked-list article{grid-template-columns:1.5rem 2.8rem minmax(0,1fr) auto;gap:.5rem}.published-work-linked-list img{width:2.8rem;height:3.8rem}.published-work-add-row{align-items:stretch}.published-work-add-row select,.published-work-add-row button{width:100%}}
 
 .brand-mark img{display:block;width:100%;height:100%;padding:3px;object-fit:contain;border-radius:50%}
+
+
+/* Serial publishing: clear status across catalogue cards and the reading room. */
+.serial-publishing-panel{margin:22px 0;padding:20px;background:#f0ece2;border:1px solid #d9d0bf;display:grid;gap:13px}
+.serial-publishing-panel h3{font:500 22px 'Playfair Display',Georgia,serif;color:#37392f;margin:0}
+.serial-publishing-panel>p,.serial-publishing-panel>small{font:12px/1.65 'DM Sans',sans-serif;color:#777164;margin:0}
+.serial-publishing-panel .eyebrow{color:#94754f}
+.serial-publishing-panel label{display:block;font:11px 'DM Sans',sans-serif;color:#6d675b}
+.serial-publishing-panel input,.serial-publishing-panel select{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #d3c9b8;background:#fbfaf5;color:#35362f;font:12px 'DM Sans',sans-serif}
+.series-inline-status{display:block!important;width:max-content;max-width:100%;margin:6px 0!important;padding:5px 8px;border-radius:2px;font:700 8px 'DM Sans',sans-serif!important;letter-spacing:1px}
+.series-inline-status.ongoing,.series-status.ongoing{background:#f3e6c9;color:#78551d}
+.series-inline-status.complete,.series-status.complete{background:#dce8d8;color:#405d3a}
+.reader-series-panel{margin:28px 0 8px;padding:22px;background:#eee9dd;border:1px solid #d9cfbd;color:#393a32}
+.reader-series-heading h2{font:500 25px 'Playfair Display',Georgia,serif;margin:12px 0 4px}
+.reader-series-heading p{font:12px 'DM Sans',sans-serif;color:#777164;margin:0}
+.series-status{display:inline-block;padding:7px 10px;font:700 9px 'DM Sans',sans-serif;letter-spacing:1.25px}
+.series-status.ongoing{background:#f3e6c9;color:#78551d}
+.series-status.complete{background:#dce8d8;color:#405d3a}
+.reader-series-parts{margin-top:20px;padding-top:15px;border-top:1px solid #d5cbb9}
+.reader-series-parts>span{font:700 9px 'DM Sans',sans-serif;letter-spacing:1.4px;color:#92754f}
+.reader-series-parts ol{display:grid;gap:6px;list-style:none;padding:0;margin:10px 0 0}
+.reader-series-parts button{width:100%;text-align:left;padding:10px 12px;border:1px solid #d9cfbd;background:transparent;color:#4d4a40;font:12px 'DM Sans',sans-serif;cursor:pointer}
+.reader-series-parts button.current{background:#ded4c1;border-color:#bba98d;font-weight:700}
+.theme-dark .reader-series-panel{background:#252820;border-color:#4c493d;color:#eee8dc}
+.theme-dark .reader-series-heading p{color:#c3b69e}
+.theme-dark .reader-series-parts{border-color:#4c493d}
+.theme-dark .reader-series-parts button{border-color:#4c493d;color:#eee8dc}
+.theme-dark .reader-series-parts button.current{background:#494337}
+@media(max-width:620px){.serial-publishing-panel{padding:15px}.reader-series-panel{padding:16px}.reader-series-heading h2{font-size:22px}}
