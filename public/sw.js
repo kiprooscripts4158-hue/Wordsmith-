@@ -1,21 +1,23 @@
-const CACHE_NAME='wordsmith-shell-v9';
+const CACHE_NAME='wordsmith-shell-v10';
 const SHELL_URLS=['/','/manifest.webmanifest','/icon.svg','/WORDSMITH%20App%20Icon.png'];
 
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  for(const url of SHELL_URLS){
+  // The HTML shell is essential. Keep the previous worker active if it cannot be fetched.
+  const shell=await fetch('/',{cache:'reload'});
+  if(!shell.ok)throw new Error('The new WORDSMITH shell could not be verified.');
+  await cache.put('/',shell.clone());
+  // Optional shell resources must not block an otherwise healthy app update.
+  await Promise.allSettled(['/manifest.webmanifest','/icon.svg','/WORDSMITH%20App%20Icon.png'].map(async url=>{
    const response=await fetch(url,{cache:'reload'});
-   if(!response.ok)throw new Error('Could not refresh the application shell: '+url);
-   await cache.put(url,response);
-  }
-  const response=await fetch('/',{cache:'reload'});
-  const html=await response.text();
+   if(response.ok)await cache.put(url,response);
+  }));
+  const html=await shell.text();
   const assets=[...html.matchAll(/(?:src|href)="([^"]*assets[^"]*)"/g)].map(match=>match[1]);
-  await Promise.all(assets.map(async asset=>{
+  await Promise.allSettled(assets.map(async asset=>{
    const fresh=await fetch(asset,{cache:'reload'});
-   if(!fresh.ok)throw new Error('Could not refresh application asset: '+asset);
-   await cache.put(asset,fresh);
+   if(fresh.ok)await cache.put(asset,fresh);
   }));
   await self.skipWaiting();
  })());
@@ -43,7 +45,9 @@ self.addEventListener('fetch',event=>{
      const cache=await caches.open(CACHE_NAME);
      await cache.put('/',response.clone());
     }
-    return response;
+    if(response&&response.ok)return response;
+    if(response&&response.status<500)return response;
+    return (await caches.match('/'))||response||Response.error();
    }catch{
     return (await caches.match('/'))||Response.error();
    }
@@ -61,7 +65,9 @@ self.addEventListener('fetch',event=>{
      const cache=await caches.open(CACHE_NAME);
      await cache.put(request,response.clone());
     }
-    return response;
+    if(response&&response.ok)return response;
+    if(response&&response.status<500)return response;
+    return (await caches.match(request))||response||Response.error();
    }catch{
     return (await caches.match(request))||Response.error();
    }
