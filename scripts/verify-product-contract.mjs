@@ -120,10 +120,10 @@ const checks = [
 
 
   ['Literary Workshop lets members publish structured critique requests and receive replies through existing comments', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('WORDSMITH WORKSHOP REQUEST ·') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes("tab==='workshop'") && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Request a critique') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes(".ilike('body','WORDSMITH WORKSHOP REQUEST ·%')")],
-  ['Workshop requests clearly disclose that shared excerpts are public', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Workshop requests are public. Share only material you are comfortable showing other members.')],
+  ['Workshop requests clearly disclose that shared excerpts are public', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Requests are public to signed-in Community members.') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('never post someone else’s unpublished work without permission.')],
   ['Community opens directly into its portal bar without a second generic title panel above it', !app.includes("['studio','community','quote-wall'") && app.includes("{portal==='community'&&uid&&")],
   ['Community is organised into five focused destinations for readers and writers', readFileSync('src/components/Community.tsx','utf8').includes("id:'feed'") && readFileSync('src/components/Community.tsx','utf8').includes("id:'discover'") && readFileSync('src/components/Community.tsx','utf8').includes("id:'messages'") && readFileSync('src/components/Community.tsx','utf8').includes("id:'notifications'") && readFileSync('src/components/Community.tsx','utf8').includes("id:'quotes'")],
-  ['Community composer is closed by default and opens only when requested', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('const [composerOpen,setComposerOpen]=useState(false)') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('{composerOpen&&<div className="community-composer">') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Write a post')],
+  ['Community composer is closed by default and opens only when requested', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('const [composerOpen,setComposerOpen]=useState(false)') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('{composerOpen&&<div className="community-composer community-composer-quiet">') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes("composerOpen?'Close':'Post'")],
   ['Members can discover public profiles, follow people and start private conversations', readFileSync('src/components/Community.tsx','utf8').includes("from('profiles').select('user_id,name,bio,interests,photo,show_name')") && readFileSync('src/components/Community.tsx','utf8').includes("from('community_follows')") && readFileSync('src/components/Community.tsx','utf8').includes("from('community_conversations').insert({participant_one:participantOne,participant_two:participantTwo,created_by:userId})")],
   ['Private inbox loads conversation history, sends messages and marks conversations read', readFileSync('src/components/Community.tsx','utf8').includes("from('community_messages').select('id,conversation_id,sender_id,body,created_at')") && readFileSync('src/components/Community.tsx','utf8').includes("from('community_messages').insert({conversation_id:activeId") && readFileSync('src/components/Community.tsx','utf8').includes("from('community_conversation_reads').upsert")],
   ['Notifications are recipient-scoped, realtime-updated and can be marked read', readFileSync('src/components/Community.tsx','utf8').includes("eq('recipient_id',userId)") && readFileSync('src/components/Community.tsx','utf8').includes("table:'community_notifications',filter:'recipient_id=eq.'+userId") && readFileSync('src/components/Community.tsx','utf8').includes('markAllRead')],
@@ -187,3 +187,19 @@ assert.match(pushFunction, /get_wordsmith_push_runtime_secrets/, 'dispatcher ret
 assert.match(pushFunction, /x-wordsmith-push-token/, 'dispatcher verifies its private invocation token');
 assert.doesNotMatch(pushFunction, /L-C320amqtO8xQ82Br7npV518Trs5nuSzYQoZpe7HkM/, 'private VAPID key is never committed to source');
 console.log('Web Push database, queue, security and delivery contracts passed.');
+
+const communityFeedContract = readFileSync('src/components/CommunityFeed.tsx', 'utf8');
+const communityContract = readFileSync('src/components/Community.tsx', 'utf8');
+const communityStyles = readFileSync('src/styles.css', 'utf8');
+assert.match(communityFeedContract, /placeholder="Enlighten us…"/, 'community composer uses the concise Enlighten us prompt');
+assert.match(communityFeedContract, /community-work-tag-select/, 'community composer lets members tag a published work');
+assert.doesNotMatch(communityFeedContract, /What is on your mind\?/, 'old verbose composer prompt is removed');
+assert.match(communityFeedContract, /react\(post,'love'\)/, 'community reactions use a single love action');
+assert.match(communityFeedContract, /community-like/, 'liked posts receive the red-heart active state');
+assert.match(communityFeedContract, /Add to favourites/, 'post actions use the favourites label');
+assert.match(communityFeedContract, /community-post-menu/, 'edit, report and moderation controls are moved out of the three post actions');
+assert.match(communityStyles, /\.community-inbox-layout\{display:grid;grid-template-columns:minmax\(250px,330px\) minmax\(0,1fr\)/, 'messaging uses a full-page split workspace');
+assert.match(communityStyles, /\.community-message-history\{display:flex;flex:1;min-height:0;max-height:none/, 'message history fills the available page height');
+assert.match(communityStyles, /\.community-notification-list\{display:grid;grid-template-columns:repeat\(auto-fit/, 'notifications use a full-width responsive layout');
+assert.doesNotMatch(communityContract, /One-to-one conversations with other WORDSMITH members\./, 'messages page removes unnecessary explanatory copy');
+console.log('Community calm-layout, concise composer, and three-action post contracts passed.');
