@@ -55,7 +55,7 @@ function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(mess
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void}){
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
