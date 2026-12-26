@@ -168,7 +168,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   setSending(false);
  }
  return <section className="community-messaging">
-  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3><p>One-to-one conversations with other WORDSMITH members.</p></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
+  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
   <div className="community-inbox-layout">
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
@@ -237,7 +237,7 @@ function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userI
  }
  const description=(item:Notification)=>item.kind==='follow'?'started following you':item.kind==='reaction'?'reacted to your post':item.kind==='comment'?'commented on your post':'sent you a private message';
  return <section className="community-notifications">
-  <div className="community-section-intro"><div><span className="eyebrow">YOUR WORDSMITH ACTIVITY</span><h3>Notifications</h3><p>Keep up with the people responding to your work and conversations.</p></div><button className="quiet" onClick={()=>void markAllRead()} disabled={!items.some(x=>!x.read_at)}><CheckCheck size={15}/> Mark all read</button></div>
+  <div className="community-section-intro"><div><span className="eyebrow">YOUR WORDSMITH ACTIVITY</span><h3>Notifications</h3></div><button className="quiet" onClick={()=>void markAllRead()} disabled={!items.some(x=>!x.read_at)}><CheckCheck size={15}/> Mark all read</button></div>
   {loading?<div className="community-loading"><span/><span/><span/></div>:items.length?<div className="community-notification-list">{items.map(item=><button key={item.id} className={'community-notification-item'+(!item.read_at?' unread':'')} onClick={()=>void open(item)}>
    {item.actorPhoto?<img src={item.actorPhoto} alt=""/>:<span className="community-member-avatar">{item.actorName.slice(0,1).toUpperCase()}</span>}
    <span><b>{item.actorName}</b> {description(item)}{item.postBody&&item.kind!=='message'&&<small>{item.postBody.slice(0,110)}{item.postBody.length>110?'…':''}</small>}<time>{timeLabel(item.created_at)}</time></span>{!item.read_at&&<i/>}
