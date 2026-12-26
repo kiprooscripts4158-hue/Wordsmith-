@@ -161,3 +161,13 @@ for (const [label, passed] of checks) console.log((passed ? 'PASS' : 'FAIL') + '
 const failed = checks.filter(([, passed]) => !passed);
 console.log('\n' + (checks.length - failed.length) + '/' + checks.length + ' product-contract checks passed.');
 assert.equal(failed.length, 0, 'WORDSMITH product contract verification failed.');
+
+assert.match(app, /PushNotifications userId=\{uid\} isInstalled=\{isInstalled\}/, 'signed-in users receive the push permission invitation');
+const pushComponent = readFileSync('src/components/PushNotifications.tsx', 'utf8');
+assert.match(pushComponent, /Notification\.requestPermission\(\)/, 'push invitation requests browser permission from a user gesture');
+assert.match(pushComponent, /pushManager\.subscribe/, 'push invitation creates a Web Push subscription');
+assert.match(pushComponent, /push_subscriptions/, 'device subscription is saved to the authenticated account');
+assert.match(worker, /addEventListener\('push'/, 'service worker receives background push events');
+assert.match(worker, /showNotification/, 'service worker displays incoming push notifications');
+assert.match(worker, /notificationclick/, 'notification click opens the relevant Wordsmith destination');
+console.log('Web Push permission, subscription and service-worker contracts passed.');
