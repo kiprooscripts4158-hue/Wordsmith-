@@ -29,13 +29,21 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
         if (active) setState('unsupported');
         return;
       }
+      const client = supabase;
+      if (!client) {
+        if (active) {
+          setError('WORDSMITH is temporarily unable to connect to its notification service.');
+          setState('error');
+        }
+        return;
+      }
       if (Notification.permission === 'denied') {
         if (active) setState('denied');
         return;
       }
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
-      const { data, error: lookupError } = await supabase
+      const { data, error: lookupError } = await client
         .from('push_subscriptions')
         .select('id')
         .eq('user_id', userId)
@@ -58,6 +66,8 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
     setBusy(true);
     setError('');
     try {
+      const client = supabase;
+      if (!client) throw new Error('WORDSMITH is temporarily unable to connect to its notification service.');
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         setState(permission === 'denied' ? 'denied' : 'prompt');
@@ -73,7 +83,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       }
       const value = subscription.toJSON();
       if (!value.keys?.p256dh || !value.keys.auth) throw new Error('The browser did not return the encryption keys needed for secure notifications.');
-      const { error: saveError } = await supabase.from('push_subscriptions').upsert({
+      const { error: saveError } = await client.from('push_subscriptions').upsert({
         user_id: userId,
         endpoint: subscription.endpoint,
         p256dh: value.keys.p256dh,
