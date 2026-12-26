@@ -7,6 +7,9 @@ const community = readFileSync('src/components/Community.tsx', 'utf8');
 const forbidden = readFileSync('src/components/ForbiddenPanel.tsx', 'utf8');
 const main = readFileSync('src/main.tsx', 'utf8');
 const worker = readFileSync('public/sw.js', 'utf8');
+const offlineLibrary = readFileSync('src/lib/offlineLibrary.ts', 'utf8');
+const readingStreak = readFileSync('src/components/ReadingStreak.tsx', 'utf8');
+const activityMigration = readFileSync('supabase/migrations/20261226120000_reading_streaks_and_message_receipts.sql', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 const publishedEditMigration = readFileSync('supabase/migrations/20261225032253_allow_authors_to_edit_published_works.sql', 'utf8');
@@ -27,6 +30,14 @@ const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobil
 const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation layout:'));
 
 const checks = [
+  ['Offline reading activity is queued in IndexedDB v3 and survives until a confirmed sync', offlineLibrary.includes('DB_VERSION=3') && offlineLibrary.includes("const ACTIVITY_STORE='reading-activity'") && offlineLibrary.includes('queueReadingActivity') && offlineLibrary.includes('getPendingReadingActivity') && offlineLibrary.includes('removePendingReadingActivity')],
+  ['Reading sessions sync idempotently when connectivity returns and only count visible reading time', app.includes("from('reading_activity_events').upsert(event,{onConflict:'id',ignoreDuplicates:true})") && app.includes("document.visibilityState==='visible'") && app.includes("window.addEventListener('online',onOnline)") && app.includes('lastReaderInteractionRef.current<5*60*1000')],
+  ['Reading streak displays a five-minute daily goal, current streak, longest streak and a calendar', readingStreak.includes('Daily goal: 5 min') && readingStreak.includes('Current streak') && readingStreak.includes('Longest streak') && readingStreak.includes('reading-streak-calendar')],
+  ['Reading activity data is private and protected by user-scoped RLS', activityMigration.includes('reading_activity_events enable row level security') && activityMigration.includes('reading_activity_events_select_own') && activityMigration.includes('user_id = (select auth.uid())')],
+  ['Message delivery and seen receipts are private, participant-readable and realtime enabled', activityMigration.includes('community_message_receipts enable row level security') && activityMigration.includes('community_message_receipts_recipient_insert') && activityMigration.includes('community_message_receipts_participant_read') && activityMigration.includes('alter publication supabase_realtime add table public.community_message_receipts')],
+  ['Message bubbles distinguish sent, delivered and seen states using recipient receipts', community.includes("message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'") && community.includes("from('community_message_receipts')")],
+  ['Offline catalogue avoids a live request when disconnected and keeps the saved catalogue visible', app.includes("if(!navigator.onLine){setLoading(false);setCatalogueError(cachedWorks.length?'Offline mode: your saved catalogue is available on this device.'") && app.includes('setWorks(cachedWorks)')],
+
   ['Writing Studio has its own focused route', app.includes("portal==='studio'&&writeView==='studio'&&") && app.includes('data-studio-route="creative-studio-only"') && app.includes('Restoring your secure writing session…')],
   ['Writing Studio hub and editor render outside the manuscripts dashboard gate', dashboardStart>=0 && dashboardClose>dashboardStart && studioHub>dashboardClose && studioView>dashboardClose],
   ['Writing Studio actually mounts its CreativeStudio editor with the authenticated user id', (app.match(/<CreativeStudio\b/g)||[]).length===1 && app.includes('<CreativeStudio userId={uid} notify={setNotice}/>') && app.includes('Opening the Writing Studio…')],
@@ -55,7 +66,7 @@ const checks = [
   ['Project collaboration and discussion remain available', studio.includes('Project collaborators') && studio.includes('Project discussion')],
   ['Project boards support private file attachments', studio.includes('Attach a supporting file (PDF, DOCX, TXT or image)') && studio.includes('attachment_path') && studio.includes('createSignedUrl')],
   ['Midnight Gold first-visit migration is implemented', main.includes('wordsmith-theme-choice-version')],
-  ['Service worker updates to v8 and removes every older shell cache', worker.includes('wordsmith-shell-v8') && worker.includes('key!==CACHE_NAME')],
+  ['Service worker updates to v8 and removes every older shell cache', worker.includes('wordsmith-shell-v9') && worker.includes('key!==CACHE_NAME')],
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
   ['Desktop navigation presents the same five primary workspaces', ['Home','Read','Write','Community','Account'].every(label=>desktopNav.includes('>'+label+'</button>')) && desktopNav.split('<button').length-1===5],
@@ -107,7 +118,7 @@ const checks = [
   ['Catalogue retries transient Supabase HTTP failures instead of treating them as permanent outages', app.includes("'status' in error") && app.includes('[408,425,429,500,502,503,504,520,521,522,523,524]') && app.includes('for(let attempt=0;attempt<4;attempt++)') && app.includes('500*Math.pow(2,attempt)')],
   ['Catalogue reports the actual connection error instead of a misleading hard-coded temporary-unavailable banner', !app.includes('The library is temporarily unavailable. Please try again shortly.') && app.includes('The library connection is not configured in this deployment.')],
   ['Active pages reload once when a new service worker takes control so stale bundles cannot remain open', main.includes("addEventListener('controllerchange'") && main.includes('refreshingForWorkerUpdate = true') && main.includes('window.location.reload()')],
-  ['Service worker cache version is bumped to evict stale application shells and bundles', worker.includes('wordsmith-shell-v8') && worker.includes('keys.filter(key=>key.startsWith(\'wordsmith-shell-\')&&key!==CACHE_NAME)')],
+  ['Service worker cache version is bumped to evict stale application shells and bundles', worker.includes('wordsmith-shell-v9') && worker.includes('keys.filter(key=>key.startsWith(\'wordsmith-shell-\')&&key!==CACHE_NAME)')],
   ['Catalogue snapshot is persisted separately from individually saved offline works', app.includes('getCatalogueSnapshot') && app.includes('saveCatalogueSnapshot(live)') && readFileSync('src/lib/offlineLibrary.ts','utf8').includes("const CATALOGUE_STORE='catalogue'") && readFileSync('src/lib/offlineLibrary.ts','utf8').includes('const DB_VERSION=2')],
   ['Catalogue opens from its last successful local snapshot while the live database refreshes', app.includes('const cachedWorks=') && app.includes('if(cachedWorks.length){setWorks(cachedWorks);setLoading(false);}') && app.includes('Your last saved catalogue is still available')],
   ['Catalogue recovery retries with bounded backoff and reacts to restored visibility or connectivity', app.includes('let delay=15000') && app.includes('Math.min(delay*2,120000)') && app.includes("document.addEventListener('visibilitychange',onVisible)") && app.includes("window.addEventListener('online',onOnline)")],
