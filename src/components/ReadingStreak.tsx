@@ -27,8 +27,8 @@ export default function ReadingStreak({userId}:{userId:string}){
   const totals=new Map<string,number>();rows.forEach(row=>totals.set(row.activity_date,(totals.get(row.activity_date)||0)+row.seconds_read));
   const active=[...totals.entries()].filter(([,seconds])=>seconds>=300).map(([day])=>day).sort();
   const today=dayKey(new Date());const yesterday=dayKey(shiftDay(new Date(),-1));
-  let current=0;let cursor=totals.get(today)>=300?new Date():totals.get(yesterday)>=300?shiftDay(new Date(),-1):null;
-  while(cursor&&totals.get(dayKey(cursor))>=300){current++;cursor=shiftDay(cursor,-1);}
+  let current=0;let cursor=(totals.get(today)||0)>=300?new Date():(totals.get(yesterday)||0)>=300?shiftDay(new Date(),-1):null;
+  while(cursor&&(totals.get(dayKey(cursor))||0)>=300){current++;cursor=shiftDay(cursor,-1);}
   let best=0,run=0,prior='';
   active.forEach(day=>{const expected=prior?dayKey(shiftDay(new Date(prior+'T12:00:00'),1)):'';run=prior&&day===expected?run+1:1;best=Math.max(best,run);prior=day;});
   const weekStart=dayKey(shiftDay(new Date(),-6));
