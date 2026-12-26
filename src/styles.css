@@ -2606,3 +2606,5 @@ body{background:var(--ws-night)}
  .community-actions>button small{font-size:9px}
  .community-inbox-layout{height:calc(100dvh - 178px);min-height:500px}
 }
+
+.portal-main.portal-community{width:100%;max-width:none;padding-left:0;padding-right:0}
