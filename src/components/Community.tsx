@@ -7,7 +7,7 @@ import QuoteWall from './QuoteWall';
 type Section='feed'|'discover'|'messages'|'notifications'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
 type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
-type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string};
+type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string;delivered_at?:string|null;seen_at?:string|null};
 type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comment'|'message';post_id:string|null;conversation_id:string|null;message_id:string|null;created_at:string;read_at:string|null;actorName:string;actorPhoto:string;postBody:string};
 const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
 const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
@@ -98,10 +98,29 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   if(!supabase)return;
   setMessagesLoading(true);
   const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
-  if(error)notify('Messages could not be opened: '+error.message);
-  else setMessages((data??[]) as Message[]);
+  if(error){notify('Messages could not be opened: '+error.message);setMessagesLoading(false);return;}
+  const rows=(data??[]) as Message[];
+  const ids=rows.map(message=>message.id);
+  const incoming=rows.filter(message=>message.sender_id!==userId).map(message=>message.id);
+  if(incoming.length){
+   const now=new Date().toISOString();
+   const seed=await supabase.from('community_message_receipts').upsert(incoming.map(message_id=>({message_id,user_id:userId,delivered_at:now})),{onConflict:'message_id,user_id',ignoreDuplicates:true});
+   if(seed.error)notify('Delivery receipts could not be saved: '+seed.error.message);
+   else{
+    const delivered=await supabase.from('community_message_receipts').update({delivered_at:now}).eq('user_id',userId).in('message_id',incoming).is('delivered_at',null);
+    if(delivered.error)notify('Delivery status could not be updated: '+delivered.error.message);
+    if(document.visibilityState==='visible'){
+     const seen=await supabase.from('community_message_receipts').update({seen_at:now,delivered_at:now}).eq('user_id',userId).in('message_id',incoming).is('seen_at',null);
+     if(seen.error)notify('Seen status could not be updated: '+seen.error.message);
+    }
+   }
+  }
+  const receipts=ids.length?await supabase.from('community_message_receipts').select('message_id,delivered_at,seen_at').in('message_id',ids):{data:[],error:null};
+  if(receipts.error)notify('Message receipts could not be refreshed: '+receipts.error.message);
+  const receiptMap=new Map((receipts.data??[]).map(receipt=>[receipt.message_id,receipt]));
+  setMessages(rows.map(message=>({...message,delivered_at:receiptMap.get(message.id)?.delivered_at??null,seen_at:receiptMap.get(message.id)?.seen_at??null})));
   setMessagesLoading(false);
- },[notify]);
+ },[notify,userId]);
  const markConversationRead=useCallback(async(conversationId:string)=>{
   if(!supabase)return;
   const now=new Date().toISOString();
@@ -131,11 +150,15 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const channel=supabase.channel('wordsmith-inbox-'+userId)
    .on('postgres_changes',{event:'*',schema:'public',table:'community_messages'},payload=>{
     void loadConversations();
-    const row=(payload.new||payload.old) as {conversation_id?:string}|undefined;
-    if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==userId)void markConversationRead(activeId);}
-   }).subscribe();
+    const row=(payload.new||payload.old) as {id?:string;conversation_id?:string;sender_id?:string}|undefined;
+    if(payload.eventType==='INSERT'&&row?.id&&row.sender_id!==userId){const now=new Date().toISOString();void supabase!.from('community_message_receipts').upsert({message_id:row.id,user_id:userId,delivered_at:now},{onConflict:'message_id,user_id',ignoreDuplicates:true}).then(()=>supabase!.from('community_message_receipts').update({delivered_at:now}).eq('message_id',row.id!).eq('user_id',userId).is('delivered_at',null));}
+    if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==userId&&document.visibilityState==='visible')void markConversationRead(activeId);}
+   })
+   .on('postgres_changes',{event:'*',schema:'public',table:'community_message_receipts'},()=>{if(activeId)void loadMessages(activeId);})
+   .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
  },[userId,activeId,loadConversations,loadMessages,markConversationRead]);
+ useEffect(()=>{if(!activeId)return;const onVisible=()=>{if(document.visibilityState==='visible'){void loadMessages(activeId);void markConversationRead(activeId);}};document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[activeId,loadMessages,markConversationRead]);
  async function sendMessage(){
   if(!supabase||!activeId||!draft.trim()||sending)return;
   setSending(true);
@@ -156,7 +179,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    </aside>
    <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small>Private conversation</small></div></header>
-     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=><div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className="community-message-bubble"><p>{message.body}</p><small>{timeLabel(message.created_at)}</small></div></div>):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
+     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=><div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className="community-message-bubble"><p>{message.body}</p><small>{timeLabel(message.created_at)}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small></div></div>):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
    </div>
