@@ -2472,3 +2472,5 @@ body{background:var(--ws-night)}
 .community-presence.online::before{background:#6eaa69;box-shadow:0 0 0 3px rgba(110,170,105,.14)}
 .site-shell.theme-dark .community-presence{color:#a69f8e!important}
 .site-shell.theme-dark .community-presence.online{color:#a8cda3!important}
+
+.install-help-card{max-width:460px;width:min(460px,calc(100vw - 32px));max-height:min(82vh,720px);overflow:auto;text-align:left}.install-help-card h2{margin:10px 0;font:600 28px 'Playfair Display',Georgia,serif}.install-help-card p,.install-help-card li{font-size:13px;line-height:1.7;color:#716b5d}.install-help-card ol{padding-left:22px;margin:12px 0 22px}.install-help-card .primary{width:100%}
