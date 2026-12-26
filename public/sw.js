@@ -86,7 +86,7 @@ self.addEventListener('push',event=>{
   image:payload.image||undefined,
   tag:payload.tag||undefined,
   data:{url:payload.url||'/'},
-  renotify:true,
+  renotify:Boolean(payload.tag),
   silent:false,
   vibrate:[100,50,100]
  };
