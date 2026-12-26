@@ -250,19 +250,27 @@ export default function App(){
   const requestId=++catalogueRequestRef.current;
   catalogueLoadingRef.current=true;
   setLoading(true);
-  const [offlineResult,snapshotResult]=await Promise.all([getOfflineWorks().catch(()=>[]),getCatalogueSnapshot().catch(()=>null)]);
-  const offline=offlineResult as PublishedWork[];
-  const cached=snapshotResult?.works as PublishedWork[]|undefined;
-  const cachedWorks=[...(cached??[]),...offline.filter(work=>!(cached??[]).some(item=>item.work_id===work.work_id))];
-  if(cachedWorks.length){setWorks(cachedWorks);setLoading(false);}
-  if(!navigator.onLine){setLoading(false);setCatalogueError(cachedWorks.length?'Offline mode: your saved catalogue is available on this device.':'You are offline. The catalogue will load when a connection is available.');return;}
-  const transient=(error:unknown)=>{
-   const message=error instanceof Error?error.message:String(error??'');
-   const status=typeof error==='object'&&error!==null&&'status' in error?Number((error as {status?:unknown}).status):0;
-   return error instanceof TypeError||[408,425,429,500,502,503,504,520,521,522,523,524].includes(status)||/failed to fetch|network|timeout|temporar|connection/i.test(message);
-  };
+  let cachedWorks:PublishedWork[]=[];
+  let offline:PublishedWork[]=[];
   try{
+   // Cache reads and offline exits are inside this try/finally so the loading lock
+   // is always released, including when a device reconnects after starting offline.
+   const [offlineResult,snapshotResult]=await Promise.all([getOfflineWorks().catch(()=>[]),getCatalogueSnapshot().catch(()=>null)]);
+   offline=offlineResult as PublishedWork[];
+   const cached=snapshotResult?.works as PublishedWork[]|undefined;
+   cachedWorks=[...(cached??[]),...offline.filter(work=>!(cached??[]).some(item=>item.work_id===work.work_id))];
+   if(requestId!==catalogueRequestRef.current)return;
+   if(cachedWorks.length){setWorks(cachedWorks);setLoading(false);}
+   if(!navigator.onLine){
+    setCatalogueError(cachedWorks.length?'Offline mode: your saved catalogue is available on this device.':'You are offline. The catalogue will load when a connection is available.');
+    return;
+   }
    if(!supabase)throw new Error('The library connection is not configured in this deployment.');
+   const transient=(error:unknown)=>{
+    const message=error instanceof Error?error.message:String(error??'');
+    const status=typeof error==='object'&&error!==null&&'status' in error?Number((error as {status?:unknown}).status):0;
+    return error instanceof TypeError||[408,425,429,500,502,503,504,520,521,522,523,524].includes(status)||/failed to fetch|network|timeout|temporar|connection/i.test(message);
+   };
    let lastError:unknown=null;
    for(let attempt=0;attempt<4;attempt++){
     try{
@@ -271,8 +279,7 @@ export default function App(){
      if(requestId!==catalogueRequestRef.current)return;
      const live=(data??[]) as PublishedWork[];
      if(!live.length){
-      const emptyMessage='The catalogue service returned no published works. WORDSMITH has not confirmed that the library is empty, so existing saved works have been preserved while the next refresh is scheduled.';
-      setCatalogueError(emptyMessage);
+      setCatalogueError('The catalogue service returned no published works. WORDSMITH has not confirmed that the library is empty, so existing saved works have been preserved while the next refresh is scheduled.');
       if(cachedWorks.length)setWorks(cachedWorks);
       return;
      }
