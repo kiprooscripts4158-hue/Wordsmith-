@@ -22,7 +22,7 @@ export default function ReadingStreak({userId}:{userId:string}){
   setRows([...(remote.data??[]),...local].map(row=>({activity_date:row.activity_date,seconds_read:Number(row.seconds_read)})));
   setPending(local.length);setLoading(false);
  },[userId]);
- useEffect(()=>{void load();const onOnline=()=>void load();window.addEventListener('online',onOnline);return()=>window.removeEventListener('online',onOnline);},[load]);
+ useEffect(()=>{void load();const onOnline=()=>void load();const onActivity=()=>void load();window.addEventListener('online',onOnline);window.addEventListener('wordsmith-reading-activity-updated',onActivity);return()=>{window.removeEventListener('online',onOnline);window.removeEventListener('wordsmith-reading-activity-updated',onActivity);};},[load]);
  const stats=useMemo(()=>{
   const totals=new Map<string,number>();rows.forEach(row=>totals.set(row.activity_date,(totals.get(row.activity_date)||0)+row.seconds_read));
   const active=[...totals.entries()].filter(([,seconds])=>seconds>=300).map(([day])=>day).sort();
@@ -30,7 +30,7 @@ export default function ReadingStreak({userId}:{userId:string}){
   let current=0;let cursor=totals.get(today)>=300?new Date():totals.get(yesterday)>=300?shiftDay(new Date(),-1):null;
   while(cursor&&totals.get(dayKey(cursor))>=300){current++;cursor=shiftDay(cursor,-1);}
   let best=0,run=0,prior='';
-  active.forEach(day=>{const date=new Date(day+'T12:00:00');const expected=prior?dayKey(shiftDay(new Date(prior+'T12:00:00'),1)):'';run=prior&&day===expected?run+1:1;best=Math.max(best,run);prior=day;});
+  active.forEach(day=>{const expected=prior?dayKey(shiftDay(new Date(prior+'T12:00:00'),1)):'';run=prior&&day===expected?run+1:1;best=Math.max(best,run);prior=day;});
   const weekStart=dayKey(shiftDay(new Date(),-6));
   const weekSeconds=[...totals.entries()].filter(([day])=>day>=weekStart).reduce((sum,[,seconds])=>sum+seconds,0);
   const calendar=Array.from({length:35},(_,i)=>{const date=shiftDay(new Date(),i-34);const key=dayKey(date);return {key,label:date.toLocaleDateString(undefined,{weekday:'short',day:'numeric'}),active:(totals.get(key)||0)>=300,today:key===today};});
