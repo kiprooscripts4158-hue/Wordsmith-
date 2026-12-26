@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: wordsmith-production-deploy
+  cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -124,6 +127,8 @@ jobs:
           echo "Every JavaScript asset at the immutable deployment URL matches the exact build artifact."
           grep -Fq 'https://iqzekkiikzszwepuxrkl.supabase.co' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is not configured for the canonical WORDSMITH Supabase project."; exit 1; }
           grep -q 'sb_publishable_' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is missing its Supabase publishable key."; exit 1; }
+          grep -Fq 'Wordsmith is currently under maintenance.' /tmp/wordsmith-live-js.js || { echo "::error::The public maintenance notice is missing from the live production bundle."; exit 1; }
+          grep -Fq 'Owner diagnostics' /tmp/wordsmith-live-js.js || { echo "::error::Owner-only diagnostics are missing from the live production bundle."; exit 1; }
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'Reading settings' /tmp/wordsmith-live-js.js || { echo "::error::The live reader controls are missing from the production JavaScript."; exit 1; }
           grep -q 'reader-chapter-heading' /tmp/wordsmith-live-js.js || { echo "::error::The live story chapter formatter is missing."; exit 1; }
