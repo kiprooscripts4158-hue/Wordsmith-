@@ -2266,3 +2266,16 @@ body{background:var(--ws-night)}
  .community-message-compose{gap:7px;padding:9px}
  .community-message-compose button{padding:0 10px}
 }
+
+/* Screen-reader-only labels remain available without adding visible toolbar clutter. */
+.community-redesign .sr-only{
+ position:absolute!important;
+ width:1px!important;
+ height:1px!important;
+ padding:0!important;
+ margin:-1px!important;
+ overflow:hidden!important;
+ clip:rect(0,0,0,0)!important;
+ white-space:nowrap!important;
+ border:0!important;
+}
