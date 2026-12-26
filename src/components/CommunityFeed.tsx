@@ -36,6 +36,7 @@ const REPORT_REASONS = [
 ];
 
 export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;initialTab?:Tab;onTabChange?:(tab:Tab)=>void}){
+ void onOpenWork;
  const [tab,setTab]=useState<Tab>(initialTab);
  const changeTab=(next:Tab)=>{setTab(next);onTabChange?.(next)};
  const [posts,setPosts]=useState<Post[]>([]);
