@@ -225,7 +225,7 @@ export default function App(){
  useEffect(()=>{if(new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[]);
  useEffect(()=>{window.scrollTo(0,0);},[portal,writeView]);
 
- const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [catalogueSort,setCatalogueSort]=useState<'relevance'|'newest'|'title'|'author'>('newest');const [loading,setLoading]=useState(true);const [catalogueError,setCatalogueError]=useState('');const catalogueRequestRef=useRef(0);
+ const [works,setWorks]=useState<PublishedWork[]>([]);const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [catalogueSort,setCatalogueSort]=useState<'relevance'|'newest'|'title'|'author'>('newest');const [loading,setLoading]=useState(true);const [catalogueError,setCatalogueError]=useState('');const catalogueRequestRef=useRef(0);const catalogueLoadingRef=useRef(false);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [ageConfirmed,setAgeConfirmed]=useState(false);const [fullName,setFullName]=useState('');const [accountType,setAccountType]=useState<'reader'|'writer'>('writer');const [authMode,setAuthMode]=useState<'welcome'|'signup'|'signin'>('welcome');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);
  useEffect(()=>{if(uid&&new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[uid]);
  const [theme,setTheme]=useState<'dark'|'light'>(()=>{try{const saved=localStorage.getItem('wordsmith-theme');const version=localStorage.getItem('wordsmith-theme-choice-version');if(version==='2')return saved==='light'?'light':'dark';localStorage.setItem('wordsmith-theme-choice-version','2');return 'dark';}catch{return 'dark';}});
@@ -240,13 +240,18 @@ export default function App(){
  const submissionLabel=(status:string)=>status==='submitted'?'In editorial review':status==='returned'?'Revision requested':status==='approved'?'Approved for publication':status==='declined'?'Declined':status==='published'?'Published':status==='draft'?'Private draft':status;
  const loadCatalogue=useCallback(async()=>{
   const requestId=++catalogueRequestRef.current;
+  catalogueLoadingRef.current=true;
   setLoading(true);
   const offline=(await getOfflineWorks().catch(()=>[])) as PublishedWork[];
-  const transient=(error:unknown)=>{const message=error instanceof Error?error.message:String(error??'');return error instanceof TypeError||/failed to fetch|network|timeout|temporar|connection/i.test(message);};
+  const transient=(error:unknown)=>{
+   const message=error instanceof Error?error.message:String(error??'');
+   const status=typeof error==='object'&&error!==null&&'status' in error?Number((error as {status?:unknown}).status):0;
+   return error instanceof TypeError||[408,425,429,500,502,503,504,520,521,522,523,524].includes(status)||/failed to fetch|network|timeout|temporar|connection|\\b(?:408|425|429|500|502|503|504|520|521|522|523|524)\\b/i.test(message);
+  };
   try{
    if(!supabase)throw new Error('The library connection is not configured in this deployment.');
    let lastError:unknown=null;
-   for(let attempt=0;attempt<3;attempt++){
+   for(let attempt=0;attempt<4;attempt++){
     try{
      const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at,series_id,part_number,series_title,series_status').order('published_at',{ascending:false}).limit(60);
      if(error)throw error;
@@ -259,8 +264,8 @@ export default function App(){
      return;
     }catch(error){
      lastError=error;
-     if(attempt<2&&transient(error)){
-      await new Promise(resolve=>window.setTimeout(resolve,500*(attempt+1)));
+     if(attempt<3&&transient(error)){
+      await new Promise(resolve=>window.setTimeout(resolve,500*Math.pow(2,attempt)));
       continue;
      }
      throw error;
@@ -273,9 +278,18 @@ export default function App(){
    setCatalogueError('The library is temporarily unavailable. Please try again shortly.');
    setWorks(current=>current.length?current:offline);
   }finally{
-   if(requestId===catalogueRequestRef.current)setLoading(false);
+   if(requestId===catalogueRequestRef.current){catalogueLoadingRef.current=false;setLoading(false);}
   }
  },[]);
+ useEffect(()=>{
+  if(!catalogueError)return;
+  let active=true;
+  const recover=()=>{if(active&&navigator.onLine&&!document.hidden&&!catalogueLoadingRef.current)void loadCatalogue();};
+  const timer=window.setTimeout(recover,2500);
+  const onOnline=()=>{if(active&&!catalogueLoadingRef.current)void loadCatalogue();};
+  window.addEventListener('online',onOnline);
+  return()=>{active=false;window.clearTimeout(timer);window.removeEventListener('online',onOnline);};
+ },[catalogueError,loadCatalogue]);
  useEffect(()=>{
   const syncReaderFromLocation=async()=>{
    const pathMatch=window.location.pathname.match(/^\/work\/([a-f0-9-]{36})\/?$/i);
