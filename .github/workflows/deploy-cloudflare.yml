@@ -29,8 +29,8 @@ jobs:
       - name: Test anonymous public catalogue permissions
         run: npm run test:public-catalogue
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://iqzekkiikzszwepuxrkl.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA' }}
       - name: Verify owner directory source contracts
         shell: bash
         run: |
@@ -58,15 +58,15 @@ jobs:
             *) echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY is not a Supabase publishable key."; exit 1 ;;
           esac
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://iqzekkiikzszwepuxrkl.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA' }}
       - name: Dependency security audit
         run: npm audit --audit-level=high
       - name: Build production site
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://iqzekkiikzszwepuxrkl.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA' }}
       - name: Deploy to Cloudflare Pages
         shell: bash
         run: |
