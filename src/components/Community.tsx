@@ -253,7 +253,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
  },[userId,loadUnreadNotifications,loadUnreadMessages]);
- const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');},[onTabChange]);
+ const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
  const goDiscover=useCallback(()=>changeSection('discover'),[changeSection]);
  const refreshUnreadNotifications=useCallback(()=>{void loadUnreadNotifications();},[loadUnreadNotifications]);
@@ -280,15 +280,14 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
   changeSection('messages');
  };
  const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'messages' as const,label:'Messages',icon:MessageCircle},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
- return <section className="community-redesign">
-  <header className="community-masthead"><div><span className="eyebrow">WORDSMITH COMMUNITY</span><h2>A literary <em>community.</em></h2><p>For readers, writers and the ideas between them.</p></div></header>
-  <nav className="community-primary-tabs" role="tablist" aria-label="Community workspaces">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" role="tab" aria-selected={active} aria-controls="community-workspace" aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={16}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>
-  <main id="community-workspace" className={'community-workspace community-workspace-'+section} role="tabpanel" aria-labelledby={'community-tab-'+section} key={section}>
+ return <section className="community-redesign" aria-label="WORDSMITH Community">
+  <nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>
+  <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
    {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={goDiscover} onNotificationRead={refreshUnreadNotifications} />}
    {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
-  </main>
+  </section>
  </section>;
 }
