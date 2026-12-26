@@ -251,9 +251,23 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
  const changeSection=(next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');};
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
-  const {data,error}=await supabase.rpc('start_community_conversation',{p_recipient_id:memberId,p_body:null});
-  if(error||!data){notify('A private conversation could not be started: '+(error?.message||'No conversation was returned.'));return;}
-  setInitialConversationId(data as string);
+  const participantOne=userId<memberId?userId:memberId;
+  const participantTwo=userId<memberId?memberId:userId;
+  const lookup=()=>supabase!.from('community_conversations').select('id').eq('participant_one',participantOne).eq('participant_two',participantTwo).maybeSingle();
+  const existing=await lookup();
+  if(existing.error){notify('A private conversation could not be opened: '+existing.error.message);return;}
+  let conversationId=existing.data?.id as string|undefined;
+  if(!conversationId){
+   const created=await supabase.from('community_conversations').insert({participant_one:participantOne,participant_two:participantTwo,created_by:userId}).select('id').single();
+   if(created.error){
+    if(created.error.code==='23505'){
+     const retry=await lookup();
+     if(retry.error||!retry.data){notify('A private conversation could not be opened. Please try again.');return;}
+     conversationId=retry.data.id;
+    }else{notify('A private conversation could not be started: '+created.error.message);return;}
+   }else conversationId=created.data.id;
+  }
+  setInitialConversationId(conversationId);
   changeSection('messages');
  };
  const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'messages' as const,label:'Messages',icon:MessageCircle},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
