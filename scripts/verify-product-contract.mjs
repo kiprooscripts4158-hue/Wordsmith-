@@ -111,7 +111,7 @@ const checks = [
 
   ['Opening a conversation clears its message notifications as well as the unread-message marker', readFileSync('src/components/Community.tsx','utf8').includes(".eq('conversation_id',conversationId).is('read_at',null)") && readFileSync('src/components/Community.tsx','utf8').includes('onNotificationRead()')],
 
-  ['Community masthead is concise and no longer carries redundant decorative content', readFileSync('src/components/Community.tsx','utf8').includes('A literary <em>community.</em>') && !readFileSync('src/components/Community.tsx','utf8').includes('READ · WRITE · CONNECT')],
+  ['Community navigation is the first element and redundant masthead has been removed', readFileSync('src/components/Community.tsx','utf8').indexOf('community-primary-tabs')<readFileSync('src/components/Community.tsx','utf8').indexOf('community-workspace') && !readFileSync('src/components/Community.tsx','utf8').includes('community-masthead')],
   ['Feed filters keep primary choices visible and move secondary views into one compact selector', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('community-feed-filters') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('More feed views') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Saved posts')],
   ['Community layout has dedicated responsive navigation, readable post width and mobile filter layout', readFileSync('src/styles.css','utf8').includes('.community-redesign{') && readFileSync('src/styles.css','utf8').includes('max-width:72ch;') && readFileSync('src/styles.css','utf8').includes('grid-template-columns:1fr 1fr minmax(105px,auto)')],
 
