@@ -1,0 +1,2 @@
+[functions.wordsmith-push-dispatch]
+verify_jwt = false

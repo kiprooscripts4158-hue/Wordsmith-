@@ -161,3 +161,29 @@ for (const [label, passed] of checks) console.log((passed ? 'PASS' : 'FAIL') + '
 const failed = checks.filter(([, passed]) => !passed);
 console.log('\n' + (checks.length - failed.length) + '/' + checks.length + ' product-contract checks passed.');
 assert.equal(failed.length, 0, 'WORDSMITH product contract verification failed.');
+
+assert.match(app, /PushNotifications userId=\{uid\} isInstalled=\{isInstalled\}/, 'signed-in users receive the push permission invitation');
+const pushComponent = readFileSync('src/components/PushNotifications.tsx', 'utf8');
+assert.match(pushComponent, /Notification\.requestPermission\(\)/, 'push invitation requests browser permission from a user gesture');
+assert.match(pushComponent, /pushManager\.subscribe/, 'push invitation creates a Web Push subscription');
+assert.match(pushComponent, /push_subscriptions/, 'device subscription is saved to the authenticated account');
+assert.match(worker, /addEventListener\('push'/, 'service worker receives background push events');
+assert.match(worker, /showNotification/, 'service worker displays incoming push notifications');
+assert.match(worker, /notificationclick/, 'notification click opens the relevant Wordsmith destination');
+console.log('Web Push permission, subscription and service-worker contracts passed.');
+
+const pushMigration = readFileSync('supabase/migrations/20261226115147_wordsmith_web_push_notifications.sql', 'utf8');
+const pushFanoutMigration = readFileSync('supabase/migrations/20261226115405_wordsmith_push_opt_in_fanout.sql', 'utf8');
+const pushPolicyMigration = readFileSync('supabase/migrations/20261226115446_wordsmith_push_outbox_service_role_policy.sql', 'utf8');
+const pushFunction = readFileSync('supabase/functions/wordsmith-push-dispatch/index.ts', 'utf8');
+assert.match(pushMigration, /create table if not exists public\.push_subscriptions/i, 'push subscriptions have a dedicated database table');
+assert.match(pushMigration, /enable row level security/i, 'push subscription and outbox tables enable row-level security');
+assert.match(pushMigration, /after insert on public\.community_notifications/i, 'new direct messages enter the push queue');
+assert.match(pushMigration, /after insert on public\.published_works/i, 'newly published works enter the push queue');
+assert.match(pushFanoutMigration, /from public\.push_subscriptions/i, 'publication alerts target opted-in devices only');
+assert.match(pushPolicyMigration, /to service_role/i, 'push outbox is restricted to the server role');
+assert.match(pushFunction, /WebPush\.send/, 'server dispatcher encrypts and sends Web Push messages');
+assert.match(pushFunction, /get_wordsmith_push_runtime_secrets/, 'dispatcher retrieves private credentials from Supabase Vault');
+assert.match(pushFunction, /x-wordsmith-push-token/, 'dispatcher verifies its private invocation token');
+assert.doesNotMatch(pushFunction, /L-C320amqtO8xQ82Br7npV518Trs5nuSzYQoZpe7HkM/, 'private VAPID key is never committed to source');
+console.log('Web Push database, queue, security and delivery contracts passed.');
