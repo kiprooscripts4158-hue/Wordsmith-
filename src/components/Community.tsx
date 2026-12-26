@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, LoaderCircle } from 'lucide-react';
+import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, LoaderCircle, Pin, Pencil, Trash2, Check, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import CommunityFeed from './CommunityFeed';
 import QuoteWall from './QuoteWall';
 
 type Section='feed'|'discover'|'messages'|'notifications'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
-type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
-type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string;delivered_at?:string|null;seen_at?:string|null};
+type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;pinned_message_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
+type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string;edited_at?:string|null;deleted_for_everyone_at?:string|null;delivered_at?:string|null;seen_at?:string|null};
 type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comment'|'message';post_id:string|null;conversation_id:string|null;message_id:string|null;created_at:string;read_at:string|null;actorName:string;actorPhoto:string;postBody:string};
 const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
 const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
@@ -60,13 +60,15 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
  const [draft,setDraft]=useState('');
+ const [editingMessageId,setEditingMessageId]=useState<string|null>(null);
+ const [editDraft,setEditDraft]=useState('');
  const [loading,setLoading]=useState(true);
  const [messagesLoading,setMessagesLoading]=useState(false);
  const [sending,setSending]=useState(false);
  const active=conversations.find(c=>c.id===activeId)||null;
  const loadConversations=useCallback(async()=>{
   if(!supabase)return;
-  const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
+  const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
   if(error){notify('Your message inbox could not load: '+error.message);setLoading(false);return;}
   const rows=(data??[]) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
   if(!rows.length){setConversations([]);onUnreadChange(0);setLoading(false);return;}
@@ -75,7 +77,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const [profiles,reads,lastMessages]=await Promise.all([
    supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').in('user_id',memberIds),
    supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',userId).in('conversation_id',ids),
-   supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(400)
+   supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(400)
   ]);
   if(profiles.error||reads.error||lastMessages.error){notify('Some inbox details could not be loaded.');setLoading(false);return;}
   const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
@@ -97,7 +99,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  const loadMessages=useCallback(async(conversationId:string)=>{
   if(!supabase)return;
   setMessagesLoading(true);
-  const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
+  const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
   if(error){notify('Messages could not be opened: '+error.message);setMessagesLoading(false);return;}
   const rows=(data??[]) as Message[];
   const ids=rows.map(message=>message.id);
@@ -154,6 +156,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
     if(payload.eventType==='INSERT'&&row?.id&&row.sender_id!==userId){const now=new Date().toISOString();void supabase!.from('community_message_receipts').upsert({message_id:row.id,user_id:userId,delivered_at:now},{onConflict:'message_id,user_id',ignoreDuplicates:true}).then(()=>supabase!.from('community_message_receipts').update({delivered_at:now}).eq('message_id',row.id!).eq('user_id',userId).is('delivered_at',null));}
     if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==userId&&document.visibilityState==='visible')void markConversationRead(activeId);}
    })
+   .on('postgres_changes',{event:'*',schema:'public',table:'community_conversations'},()=>void loadConversations())
    .on('postgres_changes',{event:'*',schema:'public',table:'community_message_receipts'},()=>{if(activeId)void loadMessages(activeId);})
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
@@ -167,6 +170,25 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   else{setDraft('');await loadMessages(activeId);await loadConversations();await markConversationRead(activeId);}
   setSending(false);
  }
+ async function saveEdit(messageId:string){
+  if(!supabase||!editDraft.trim())return;
+  const {error}=await supabase.rpc('edit_community_message',{p_message_id:messageId,p_body:editDraft.trim()});
+  if(error){notify('The message could not be edited: '+error.message);return;}
+  setEditingMessageId(null);setEditDraft('');if(activeId)await loadMessages(activeId);await loadConversations();
+ }
+ async function deleteForEveryone(message:Message){
+  if(!supabase)return;
+  if(!window.confirm('Delete this message for everyone in the conversation?'))return;
+  const {error}=await supabase.rpc('delete_community_message_for_everyone',{p_message_id:message.id});
+  if(error){notify('The message could not be deleted: '+error.message);return;}
+  if(activeId)await loadMessages(activeId);await loadConversations();
+ }
+ async function setPinnedMessage(message:Message|null){
+  if(!supabase||!activeId)return;
+  const {error}=await supabase.rpc('set_community_pinned_message',{p_conversation_id:activeId,p_message_id:message?.id??null});
+  if(error){notify('The pinned message could not be updated: '+error.message);return;}
+  setConversations(old=>old.map(row=>row.id===activeId?{...row,pinned_message_id:message?.id??null}:row));
+ }
  return <section className="community-messaging">
   <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
   <div className="community-inbox-layout">
@@ -179,7 +201,8 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    </aside>
    <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
-     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=><div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className={"community-message-bubble"+(message.body==="This message was delete by app admin."?" community-message-deleted":"")}><p>{message.body==="This message was delete by app admin."?<strong><em>{message.body}</em></strong>:message.body}</p>{message.body!=="This message was delete by app admin."&&<small>{timeLabel(message.created_at)}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}</div></div>):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
+     {active.pinned_message_id&&messages.some(m=>m.id===active.pinned_message_id)&&<div className="community-pinned-message"><Pin size={15}/><span><b>Pinned message</b><small>{messages.find(m=>m.id===active.pinned_message_id)?.body}</small></span><button type="button" onClick={()=>void setPinnedMessage(null)}>Unpin</button></div>}
+     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===userId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
    </div>
