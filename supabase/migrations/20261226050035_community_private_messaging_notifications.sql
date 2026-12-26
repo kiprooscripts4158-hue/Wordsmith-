@@ -35,7 +35,7 @@ create table public.community_notifications (
  created_at timestamptz not null default now(),
  read_at timestamptz,
  constraint community_notifications_context_check check (
-  (kind in ('reaction','comment') and post_id is not null and conversation_id is null and message_id is null)
+  (kind in ('follow','reaction','comment') and post_id is not null and conversation_id is null and message_id is null)
   or (kind = 'follow' and post_id is null and conversation_id is null and message_id is null)
   or (kind = 'message' and conversation_id is not null and message_id is not null and post_id is null)
  )
