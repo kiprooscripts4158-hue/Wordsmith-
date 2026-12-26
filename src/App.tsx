@@ -274,10 +274,19 @@ export default function App(){
    let lastError:unknown=null;
    for(let attempt=0;attempt<4;attempt++){
     try{
-     const {data,error}=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at,series_id,part_number,series_title,series_status').order('published_at',{ascending:false}).limit(60);
-     if(error)throw error;
+     // First request the complete catalogue shape. If a non-transient schema/cache
+     // mismatch affects optional series metadata, retry with the stable core columns.
+     let result=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at,series_id,part_number,series_title,series_status').order('published_at',{ascending:false}).limit(60);
+     if(result.error&&!transient(result.error)){
+      console.warn('WORDSMITH full catalogue query failed; retrying core catalogue fields',result.error);
+      const fallback=await supabase.from('published_works').select('work_id,title,category,author,summary,body,cover,published_at').order('published_at',{ascending:false}).limit(60);
+      if(!fallback.error)result={data:(fallback.data??[]).map(row=>({...row,series_id:null,part_number:null,series_title:null,series_status:null})),error:null,count:fallback.count,status:fallback.status,statusText:fallback.statusText};
+      else throw new Error('Full catalogue query failed: '+result.error.message+'; core catalogue fallback failed: '+fallback.error.message);
+     }
+     if(result.error)throw result.error;
      if(requestId!==catalogueRequestRef.current)return;
-     const live=(data??[]) as PublishedWork[];
+     const live=(result.data??[]) as PublishedWork[];
+     if(!Array.isArray(live))throw new Error('The catalogue service returned an unexpected response format.');
      if(!live.length){
       setCatalogueError('The catalogue service returned no published works. WORDSMITH has not confirmed that the library is empty, so existing saved works have been preserved while the next refresh is scheduled.');
       if(cachedWorks.length)setWorks(cachedWorks);
@@ -302,7 +311,8 @@ export default function App(){
   }catch(error){
    if(requestId!==catalogueRequestRef.current)return;
    console.warn('WORDSMITH catalogue request failed',error);
-   setCatalogueError('The live library could not be refreshed. '+(cachedWorks.length?'Your last saved catalogue is still available while the connection recovers.':'A saved catalogue is not available on this device yet. The library has not been marked empty.'));
+   const detail=error instanceof Error?error.message:(typeof error==='object'&&error!==null&&'message' in error?String((error as {message:unknown}).message):String(error??'Unknown catalogue error'));
+   setCatalogueError('The live library could not be refreshed. '+(cachedWorks.length?'Your last saved catalogue is still available while the connection recovers.':'A saved catalogue is not available on this device yet. The library has not been marked empty.')+' Diagnostic: '+detail);
    setWorks(current=>current.length?current:cachedWorks);
   }finally{
    if(requestId===catalogueRequestRef.current){catalogueLoadingRef.current=false;setLoading(false);}
