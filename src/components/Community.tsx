@@ -267,6 +267,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
     }else{notify('A private conversation could not be started: '+created.error.message);return;}
    }else conversationId=created.data.id;
   }
+  if(!conversationId){notify('A private conversation could not be opened. Please try again.');return;}
   setInitialConversationId(conversationId);
   changeSection('messages');
  };
