@@ -2267,6 +2267,16 @@ body{background:var(--ws-night)}
  .community-message-compose button{padding:0 10px}
 }
 
+/* Literary Workshop: public, structured peer critique using existing community posts and comments. */
+.community-workshop-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 auto 24px;padding:22px 24px;border:1px solid #d8cfbd;border-left:4px solid #9c8058;border-radius:9px;background:linear-gradient(115deg,rgba(197,174,135,.16),rgba(197,174,135,.04));max-width:1080px}
+.community-workshop-banner>div{min-width:0;max-width:720px}
+.community-workshop-banner h3{margin:5px 0 7px;font-family:Georgia,serif;font-size:clamp(21px,2.5vw,29px);font-weight:500}
+.community-workshop-banner p{margin:0 0 8px;color:var(--muted,#777);line-height:1.55}
+.community-workshop-banner small{font-size:11px;color:var(--muted,#777)}
+.community-workshop-banner button{flex:0 0 auto;white-space:nowrap}
+.site-shell.theme-dark .community-workshop-banner{border-color:#4a493d;background:linear-gradient(115deg,rgba(190,163,116,.12),rgba(190,163,116,.035))}
+@media(max-width:680px){.community-workshop-banner{align-items:flex-start;flex-direction:column;padding:17px;gap:14px}.community-workshop-banner button{width:100%;justify-content:center}.community-feed-filters{flex-wrap:wrap}}
+
 /* Screen-reader-only labels remain available without adding visible toolbar clutter. */
 .community-redesign .sr-only{
  position:absolute!important;
