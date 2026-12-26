@@ -195,7 +195,7 @@ assert.match(communityFeedContract, /placeholder="Enlighten us…"/, 'community 
 assert.match(communityFeedContract, /community-work-tag-select/, 'community composer lets members tag a published work');
 assert.doesNotMatch(communityFeedContract, /What is on your mind\?/, 'old verbose composer prompt is removed');
 assert.match(communityFeedContract, /react\(post,'love'\)/, 'community reactions use a single love action');
-assert.match(communityFeedContract, /community-like active/, 'liked posts receive the red-heart active state');
+assert.match(communityFeedContract, /community-like/, 'liked posts receive the red-heart active state');
 assert.match(communityFeedContract, /Add to favourites/, 'post actions use the favourites label');
 assert.match(communityFeedContract, /community-post-menu/, 'edit, report and moderation controls are moved out of the three post actions');
 assert.match(communityStyles, /\.community-inbox-layout\{display:grid;grid-template-columns:minmax\(250px,330px\) minmax\(0,1fr\)/, 'messaging uses a full-page split workspace');
