@@ -32,6 +32,9 @@ const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobil
 const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation layout:'));
 
 const checks = [
+  ['Uninstalled signed-in members receive a prominent install invitation once per browser session', app.includes('installInviteOpen&&!isInstalled&&uid') && app.includes('wordsmith-install-invite-dismissed:') && app.includes('setTimeout(()=>setInstallInviteOpen(true),1100)') && app.includes('Install WORDSMITH') && app.includes('dismissInstallInvite')],
+  ['Native installation acceptance closes the invitation and installed-app detection suppresses it', app.includes("choice.outcome==='accepted'") && app.includes('setInstallInviteOpen(false)') && app.includes('if(!uid||isInstalled)return') && app.includes("window.addEventListener('appinstalled',update)")],
+
   ['Offline reading activity is queued in IndexedDB v3 and survives until a confirmed sync', offlineLibrary.includes('DB_VERSION=3') && offlineLibrary.includes("const ACTIVITY_STORE='reading-activity'") && offlineLibrary.includes('queueReadingActivity') && offlineLibrary.includes('getPendingReadingActivity') && offlineLibrary.includes('removePendingReadingActivity')],
   ['Reading sessions sync idempotently when connectivity returns and only count visible reading time', app.includes("from('reading_activity_events').upsert(event,{onConflict:'id',ignoreDuplicates:true})") && app.includes("document.visibilityState==='visible'") && app.includes("window.addEventListener('online',onOnline)") && app.includes('lastReaderInteractionRef.current<5*60*1000')],
   ['Reading streak displays a five-minute daily goal, current streak, longest streak and a calendar', readingStreak.includes('Daily goal: 5 min') && readingStreak.includes('Current streak') && readingStreak.includes('Longest streak') && readingStreak.includes('reading-streak-calendar')],
