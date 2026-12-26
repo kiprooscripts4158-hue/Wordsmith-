@@ -253,7 +253,10 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
  },[userId,loadUnreadNotifications,loadUnreadMessages]);
- const changeSection=(next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');};
+ const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');},[onTabChange]);
+ const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
+ const goDiscover=useCallback(()=>changeSection('discover'),[changeSection]);
+ const refreshUnreadNotifications=useCallback(()=>{void loadUnreadNotifications();},[loadUnreadNotifications]);
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
   const participantOne=userId<memberId?userId:memberId;
@@ -282,7 +285,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
   <nav className="community-primary-tabs" aria-label="Community sections">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;return <button key={item.id} className={section===item.id?'active':''} onClick={()=>changeSection(item.id)}><Icon size={16}/><span>{item.label}</span>{count>0&&<i>{count>99?'99+':count}</i>}</button>;})}</nav>
   {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
   {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
-  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} onFindMember={()=>changeSection('discover')} onNotificationRead={()=>void loadUnreadNotifications()} />}
+  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={goDiscover} onNotificationRead={refreshUnreadNotifications} />}
   {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
   {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
  </section>;
