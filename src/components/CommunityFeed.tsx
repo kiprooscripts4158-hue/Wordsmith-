@@ -9,7 +9,6 @@ type CommentRow = { id:string; post_id:string; author_id:string; body:string; cr
 type ReportRow = { id:string; post_id:string; reporter_id:string; reason:string; details:string; created_at:string; postBody:string; reporterName:string };
 type Post = PostRow & { authorName:string; authorPhoto:string; workTitle:string; workAuthor:string; reactions:Record<string,number>; myReaction:string; saved:boolean; following:boolean; commentCount:number };
 type Tab = 'for-you'|'following'|'saved'|'mine'|'moderation'|'quotes'|'workshop';
-const REACTIONS = [{value:'love',label:'Love',icon:Heart}];
 const REPORT_REASONS = [
  {value:'spam',label:'Spam or promotion'},
  {value:'harassment',label:'Harassment'},
@@ -170,13 +169,6 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
    ?await supabase.from('community_reactions').delete().eq('post_id',post.id).eq('user_id',userId)
    :await supabase.from('community_reactions').upsert({post_id:post.id,user_id:userId,reaction},{onConflict:'post_id,user_id'});
   if(error)notify('Reaction could not be saved: '+error.message);else void loadFeed();
- }
- async function toggleFollow(post:Post){
-  if(!supabase||post.author_id===userId)return;
-  const {error}=post.following
-   ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',post.author_id)
-   :await supabase.from('community_follows').insert({follower_id:userId,followed_id:post.author_id});
-  if(error)notify('Follow action failed: '+error.message);else void loadFeed();
  }
  async function toggleSave(post:Post){
   if(!supabase)return;
