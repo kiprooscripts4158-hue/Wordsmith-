@@ -74,3 +74,33 @@ self.addEventListener('fetch',event=>{
   })());
  }
 });
+
+self.addEventListener('push',event=>{
+ let payload={};
+ try{payload=event.data?event.data.json():{};}catch{payload={body:event.data?.text()||''};}
+ const title=payload.title||'WORDSMITH';
+ const options={
+  body:payload.body||'You have an update from WORDSMITH.',
+  icon:payload.icon||'/icon.svg',
+  badge:payload.badge||'/icon.svg',
+  image:payload.image||undefined,
+  tag:payload.tag||undefined,
+  data:{url:payload.url||'/'},
+  renotify:true,
+  silent:false,
+  vibrate:[100,50,100]
+ };
+ event.waitUntil(self.registration.showNotification(title,options));
+});
+
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const raw=event.notification.data?.url||'/';
+ let target='/';
+ try{const parsed=new URL(raw,self.location.origin);if(parsed.origin===self.location.origin)target=parsed.pathname+parsed.search+parsed.hash;}catch{/* Ignore malformed notification destinations. */}
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async windows=>{
+  const existing=windows.find(client=>new URL(client.url).origin===self.location.origin);
+  if(existing){await existing.navigate(target);return existing.focus();}
+  return self.clients.openWindow(target);
+ }));
+});
