@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Share2, Download, UserRound, Sun, Moon, Trash2, Home, Users, Settings2 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
-import { getOfflineWorks, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
+import { getOfflineWorks, getCatalogueSnapshot, saveCatalogueSnapshot, hasOfflineWork, removeOfflineWork, saveOfflineWork } from './lib/offlineLibrary';
 const CreativeStudio=lazy(()=>import('./components/CreativeStudio'));
 const Community=lazy(()=>import('./components/Community'));
 const ForbiddenPanel=lazy(()=>import('./components/ForbiddenPanel'));
@@ -242,7 +242,11 @@ export default function App(){
   const requestId=++catalogueRequestRef.current;
   catalogueLoadingRef.current=true;
   setLoading(true);
-  const offline=(await getOfflineWorks().catch(()=>[])) as PublishedWork[];
+  const [offlineResult,snapshotResult]=await Promise.all([getOfflineWorks().catch(()=>[]),getCatalogueSnapshot().catch(()=>null)]);
+  const offline=offlineResult as PublishedWork[];
+  const cached=snapshotResult?.works as PublishedWork[]|undefined;
+  const cachedWorks=[...(cached??[]),...offline.filter(work=>!(cached??[]).some(item=>item.work_id===work.work_id))];
+  if(cachedWorks.length){setWorks(cachedWorks);setLoading(false);}
   const transient=(error:unknown)=>{
    const message=error instanceof Error?error.message:String(error??'');
    const status=typeof error==='object'&&error!==null&&'status' in error?Number((error as {status?:unknown}).status):0;
@@ -259,6 +263,7 @@ export default function App(){
      const live=(data??[]) as PublishedWork[];
      const liveIds=new Set(live.map(w=>w.work_id));
      setWorks([...live,...offline.filter(w=>!liveIds.has(w.work_id))]);
+     void saveCatalogueSnapshot(live).catch(cacheError=>console.warn('WORDSMITH catalogue snapshot could not be saved',cacheError));
      setCatalogueError('');
      setNotice(current=>current.startsWith('Catalogue error:')||current.startsWith('The catalogue is unavailable')?'':current);
      return;
@@ -275,8 +280,8 @@ export default function App(){
   }catch(error){
    if(requestId!==catalogueRequestRef.current)return;
    console.warn('WORDSMITH catalogue request failed',error);
-   setCatalogueError('The library is temporarily unavailable. Please try again shortly.');
-   setWorks(current=>current.length?current:offline);
+   setCatalogueError('The live library could not be refreshed. '+(cachedWorks.length?'Your last saved catalogue is still available while the connection recovers.':'A saved catalogue is not available on this device yet. The library has not been marked empty.'));
+   setWorks(current=>current.length?current:cachedWorks);
   }finally{
    if(requestId===catalogueRequestRef.current){catalogueLoadingRef.current=false;setLoading(false);}
   }
@@ -285,10 +290,14 @@ export default function App(){
   if(!catalogueError)return;
   let active=true;
   const recover=()=>{if(active&&navigator.onLine&&!document.hidden&&!catalogueLoadingRef.current)void loadCatalogue();};
-  const timer=window.setTimeout(recover,2500);
+  let timer:ReturnType<typeof window.setTimeout>;
+  let delay=15000;
+  const schedule=()=>{timer=window.setTimeout(async()=>{if(active&&navigator.onLine&&!document.hidden&&!catalogueLoadingRef.current)await loadCatalogue();if(active){delay=Math.min(delay*2,120000);schedule();}},delay);};
+  schedule();
   const onOnline=()=>{if(active&&!catalogueLoadingRef.current)void loadCatalogue();};
-  window.addEventListener('online',onOnline);
-  return()=>{active=false;window.clearTimeout(timer);window.removeEventListener('online',onOnline);};
+  const onVisible=()=>{if(active&&!document.hidden&&!catalogueLoadingRef.current)void loadCatalogue();};
+  window.addEventListener('online',onOnline);document.addEventListener('visibilitychange',onVisible);
+  return()=>{active=false;window.clearTimeout(timer);window.removeEventListener('online',onOnline);document.removeEventListener('visibilitychange',onVisible);};
  },[catalogueError,loadCatalogue]);
  useEffect(()=>{
   const syncReaderFromLocation=async()=>{
@@ -819,7 +828,7 @@ export default function App(){
     <div className="catalogue-bar"><div><span className="eyebrow">{activeShelf==='All'?'THE COLLECTION':'THE '+activeShelf.toUpperCase()+' COLLECTION'}</span><h3>{activeShelf==='All'?'Browse the whole library':activeGenre==='All'?activeShelf+' · All genres':FORM_GENRES[activeShelf].find(g=>g.value===activeGenre)?.label??activeShelf}</h3></div><button className="browse-all" onClick={()=>{setActiveShelf('All');setActiveGenre('All');setPortal('home');}}>View all works <ArrowRight size={15}/></button></div>
     <div className="catalogue-controls"><div className="catalogue-result-count" aria-live="polite">{searching?'Searching the library…':filtered.length+' '+(filtered.length===1?'published work':'published works')}</div><div className="catalogue-sort" role="group" aria-label="Sort published works"><span>Sort</span>{searchResults!==null&&<button type="button" className={catalogueSort==='relevance'?'active':''} aria-pressed={catalogueSort==='relevance'} onClick={()=>setCatalogueSort('relevance')}>Relevance</button>}<button type="button" className={catalogueSort==='newest'?'active':''} aria-pressed={catalogueSort==='newest'} onClick={()=>setCatalogueSort('newest')}>Newest</button><button type="button" className={catalogueSort==='title'?'active':''} aria-pressed={catalogueSort==='title'} onClick={()=>setCatalogueSort('title')}>Title A-Z</button><button type="button" className={catalogueSort==='author'?'active':''} aria-pressed={catalogueSort==='author'} onClick={()=>setCatalogueSort('author')}>Author A-Z</button></div>{(activeShelf!=='All'||activeGenre!=='All'||query.trim())&&<button type="button" className="catalogue-clear" onClick={()=>{setQuery('');setSearchResults(null);setActiveShelf('All');setActiveGenre('All');}}>Clear filters</button>}</div>
     {!hasSupabaseConfig&&<div className="notice" role="status">The library is temporarily unavailable. Please try again shortly.</div>}
-    {catalogueError&&<div className="catalogue-error" role="alert"><div><b>The library could not be refreshed.</b><p>{catalogueError}</p><small>{works.length?'Your last successfully loaded shelf is still available.':'The catalogue has not confirmed that the library is empty.'}</small></div><button type="button" className="quiet" onClick={()=>void loadCatalogue()} disabled={loading}>{loading?'Retrying…':'Try again'}</button></div>}
+    {catalogueError&&<div className="catalogue-error" role="alert"><div><b>The library could not be refreshed.</b><p>{catalogueError}</p><small>{works.length?'Showing the last saved catalogue. It will refresh automatically when the connection returns.':'The catalogue has not confirmed that the library is empty.'}</small></div><button type="button" className="quiet" onClick={()=>void loadCatalogue()} disabled={loading}>{loading?'Retrying…':'Try again'}</button></div>}
     {loading&&!works.length?<p className="muted" role="status">Opening the shelves…</p>:filtered.length?portal==='home'?<div className="editorial-contents-list home-catalogue-list">{filtered.map((w,index)=><article className="editorial-contents-row" key={w.work_id}><span className="editorial-contents-number">{String(index+1).padStart(2,'0')}</span><button className="editorial-contents-cover" onClick={()=>openWork(w)} aria-label={'Read '+w.title}>{w.cover?<img src={w.cover} alt=""/>:<BookOpen size={19}/>}</button><div className="editorial-contents-copy"><span>{w.category}</span>{w.series_id&&<small className={w.series_status==='completed'?'series-inline-status complete':'series-inline-status ongoing'}>{w.series_status==='completed'?'SERIES COMPLETE':'TO BE CONTINUED'} · Part {w.part_number}</small>}<button onClick={()=>openWork(w)}>{w.title}</button><small>By {w.author}</small><p>{w.summary}</p></div><button className="editorial-contents-open" onClick={()=>openWork(w)} aria-label={'Open '+w.title}><ArrowRight size={18}/></button></article>)}</div>:<div className="work-grid">{filtered.map(w=><button className="work-card" key={w.work_id} onClick={()=>openWork(w)}><div className="cover">{w.cover?<img src={w.cover} alt={w.title}/>:<div className="cover-placeholder"><BookOpen size={34}/><span>WORDSMITH</span></div>}<span className="category">{w.category}</span></div><div className="work-meta"><h3>{w.title}</h3><p>by {w.author}</p>{w.series_id&&<small className={w.series_status==='completed'?'series-inline-status complete':'series-inline-status ongoing'}>{w.series_status==='completed'?'SERIES COMPLETE':'TO BE CONTINUED'} · Part {w.part_number}</small>}<small>{w.summary}</small></div></button>)}</div>:loading?<p className="muted" role="status">Refreshing the shelves…</p>:catalogueError?null:<div className="empty"><Library size={28}/><h3>{activeShelf==='All'?'The shelves are waiting.':'The '+activeShelf.toLowerCase()+' shelf is waiting.'}</h3><p>{query?'No works match that search yet. Try another title or browse all works.':activeGenre!=='All'?'No published works in this genre yet.':'Published works in this section will appear here as they are added to the library.'}</p></div>}
     </>}
    </section>}
