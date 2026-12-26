@@ -156,6 +156,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
     if(payload.eventType==='INSERT'&&row?.id&&row.sender_id!==userId){const now=new Date().toISOString();void supabase!.from('community_message_receipts').upsert({message_id:row.id,user_id:userId,delivered_at:now},{onConflict:'message_id,user_id',ignoreDuplicates:true}).then(()=>supabase!.from('community_message_receipts').update({delivered_at:now}).eq('message_id',row.id!).eq('user_id',userId).is('delivered_at',null));}
     if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==userId&&document.visibilityState==='visible')void markConversationRead(activeId);}
    })
+   .on('postgres_changes',{event:'*',schema:'public',table:'community_conversations'},()=>void loadConversations())
    .on('postgres_changes',{event:'*',schema:'public',table:'community_message_receipts'},()=>{if(activeId)void loadMessages(activeId);})
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
