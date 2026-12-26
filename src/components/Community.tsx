@@ -222,6 +222,32 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
  const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [unreadMessages,setUnreadMessages]=useState(0);
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
+ const loadUnreadNotifications=useCallback(async()=>{
+  if(!supabase)return;
+  const {count,error}=await supabase.from('community_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',userId).is('read_at',null);
+  if(!error)setUnreadNotifications(count??0);
+ },[userId]);
+ const loadUnreadMessages=useCallback(async()=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.from('community_conversations').select('id,last_message_at,last_message_sender_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId);
+  if(error)return;
+  const rows=data??[];
+  if(!rows.length){setUnreadMessages(0);return;}
+  const {data:reads}=await supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',userId).in('conversation_id',rows.map(x=>x.id));
+  const readMap=new Map((reads??[]).map(x=>[x.conversation_id,x.last_read_at]));
+  const unread=rows.filter(row=>row.last_message_at&&row.last_message_sender_id!==userId&&(!readMap.get(row.id)||new Date(row.last_message_at)>new Date(readMap.get(row.id)!))).length;
+  setUnreadMessages(unread);
+ },[userId]);
+ useEffect(()=>{
+  void loadUnreadNotifications();
+  void loadUnreadMessages();
+  if(!supabase)return;
+  const channel=supabase.channel('wordsmith-community-badges-'+userId)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_notifications',filter:'recipient_id=eq.'+userId},()=>void loadUnreadNotifications())
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},()=>void loadUnreadMessages())
+   .subscribe();
+  return()=>{void supabase?.removeChannel(channel);};
+ },[userId,loadUnreadNotifications,loadUnreadMessages]);
  const changeSection=(next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');};
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
