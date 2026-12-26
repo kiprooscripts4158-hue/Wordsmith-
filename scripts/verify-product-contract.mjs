@@ -187,3 +187,19 @@ assert.match(pushFunction, /get_wordsmith_push_runtime_secrets/, 'dispatcher ret
 assert.match(pushFunction, /x-wordsmith-push-token/, 'dispatcher verifies its private invocation token');
 assert.doesNotMatch(pushFunction, /L-C320amqtO8xQ82Br7npV518Trs5nuSzYQoZpe7HkM/, 'private VAPID key is never committed to source');
 console.log('Web Push database, queue, security and delivery contracts passed.');
+
+const communityFeedContract = readFileSync('src/components/CommunityFeed.tsx', 'utf8');
+const communityContract = readFileSync('src/components/Community.tsx', 'utf8');
+const communityStyles = readFileSync('src/styles.css', 'utf8');
+assert.match(communityFeedContract, /placeholder="Enlighten us…"/, 'community composer uses the concise Enlighten us prompt');
+assert.match(communityFeedContract, /community-work-tag-select/, 'community composer lets members tag a published work');
+assert.doesNotMatch(communityFeedContract, /What is on your mind\?/, 'old verbose composer prompt is removed');
+assert.match(communityFeedContract, /react\(post,'love'\)/, 'community reactions use a single love action');
+assert.match(communityFeedContract, /community-like active/, 'liked posts receive the red-heart active state');
+assert.match(communityFeedContract, /Add to favourites/, 'post actions use the favourites label');
+assert.match(communityFeedContract, /community-post-menu/, 'edit, report and moderation controls are moved out of the three post actions');
+assert.match(communityStyles, /\.community-inbox-layout\{display:grid;grid-template-columns:minmax\(250px,330px\) minmax\(0,1fr\)/, 'messaging uses a full-page split workspace');
+assert.match(communityStyles, /\.community-message-history\{display:flex;flex:1;min-height:0;max-height:none/, 'message history fills the available page height');
+assert.match(communityStyles, /\.community-notification-list\{display:grid;grid-template-columns:repeat\(auto-fit/, 'notifications use a full-width responsive layout');
+assert.doesNotMatch(communityContract, /One-to-one conversations with other WORDSMITH members\./, 'messages page removes unnecessary explanatory copy');
+console.log('Community calm-layout, concise composer, and three-action post contracts passed.');
