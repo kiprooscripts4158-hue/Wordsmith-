@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, Flag, Heart, MessageCircle, Search, Send, ShieldCheck, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff } from 'lucide-react';
+import { Bookmark, Flag, Heart, MessageCircle, Search, Send, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type PostRow = { id:string; author_id:string; post_type:string; body:string; work_id:string|null; status:string; created_at:string };
