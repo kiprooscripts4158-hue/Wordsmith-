@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const app = readFileSync('src/App.tsx', 'utf8');
+const supabaseConfig = readFileSync('src/lib/supabase.ts', 'utf8');
 const studio = readFileSync('src/components/CreativeStudio.tsx', 'utf8');
 const community = readFileSync('src/components/Community.tsx', 'utf8');
 const forbidden = readFileSync('src/components/ForbiddenPanel.tsx', 'utf8');
@@ -32,6 +33,7 @@ const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobil
 const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation layout:'));
 
 const checks = [
+  ['Production Supabase client has a safe public fallback when Vite deployment variables are missing', supabaseConfig.includes('https://iqzekkiikzszwepuxrkl.supabase.co') && supabaseConfig.includes('sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA') && supabaseConfig.includes('VITE_SUPABASE_PUBLISHABLE_KEY') && !supabaseConfig.includes('SERVICE_ROLE')],
   ['Uninstalled signed-in members receive a prominent install invitation once per browser session', app.includes('installInviteOpen&&!isInstalled&&uid') && app.includes('wordsmith-install-invite-dismissed:') && app.includes('setTimeout(()=>setInstallInviteOpen(true),1100)') && app.includes('Install WORDSMITH') && app.includes('dismissInstallInvite')],
   ['Native installation acceptance closes the invitation and installed-app detection suppresses it', app.includes("choice.outcome==='accepted'") && app.includes('setInstallInviteOpen(false)') && app.includes('if(!uid||isInstalled)return') && app.includes("window.addEventListener('appinstalled',update)")],
 
