@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, Circle, LoaderCircle } from 'lucide-react';
+import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, LoaderCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import CommunityFeed from './CommunityFeed';
 import QuoteWall from './QuoteWall';
@@ -55,7 +55,7 @@ function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(mess
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void}){
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -140,7 +140,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   setSending(false);
  }
  return <section className="community-messaging">
-  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3><p>One-to-one conversations with other WORDSMITH members.</p></div><button className="quiet" onClick={onConversationOpened}><UserPlus size={15}/> Find a member</button></div>
+  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3><p>One-to-one conversations with other WORDSMITH members.</p></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
   <div className="community-inbox-layout">
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
@@ -236,7 +236,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
   <nav className="community-primary-tabs" aria-label="Community sections">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;return <button key={item.id} className={section===item.id?'active':''} onClick={()=>changeSection(item.id)}><Icon size={16}/><span>{item.label}</span>{count>0&&<i>{count>99?'99+':count}</i>}</button>;})}</nav>
   {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
   {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
-  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} />}
+  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} onFindMember={()=>changeSection('discover')} />}
   {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
   {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
  </section>;
