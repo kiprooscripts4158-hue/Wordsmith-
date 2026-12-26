@@ -12,7 +12,7 @@ type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comm
 const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
 const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
 
-function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(message:string)=>void;onMessage:(memberId:string)=>void}){
+function CommunityDiscover({userId,notify,onMessage,onlineMemberIds}:{userId:string;notify:(message:string)=>void;onMessage:(memberId:string)=>void;onlineMemberIds:string[]}){
  const [profiles,setProfiles]=useState<Profile[]>([]);
  const [following,setFollowing]=useState<string[]>([]);
  const [search,setSearch]=useState('');
@@ -47,7 +47,7 @@ function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(mess
   <div className="community-section-intro"><div><span className="eyebrow">THE PEOPLE BEHIND THE WORDS</span><h3>Find your circle</h3><p>Discover readers and writers, follow the voices you value, and start a private conversation.</p></div><span className="community-count">{profiles.length} members</span></div>
   <label className="community-directory-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search names, biographies or interests"/></label>
   {loading?<div className="community-loading"><span/><span/><span/></div>:visible.length?<div className="community-member-grid">{visible.map(member=><article className="community-member-card" key={member.user_id}>
-   <div className="community-member-top">{member.photo?<img src={member.photo} alt=""/>:<span className="community-member-avatar">{displayName(member).slice(0,1).toUpperCase()}</span>}<div><b>{displayName(member)}</b><small>WORDSMITH member</small></div></div>
+   <div className="community-member-top">{member.photo?<img src={member.photo} alt=""/>:<span className="community-member-avatar">{displayName(member).slice(0,1).toUpperCase()}</span>}<div><b>{displayName(member)}</b><small className={onlineMemberIds.includes(member.user_id)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(member.user_id)?'Online':'Offline'}</small></div></div>
    {member.bio&&<p>{member.bio}</p>}
    {member.interests&&<small className="community-member-interests">{member.interests}</small>}
    <div className="community-member-actions"><button className="quiet" onClick={()=>void toggleFollow(member)} disabled={busy===member.user_id}>{busy===member.user_id?'Saving…':following.includes(member.user_id)?'Following':'Follow'}</button><button className="primary" onClick={()=>onMessage(member.user_id)}><MessageCircle size={14}/> Message</button></div>
@@ -55,7 +55,7 @@ function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(mess
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onNotificationRead}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onNotificationRead:()=>void}){
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onNotificationRead,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onNotificationRead:()=>void;onlineMemberIds:string[]}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -174,11 +174,11 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
     {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
      {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
-     <span className="community-conversation-copy"><b>{c.otherName}</b><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
+     <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
     </button>):<div className="community-inbox-empty"><MessageCircle size={24}/><b>No messages yet</b><p>Visit Discover and message a reader or writer to begin.</p></div>}
    </aside>
    <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
-    {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small>Private conversation</small></div></header>
+    {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
      <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=><div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className="community-message-bubble"><p>{message.body}</p><small>{timeLabel(message.created_at)}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small></div></div>):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
@@ -245,7 +245,7 @@ function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userI
  </section>;
 }
 
-export default function Community({userId,isOwner,notify,onOpenWork,initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void}){
+export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void}){
  const [section,setSection]=useState<Section>(initialTab==='quotes'?'quotes':'feed');
  const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [unreadMessages,setUnreadMessages]=useState(0);
@@ -307,8 +307,8 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
   <nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
-   {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
-   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={goDiscover} onNotificationRead={refreshUnreadNotifications} />}
+   {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}
+   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={goDiscover} onNotificationRead={refreshUnreadNotifications} onlineMemberIds={onlineMemberIds} />}
    {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
