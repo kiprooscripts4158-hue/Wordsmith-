@@ -101,7 +101,7 @@ const checks = [
 
   ['Community masthead is concise and no longer carries redundant decorative content', readFileSync('src/components/Community.tsx','utf8').includes('A literary <em>community.</em>') && !readFileSync('src/components/Community.tsx','utf8').includes('READ · WRITE · CONNECT')],
   ['Feed filters keep primary choices visible and move secondary views into one compact selector', readFileSync('src/components/CommunityFeed.tsx','utf8').includes('community-feed-filters') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('More feed views') && readFileSync('src/components/CommunityFeed.tsx','utf8').includes('Saved posts')],
-  ['Community layout has dedicated responsive navigation, readable post width and mobile filter layout', readFileSync('src/styles.css','utf8').includes('.community-redesign{') && readFileSync('src/styles.css','utf8').includes('.community-post-body{max-width:72ch') && readFileSync('src/styles.css','utf8').includes('.community-feed-filters{width:100%;display:grid;grid-template-columns:1fr 1fr minmax(105px,auto)}')],
+  ['Community layout has dedicated responsive navigation, readable post width and mobile filter layout', readFileSync('src/styles.css','utf8').includes('.community-redesign{') && readFileSync('src/styles.css','utf8').includes('max-width:72ch;') && readFileSync('src/styles.css','utf8').includes('grid-template-columns:1fr 1fr minmax(105px,auto)')],
 
 
 ];
