@@ -11,8 +11,10 @@ export type OfflineWork = {
 };
 
 const DB_NAME='wordsmith-offline-library';
-const DB_VERSION=1;
+const DB_VERSION=2;
 const STORE='works';
+const CATALOGUE_STORE='catalogue';
+export type CatalogueSnapshot={works:OfflineWork[];refreshedAt:string};
 
 function openDatabase():Promise<IDBDatabase>{
  return new Promise((resolve,reject)=>{
@@ -21,6 +23,7 @@ function openDatabase():Promise<IDBDatabase>{
   request.onupgradeneeded=()=>{
    const db=request.result;
    if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'work_id'});
+    if(!db.objectStoreNames.contains(CATALOGUE_STORE))db.createObjectStore(CATALOGUE_STORE,{keyPath:'id'});
   };
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error??new Error('Offline library could not be opened.'));
@@ -64,6 +67,23 @@ export async function getOfflineWorks():Promise<OfflineWork[]>{
    request.onerror=()=>reject(request.error??new Error('Offline library could not be read.'));
   });
  }finally{db.close();}
+}
+
+export async function saveCatalogueSnapshot(works:OfflineWork[]):Promise<void>{
+ const db=await openDatabase();
+ try{await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction(CATALOGUE_STORE,'readwrite');tx.objectStore(CATALOGUE_STORE).put({id:'published',works,refreshedAt:new Date().toISOString()});
+  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error??new Error('The catalogue snapshot could not be saved.'));tx.onabort=()=>reject(tx.error??new Error('The catalogue snapshot save was cancelled.'));
+ });}finally{db.close();}
+}
+
+export async function getCatalogueSnapshot():Promise<CatalogueSnapshot|null>{
+ const db=await openDatabase();
+ try{return await new Promise<CatalogueSnapshot|null>((resolve,reject)=>{
+  const tx=db.transaction(CATALOGUE_STORE,'readonly');const request=tx.objectStore(CATALOGUE_STORE).get('published');
+  request.onsuccess=()=>{const row=request.result as {works?:OfflineWork[];refreshedAt?:string}|undefined;resolve(row?.works?{works:row.works,refreshedAt:row.refreshedAt??''}:null);};
+  request.onerror=()=>reject(request.error??new Error('The saved catalogue could not be read.'));
+ });}finally{db.close();}
 }
 
 export async function hasOfflineWork(workId:string):Promise<boolean>{
