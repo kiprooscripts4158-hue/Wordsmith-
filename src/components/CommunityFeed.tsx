@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, Flag, Heart, MessageCircle, Search, Send, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff, PenLine } from 'lucide-react';
+import { Bookmark, Flag, Heart, MessageCircle, Search, Send, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff, PenLine, ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 type PostRow = { id:string; author_id:string; post_type:string; body:string; work_id:string|null; status:string; created_at:string };
@@ -38,7 +38,8 @@ const REPORT_REASONS = [
 export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;initialTab?:Tab;onTabChange?:(tab:Tab)=>void}){
  void onOpenWork;
  const [tab,setTab]=useState<Tab>(initialTab);
- const changeTab=(next:Tab)=>{setTab(next);onTabChange?.(next)};
+ const [workshopView,setWorkshopView]=useState<'feed'|'request'>('feed');
+ const changeTab=(next:Tab)=>{setTab(next);setWorkshopView('feed');onTabChange?.(next)};
  const [posts,setPosts]=useState<Post[]>([]);
  const [composerOpen,setComposerOpen]=useState(false);
  const [loading,setLoading]=useState(true);
@@ -162,7 +163,7 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
  function requestCritique(){
   setEditingPost(null);setPostType('question');setWorkId('');setOwnershipConfirmed(false);
   setBody('WORDSMITH WORKSHOP REQUEST ·\n\nWork title:\nLiterary form / genre:\nExcerpt or context (share only what you are comfortable making public):\nWhat feedback would help you most?\n');
-  setComposerOpen(true);window.scrollTo({top:0,behavior:'smooth'});
+  setComposerOpen(false);setWorkshopView('request');window.scrollTo({top:0,behavior:'smooth'});
  }
  async function publishPost(){
   if(!supabase)return;
@@ -241,6 +242,18 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
   if(error)notify('Moderation action failed: '+error.message);else{notify(status==='published'?'Post approved and published.':status==='hidden'?'Post hidden from the public feed.':'Post declined.');void loadFeed();}
  }
 
+ if(workshopView==='request')return <section className="community-room community-critique-page">
+  <header className="community-critique-top"><button type="button" className="quiet" onClick={()=>{setWorkshopView('feed');setBody('');setWorkId('');setOwnershipConfirmed(false);}}><ArrowLeft size={15}/> Back to Community</button><span className="eyebrow">WORDSMITH LITERARY WORKSHOP</span></header>
+  <div className="community-critique-heading"><span className="eyebrow">A DEDICATED CRITIQUE SPACE</span><h2>Request a critique</h2><p>Give fellow readers and writers enough context to offer useful, focused feedback. Your request will appear in the Workshop, where members can respond directly.</p></div>
+  <div className="community-critique-guidance"><b>Before you submit</b><span>Requests are public to signed-in Community members. Share only excerpts you are comfortable making public, and never post someone else’s unpublished work without permission.</span></div>
+  <div className="community-composer community-critique-composer">
+   <div className="community-compose-title"><span className="eyebrow">YOUR CRITIQUE BRIEF</span><span>{wordCount.toLocaleString()} words · {body.length.toLocaleString()} characters</span></div>
+   <div className="community-choice-block"><span className="community-choice-label">Link a published work (optional)</span><select value={workId} onChange={e=>setWorkId(e.target.value)}><option value="">No published work attached</option>{works.map(w=><option key={w.work_id} value={w.work_id}>{w.title} · {w.author}</option>)}</select></div>
+   <label className="community-critique-label" htmlFor="community-critique-body">Your request and excerpt</label>
+   <textarea id="community-critique-body" rows={15} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Work title, literary form, excerpt and the feedback you need…"/>
+   <div className="community-compose-bottom"><small>Be specific about what you want reviewed: structure, character, clarity, pacing, imagery or reader response.</small><button type="button" className="quiet" onClick={()=>{setWorkshopView('feed');setBody('');setWorkId('');}}>Cancel</button><button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/>{busy?'Submitting…':'Publish critique request'}</button></div>
+  </div>
+ </section>;
  return <section className={tab==='quotes'?'community-room community-room-quotes':'community-room'}>
   <section className="community-workshop-banner"><div><span className="eyebrow">WORDSMITH LITERARY WORKSHOP</span><h3>Make your next draft stronger.</h3><p>Ask the community for focused feedback on a passage, poem, scene or story idea. Members can respond directly, and useful critiques stay attached to the request.</p><small>Workshop requests are public. Share only material you are comfortable showing other members.</small></div><button className="primary" type="button" onClick={requestCritique}><PenLine size={15}/> Request a critique</button></section>
   <div className="community-feed-heading"><div><span className="eyebrow">COMMUNITY FEED</span><h3>The conversation</h3><p>Ideas, questions and writing from WORDSMITH members.</p></div><button className="primary community-new-post" onClick={()=>setComposerOpen(value=>!value)}><Send size={14}/>{composerOpen?'Close':'Write a post'}</button></div>
