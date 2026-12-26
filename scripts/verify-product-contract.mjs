@@ -97,6 +97,7 @@ const checks = [
   ['Community has responsive discovery, inbox, notification and mobile-thread layouts', readFileSync('src/styles.css','utf8').includes('.community-member-grid') && readFileSync('src/styles.css','utf8').includes('.community-inbox-layout') && readFileSync('src/styles.css','utf8').includes('.community-notification-list') && readFileSync('src/styles.css','utf8').includes('.mobile-conversation-hidden')],
   ['Direct conversations can only be created by one of their two authenticated participants', readFileSync('supabase/migrations/20261226050506_community_conversation_insert_policy.sql','utf8').includes('created_by = (select auth.uid())') && readFileSync('supabase/migrations/20261226050506_community_conversation_insert_policy.sql','utf8').includes('participant_one = (select auth.uid())') && readFileSync('supabase/migrations/20261226050506_community_conversation_insert_policy.sql','utf8').includes('drop function public.start_community_conversation')],
 
+  ['Opening a conversation clears its message notifications as well as the unread-message marker', readFileSync('src/components/Community.tsx','utf8').includes(".eq('conversation_id',conversationId).is('read_at',null)") && readFileSync('src/components/Community.tsx','utf8').includes('onNotificationRead()')],
 
 ];
 
