@@ -1,246 +1,243 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, Flag, Heart, MessageCircle, Search, Send, ShieldCheck, Sparkles, ThumbsUp, UserPlus, Users, X, Check, EyeOff } from 'lucide-react';
+import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, Circle, LoaderCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import CommunityFeed from './CommunityFeed';
 import QuoteWall from './QuoteWall';
 
-type PostRow = { id:string; author_id:string; post_type:string; body:string; work_id:string|null; status:string; created_at:string };
-type Profile = { user_id:string; name:string; photo:string; show_name:boolean };
-type ReactionRow = { post_id:string; user_id:string; reaction:string };
-type CommentRow = { id:string; post_id:string; author_id:string; body:string; created_at:string; authorName?:string };
-type ReportRow = { id:string; post_id:string; reporter_id:string; reason:string; details:string; created_at:string; postBody:string; reporterName:string };
-type Post = PostRow & { authorName:string; authorPhoto:string; workTitle:string; workAuthor:string; reactions:Record<string,number>; myReaction:string; saved:boolean; following:boolean; commentCount:number };
-type Tab = 'for-you'|'following'|'saved'|'mine'|'moderation'|'quotes';
-const REACTIONS = [
- {value:'love',label:'Love',icon:Heart},
- {value:'powerful',label:'Powerful',icon:Sparkles},
- {value:'applause',label:'Applause',icon:ThumbsUp},
- {value:'moved',label:'Moved',icon:Heart},
- {value:'insightful',label:'Insightful',icon:Sparkles},
-];
-const TYPES = [
- {value:'thought',label:'Thought'},
- {value:'question',label:'Question'},
- {value:'experience',label:'Experience'},
- {value:'opinion',label:'Opinion'},
- {value:'poem',label:'Poem'},
- {value:'idea',label:'Idea'},
-];
-const REPORT_REASONS = [
- {value:'spam',label:'Spam or promotion'},
- {value:'harassment',label:'Harassment'},
- {value:'hate',label:'Hateful content'},
- {value:'sexual_content',label:'Sexual content'},
- {value:'violence',label:'Violence or threats'},
- {value:'copyright',label:'Copyright or plagiarism'},
- {value:'impersonation',label:'Impersonation'},
- {value:'other',label:'Other'},
-];
+type Section='feed'|'discover'|'messages'|'notifications'|'quotes';
+type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
+type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
+type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string};
+type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comment'|'message';post_id:string|null;conversation_id:string|null;message_id:string|null;created_at:string;read_at:string|null;actorName:string;actorPhoto:string;postBody:string};
+const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
+const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
 
-export default function Community({userId,isOwner,notify,onOpenWork,initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;initialTab?:Tab;onTabChange?:(tab:Tab)=>void}){
- const [tab,setTab]=useState<Tab>(initialTab);
- const changeTab=(next:Tab)=>{setTab(next);onTabChange?.(next)};
- const [posts,setPosts]=useState<Post[]>([]);
- const [loading,setLoading]=useState(true);
- const [busy,setBusy]=useState(false);
+function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(message:string)=>void;onMessage:(memberId:string)=>void}){
+ const [profiles,setProfiles]=useState<Profile[]>([]);
+ const [following,setFollowing]=useState<string[]>([]);
  const [search,setSearch]=useState('');
- const [postType,setPostType]=useState('thought');
- const [body,setBody]=useState('');
- const [editingPost,setEditingPost]=useState<string|null>(null);
- const [ownershipConfirmed,setOwnershipConfirmed]=useState(false);
- const [workId,setWorkId]=useState('');
- const [works,setWorks]=useState<{work_id:string;title:string;author:string}[]>([]);
- const [commentsFor,setCommentsFor]=useState('');
- const [comments,setComments]=useState<CommentRow[]>([]);
- const [commentDraft,setCommentDraft]=useState('');
- const [reporting,setReporting]=useState('');
- const [reportReason,setReportReason]=useState('spam');
- const [reportDetails,setReportDetails]=useState('');
- const [reports,setReports]=useState<ReportRow[]>([]);
-
- const loadFeed=useCallback(async()=>{
-  if(!supabase){setLoading(false);return;}
-  if(tab==='quotes'){setPosts([]);setLoading(false);return;}
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState('');
+ const load=useCallback(async()=>{
+  if(!supabase)return;
   setLoading(true);
-  try{
-   let authorIds:string[]=[];
-   let savedIds:string[]=[];
-   if(tab==='following'){
-    const {data,error}=await supabase.from('community_follows').select('followed_id').eq('follower_id',userId);
-    if(error)throw error;
-    authorIds=(data??[]).map(x=>x.followed_id);
-    if(!authorIds.length){setPosts([]);setLoading(false);return;}
-   }
-   if(tab==='saved'){
-    const {data,error}=await supabase.from('community_saves').select('post_id').eq('user_id',userId);
-    if(error)throw error;
-    savedIds=(data??[]).map(x=>x.post_id);
-    if(!savedIds.length){setPosts([]);setLoading(false);return;}
-   }
-   let request=supabase.from('community_posts').select('id,author_id,post_type,body,work_id,status,created_at').order('created_at',{ascending:false}).limit(40);
-   if(tab==='following')request=request.eq('status','published').in('author_id',authorIds);
-   else if(tab==='saved')request=request.eq('status','published').in('id',savedIds);
-   else if(tab==='mine')request=request.eq('author_id',userId);
-   else if(tab==='moderation'&&isOwner)request=request.eq('status','pending');
-   else request=request.eq('status','published');
-   if(search.trim())request=request.ilike('body','%'+search.trim().replace(/[%_]/g,'\\$&')+'%');
-   const {data,error}=await request;
-   if(error)throw error;
-   const rows=(data??[]) as PostRow[];
-   if(!rows.length){setPosts([]);setLoading(false);return;}
-   const ids=rows.map(x=>x.id);
-   const authors=[...new Set(rows.map(x=>x.author_id))];
-   const workIds=[...new Set(rows.map(x=>x.work_id).filter(Boolean))] as string[];
-   const [profileRes,workRes,reactionRes,commentRes,saveRes,followRes]=await Promise.all([
-    supabase.from('profiles').select('user_id,name,photo,show_name').in('user_id',authors),
-    workIds.length?supabase.from('published_works').select('work_id,title,author').in('work_id',workIds):Promise.resolve({data:[],error:null}),
-    supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id',ids),
-    supabase.from('community_comments').select('post_id').in('post_id',ids).eq('hidden',false),
-    supabase.from('community_saves').select('post_id').eq('user_id',userId).in('post_id',ids),
-    supabase.from('community_follows').select('followed_id').eq('follower_id',userId).in('followed_id',authors),
-   ]);
-   for(const result of [profileRes,workRes,reactionRes,commentRes,saveRes,followRes])if(result.error)throw result.error;
-   const profileMap=new Map<string,Profile>(((profileRes.data??[]) as Profile[]).map(p=>[p.user_id,p] as [string,Profile]));
-   const workMap=new Map<string,{work_id:string;title:string;author:string}>(((workRes.data??[]) as {work_id:string;title:string;author:string}[]).map(w=>[w.work_id,w] as [string,{work_id:string;title:string;author:string}]));
-   const reactionRows=(reactionRes.data??[]) as ReactionRow[];
-   const commentCounts=new Map<string,number>();
-   for(const c of commentRes.data??[])commentCounts.set(c.post_id,(commentCounts.get(c.post_id)||0)+1);
-   const savedSet=new Set((saveRes.data??[]).map(x=>x.post_id));
-   const followSet=new Set((followRes.data??[]).map(x=>x.followed_id));
-   setPosts(rows.map(row=>{
-    const profile=profileMap.get(row.author_id);
-    const work=row.work_id?workMap.get(row.work_id):null;
-    const own=reactionRows.find(r=>r.post_id===row.id&&r.user_id===userId);
-    const counts:Record<string,number>={};
-    for(const r of reactionRows.filter(x=>x.post_id===row.id))counts[r.reaction]=(counts[r.reaction]||0)+1;
-    return {...row,authorName:profile?.show_name===false?'Reader':profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
-   }));
-  }catch(error){notify(error instanceof Error?error.message:'The community feed could not load.');}
-  finally{setLoading(false);}
- },[tab,userId,isOwner,search,notify]);
+  const [p,f]=await Promise.all([
+   supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').neq('user_id',userId).order('name').limit(100),
+   supabase.from('community_follows').select('followed_id').eq('follower_id',userId)
+  ]);
+  if(p.error||f.error){notify('The member directory could not load: '+(p.error?.message||f.error?.message));setLoading(false);return;}
+  setProfiles((p.data??[]) as Profile[]);
+  setFollowing((f.data??[]).map(x=>x.followed_id));
+  setLoading(false);
+ },[userId,notify]);
+ useEffect(()=>{void load();},[load]);
+ const visible=useMemo(()=>profiles.filter(p=>[displayName(p),p.bio,p.interests].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),[profiles,search]);
+ async function toggleFollow(member:Profile){
+  if(!supabase)return;
+  setBusy(member.user_id);
+  const isFollowing=following.includes(member.user_id);
+  const result=isFollowing
+   ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',member.user_id)
+   :await supabase.from('community_follows').insert({follower_id:userId,followed_id:member.user_id});
+  if(result.error)notify('That follow action could not be saved: '+result.error.message);
+  else setFollowing(old=>isFollowing?old.filter(id=>id!==member.user_id):[...old,member.user_id]);
+  setBusy('');
+ }
+ return <section className="community-discover">
+  <div className="community-section-intro"><div><span className="eyebrow">THE PEOPLE BEHIND THE WORDS</span><h3>Find your circle</h3><p>Discover readers and writers, follow the voices you value, and start a private conversation.</p></div><span className="community-count">{profiles.length} members</span></div>
+  <label className="community-directory-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search names, biographies or interests"/></label>
+  {loading?<div className="community-loading"><span/><span/><span/></div>:visible.length?<div className="community-member-grid">{visible.map(member=><article className="community-member-card" key={member.user_id}>
+   <div className="community-member-top">{member.photo?<img src={member.photo} alt=""/>:<span className="community-member-avatar">{displayName(member).slice(0,1).toUpperCase()}</span>}<div><b>{displayName(member)}</b><small>WORDSMITH member</small></div></div>
+   {member.bio&&<p>{member.bio}</p>}
+   {member.interests&&<small className="community-member-interests">{member.interests}</small>}
+   <div className="community-member-actions"><button className="quiet" onClick={()=>void toggleFollow(member)} disabled={busy===member.user_id}>{busy===member.user_id?'Saving…':following.includes(member.user_id)?'Following':'Follow'}</button><button className="primary" onClick={()=>onMessage(member.user_id)}><MessageCircle size={14}/> Message</button></div>
+  </article>)}</div>:<div className="community-empty"><Users size={25}/><h3>{search?'No members match that search.':'Your circle is taking shape.'}</h3><p>{search?'Try another name or interest.':'New members with public profiles will appear here.'}</p></div>}
+ </section>;
+}
 
- useEffect(()=>{const timer=window.setTimeout(()=>void loadFeed(),250);return()=>window.clearTimeout(timer);},[loadFeed]);
- // Keep every signed-in member's feed in sync across devices without polling or manual refresh.
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void}){
+ const [conversations,setConversations]=useState<Conversation[]>([]);
+ const [activeId,setActiveId]=useState<string|null>(null);
+ const [messages,setMessages]=useState<Message[]>([]);
+ const [draft,setDraft]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [messagesLoading,setMessagesLoading]=useState(false);
+ const [sending,setSending]=useState(false);
+ const active=conversations.find(c=>c.id===activeId)||null;
+ const loadConversations=useCallback(async()=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
+  if(error){notify('Your message inbox could not load: '+error.message);setLoading(false);return;}
+  const rows=(data??[]) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
+  if(!rows.length){setConversations([]);onUnreadChange(0);setLoading(false);return;}
+  const ids=rows.map(x=>x.id);
+  const memberIds=[...new Set(rows.map(x=>x.participant_one===userId?x.participant_two:x.participant_one))];
+  const [profiles,reads,lastMessages]=await Promise.all([
+   supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').in('user_id',memberIds),
+   supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',userId).in('conversation_id',ids),
+   supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(400)
+  ]);
+  if(profiles.error||reads.error||lastMessages.error){notify('Some inbox details could not be loaded.');setLoading(false);return;}
+  const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
+  const readMap=new Map((reads.data??[]).map(x=>[x.conversation_id,x.last_read_at]));
+  const lastMap=new Map<string,Message>();
+  for(const message of (lastMessages.data??[]) as Message[])if(!lastMap.has(message.conversation_id))lastMap.set(message.conversation_id,message);
+  const result=rows.map(row=>{
+   const otherId=row.participant_one===userId?row.participant_two:row.participant_one;
+   const profile=profileMap.get(otherId);
+   const last=lastMap.get(row.id);
+   const lastRead=readMap.get(row.id);
+   const unread=Boolean(last&&last.sender_id!==userId&&(!lastRead||new Date(last.created_at)>new Date(lastRead)));
+   return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread};
+  });
+  setConversations(result);
+  onUnreadChange(result.filter(x=>x.unread).length);
+  setLoading(false);
+ },[userId,notify,onUnreadChange]);
+ const loadMessages=useCallback(async(conversationId:string)=>{
+  if(!supabase)return;
+  setMessagesLoading(true);
+  const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
+  if(error)notify('Messages could not be opened: '+error.message);
+  else setMessages((data??[]) as Message[]);
+  setMessagesLoading(false);
+ },[notify]);
+ const markConversationRead=useCallback(async(conversationId:string)=>{
+  if(!supabase)return;
+  const now=new Date().toISOString();
+  const {error}=await supabase.from('community_conversation_reads').upsert({conversation_id:conversationId,user_id:userId,last_read_at:now},{onConflict:'conversation_id,user_id'});
+  if(error)notify('Read status could not be updated: '+error.message);
+  else setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
+ },[userId,notify]);
+ const openConversation=useCallback(async(conversationId:string)=>{
+  setActiveId(conversationId);
+  await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
+  onConversationOpened();
+ },[loadMessages,markConversationRead,onConversationOpened]);
+ useEffect(()=>{void loadConversations();},[loadConversations]);
  useEffect(()=>{
-  const client=supabase;
-  if(!client)return;
-  const channel=client.channel('community-live-'+userId)
-   .on('postgres_changes',{event:'*',schema:'public',table:'community_posts'},()=>{void loadFeed();})
-   .on('postgres_changes',{event:'*',schema:'public',table:'community_reactions'},()=>{void loadFeed();})
-   .on('postgres_changes',{event:'*',schema:'public',table:'community_comments'},(payload)=>{
-    void loadFeed();
-    const postId=String((payload.new as {post_id?:string}|undefined)?.post_id??(payload.old as {post_id?:string}|undefined)?.post_id??'');
-    if(commentsFor&&postId===commentsFor)void loadComments(postId);
-   })
-   .subscribe();
-  return()=>{void client.removeChannel(channel);};
- },[userId,loadFeed,commentsFor]);
- useEffect(()=>{
-  if(tab!=='moderation'||!isOwner||!supabase){setReports([]);return;}
+  if(!initialConversationId)return;
   let live=true;
-  (async()=>{
-   const {data,error}=await supabase.from('community_reports').select('id,post_id,reporter_id,reason,details,created_at').eq('status','open').order('created_at',{ascending:false}).limit(60);
-   if(error){notify('Community reports could not load: '+error.message);return;}
-   const rows=(data??[]) as Omit<ReportRow,'postBody'|'reporterName'>[];
-   if(!rows.length){if(live)setReports([]);return;}
-   const [postsRes,profilesRes]=await Promise.all([
-    supabase.from('community_posts').select('id,body').in('id',[...new Set(rows.map(x=>x.post_id))]),
-    supabase.from('profiles').select('user_id,name').in('user_id',[...new Set(rows.map(x=>x.reporter_id))])
-   ]);
-   if(!live)return;
-   if(postsRes.error||profilesRes.error){notify('Report details could not be loaded.');return;}
-   const postMap=new Map((postsRes.data??[]).map((x:any)=>[x.id,x.body]));
-   const profileMap=new Map((profilesRes.data??[]).map((x:any)=>[x.user_id,x.name]));
-   setReports(rows.map(row=>({...row,postBody:postMap.get(row.post_id)||'Post no longer available.',reporterName:profileMap.get(row.reporter_id)||'WORDSMITH member'})));
-  })();
+  (async()=>{await loadConversations();if(live){await openConversation(initialConversationId);}})();
   return()=>{live=false;};
- },[tab,isOwner,notify]);
- useEffect(()=>{if(!supabase)return;supabase.from('published_works').select('work_id,title,author').order('published_at',{ascending:false}).limit(60).then(({data,error})=>{if(error)notify('Work tags could not load: '+error.message);else setWorks((data??[]) as {work_id:string;title:string;author:string}[]);});},[notify]);
+ },[initialConversationId,loadConversations,openConversation]);
+ useEffect(()=>{
+  if(!supabase)return;
+  const channel=supabase.channel('wordsmith-inbox-'+userId)
+   .on('postgres_changes',{event:'*',schema:'public',table:'community_messages'},payload=>{
+    void loadConversations();
+    const row=(payload.new||payload.old) as {conversation_id?:string}|undefined;
+    if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==userId)void markConversationRead(activeId);}
+   }).subscribe();
+  return()=>{void supabase?.removeChannel(channel);};
+ },[userId,activeId,loadConversations,loadMessages,markConversationRead]);
+ async function sendMessage(){
+  if(!supabase||!activeId||!draft.trim()||sending)return;
+  setSending(true);
+  const {error}=await supabase.from('community_messages').insert({conversation_id:activeId,sender_id:userId,body:draft.trim()});
+  if(error)notify('Your message could not be sent: '+error.message);
+  else{setDraft('');await loadMessages(activeId);await loadConversations();await markConversationRead(activeId);}
+  setSending(false);
+ }
+ return <section className="community-messaging">
+  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3><p>One-to-one conversations with other WORDSMITH members.</p></div><button className="quiet" onClick={onConversationOpened}><UserPlus size={15}/> Find a member</button></div>
+  <div className="community-inbox-layout">
+   <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
+    <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
+    {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
+     {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
+     <span className="community-conversation-copy"><b>{c.otherName}</b><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
+    </button>):<div className="community-inbox-empty"><MessageCircle size={24}/><b>No messages yet</b><p>Visit Discover and message a reader or writer to begin.</p></div>}
+   </aside>
+   <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
+    {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small>Private conversation</small></div></header>
+     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=><div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className="community-message-bubble"><p>{message.body}</p><small>{timeLabel(message.created_at)}</small></div></div>):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
+     <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
+    </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
+   </div>
+  </div>
+ </section>;
+}
 
- const wordCount=useMemo(()=>body.trim()?body.trim().split(/\s+/).length:0,[body]);
- async function publishPost(){
+function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userId:string;notify:(message:string)=>void;onNavigate:(section:'feed'|'discover'|'messages',conversationId?:string|null)=>void;onUnreadChange:(count:number)=>void}){
+ const [items,setItems]=useState<Notification[]>([]);
+ const [loading,setLoading]=useState(true);
+ const load=useCallback(async()=>{
   if(!supabase)return;
-  if(body.trim().length<2||body.trim().length>5000)return notify('A community post must be between 2 and 5,000 characters.');
-  if(postType==='poem'&&!ownershipConfirmed)return notify('Confirm that this is your original poem or that you have permission to share it.');
-  setBusy(true);
-  const result=editingPost
-   ?await supabase.from('community_posts').update({post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,updated_at:new Date().toISOString()}).eq('id',editingPost).eq('author_id',userId).select('id,status').single()
-   :await supabase.from('community_posts').insert({author_id:userId,post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,status:'published'}).select('id,status').single();
-  if(result.error||!result.data)notify(editingPost?'Your post could not be updated: '+(result.error?.message||'The post is no longer editable.'):'Your post could not be published: '+(result.error?.message||'No post record was returned.'));
-  else{setBody('');setWorkId('');setOwnershipConfirmed(false);setEditingPost(null);changeTab(result.data.status==='pending'?'mine':'for-you');notify(editingPost?'Your post has been updated.':result.data.status==='pending'?'Your post is saved privately while it is reviewed.':'Your post is now visible in the shared community feed.');}
-  setBusy(false);
- }
- async function react(post:Post,reaction:string){
+  const {data,error}=await supabase.from('community_notifications').select('id,actor_id,kind,post_id,conversation_id,message_id,created_at,read_at').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(80);
+  if(error){notify('Notifications could not load: '+error.message);setLoading(false);return;}
+  const rows=(data??[]) as Omit<Notification,'actorName'|'actorPhoto'|'postBody'>[];
+  const actorIds=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))] as string[];
+  const postIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))] as string[];
+  const [profiles,posts]=await Promise.all([
+   actorIds.length?supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').in('user_id',actorIds):Promise.resolve({data:[],error:null}),
+   postIds.length?supabase.from('community_posts').select('id,body').in('id',postIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(profiles.error||posts.error){notify('Notification details could not be loaded.');setLoading(false);return;}
+  const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
+  const postMap=new Map((posts.data??[]).map(p=>[p.id,p.body]));
+  const mapped=rows.map(row=>{const profile=row.actor_id?profileMap.get(row.actor_id):undefined;return {...row,actorName:displayName(profile),actorPhoto:profile?.photo||'',postBody:row.post_id?postMap.get(row.post_id)||'A community post': ''};});
+  setItems(mapped);
+  onUnreadChange(mapped.filter(x=>!x.read_at).length);
+  setLoading(false);
+ },[userId,notify,onUnreadChange]);
+ useEffect(()=>{void load();},[load]);
+ useEffect(()=>{
   if(!supabase)return;
-  const {error}=post.myReaction===reaction
-   ?await supabase.from('community_reactions').delete().eq('post_id',post.id).eq('user_id',userId)
-   :await supabase.from('community_reactions').upsert({post_id:post.id,user_id:userId,reaction},{onConflict:'post_id,user_id'});
-  if(error)notify('Reaction could not be saved: '+error.message);else void loadFeed();
- }
- async function toggleFollow(post:Post){
-  if(!supabase||post.author_id===userId)return;
-  const {error}=post.following
-   ?await supabase.from('community_follows').delete().eq('follower_id',userId).eq('followed_id',post.author_id)
-   :await supabase.from('community_follows').insert({follower_id:userId,followed_id:post.author_id});
-  if(error)notify('Follow action failed: '+error.message);else void loadFeed();
- }
- async function toggleSave(post:Post){
+  const channel=supabase.channel('wordsmith-notifications-'+userId)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_notifications',filter:'recipient_id=eq.'+userId},()=>void load())
+   .subscribe();
+  return()=>{void supabase?.removeChannel(channel);};
+ },[userId,load]);
+ async function open(item:Notification){
   if(!supabase)return;
-  const {error}=post.saved
-   ?await supabase.from('community_saves').delete().eq('user_id',userId).eq('post_id',post.id)
-   :await supabase.from('community_saves').insert({user_id:userId,post_id:post.id});
-  if(error)notify('Post could not be saved: '+error.message);else{notify(post.saved?'Removed from your saved posts.':'Saved privately to your library.');void loadFeed();}
- }
- async function loadComments(postId:string){
-  if(!supabase)return;
-  const {data,error}=await supabase.from('community_comments').select('id,post_id,author_id,body,created_at').eq('post_id',postId).eq('hidden',false).order('created_at',{ascending:true}).limit(100);
-  if(error){notify('Comments could not load: '+error.message);return;}
-  const rows=(data??[]) as CommentRow[];
-  const ids=[...new Set(rows.map(x=>x.author_id))];
-  const profiles=ids.length?await supabase.from('profiles').select('user_id,name,show_name').in('user_id',ids):{data:[],error:null};
-  const map=new Map<string,string>(((profiles.data??[]) as {user_id:string;name:string;show_name:boolean}[]).map(x=>[x.user_id,x.show_name===false?'Reader':x.name] as [string,string]));
-  setComments(rows.map(x=>({...x,authorName:map.get(x.author_id)||'WORDSMITH member'})));
- }
- async function openComments(post:Post){
-  if(commentsFor===post.id){setCommentsFor('');setComments([]);return;}
-  setCommentsFor(post.id);
-  await loadComments(post.id);
- }
- async function sendComment(post:Post){
-  if(!supabase||!commentDraft.trim())return;
-  const {error}=await supabase.from('community_comments').insert({post_id:post.id,author_id:userId,body:commentDraft.trim()});
-  if(error)notify('Comment could not be posted: '+error.message);
-  else{setCommentDraft('');await loadComments(post.id);void loadFeed();}
- }
- async function reportPost(post:Post){
-  if(!supabase)return;
-  const {error}=await supabase.from('community_reports').insert({post_id:post.id,reporter_id:userId,reason:reportReason,details:reportDetails.trim()});
-  if(error)notify(error.code==='23505'?'You have already reported this post.':'Report could not be submitted: '+error.message);
-  else{notify('Report sent privately to the editorial team.');setReporting('');setReportDetails('');}
- }
- async function resolveReport(report:ReportRow,decision:'reviewed'|'dismissed'|'hide'){
-  if(!supabase||!isOwner)return;
-  if(decision==='hide'){
-   const {error:hideError}=await supabase.from('community_posts').update({status:'hidden'}).eq('id',report.post_id);
-   if(hideError){notify('The reported post could not be hidden: '+hideError.message);return;}
+  if(!item.read_at){
+   const {error}=await supabase.from('community_notifications').update({read_at:new Date().toISOString()}).eq('id',item.id).eq('recipient_id',userId);
+   if(error){notify('Notification could not be marked as read: '+error.message);return;}
+   setItems(old=>old.map(x=>x.id===item.id?{...x,read_at:new Date().toISOString()}:x));
+   onUnreadChange(Math.max(0,items.filter(x=>!x.read_at).length-1));
   }
-  const {error}=await supabase.from('community_reports').update({status:decision==='hide'?'reviewed':decision}).eq('id',report.id);
-  if(error)notify('Report status could not be updated: '+error.message);
-  else{setReports(old=>old.filter(x=>x.id!==report.id));notify(decision==='hide'?'Post hidden and report reviewed.':decision==='dismissed'?'Report dismissed.':'Report marked as reviewed.');void loadFeed();}
+  if(item.kind==='message'&&item.conversation_id)onNavigate('messages',item.conversation_id);
+  else if(item.kind==='follow')onNavigate('discover');
+  else onNavigate('feed');
  }
- async function moderatePost(post:Post,status:'published'|'rejected'|'hidden'){
-  if(!supabase||!isOwner)return;
-  const {error}=await supabase.from('community_posts').update({status,updated_at:new Date().toISOString()}).eq('id',post.id);
-  if(error)notify('Moderation action failed: '+error.message);else{notify(status==='published'?'Post approved and published.':status==='hidden'?'Post hidden from the public feed.':'Post declined.');void loadFeed();}
+ async function markAllRead(){
+  if(!supabase)return;
+  const {error}=await supabase.from('community_notifications').update({read_at:new Date().toISOString()}).eq('recipient_id',userId).is('read_at',null);
+  if(error)notify('Notifications could not be marked as read: '+error.message);
+  else{setItems(old=>old.map(x=>({...x,read_at:x.read_at||new Date().toISOString()})));onUnreadChange(0);}
  }
+ const description=(item:Notification)=>item.kind==='follow'?'started following you':item.kind==='reaction'?'reacted to your post':item.kind==='comment'?'commented on your post':'sent you a private message';
+ return <section className="community-notifications">
+  <div className="community-section-intro"><div><span className="eyebrow">YOUR WORDSMITH ACTIVITY</span><h3>Notifications</h3><p>Keep up with the people responding to your work and conversations.</p></div><button className="quiet" onClick={()=>void markAllRead()} disabled={!items.some(x=>!x.read_at)}><CheckCheck size={15}/> Mark all read</button></div>
+  {loading?<div className="community-loading"><span/><span/><span/></div>:items.length?<div className="community-notification-list">{items.map(item=><button key={item.id} className={'community-notification-item'+(!item.read_at?' unread':'')} onClick={()=>void open(item)}>
+   {item.actorPhoto?<img src={item.actorPhoto} alt=""/>:<span className="community-member-avatar">{item.actorName.slice(0,1).toUpperCase()}</span>}
+   <span><b>{item.actorName}</b> {description(item)}{item.postBody&&item.kind!=='message'&&<small>{item.postBody.slice(0,110)}{item.postBody.length>110?'…':''}</small>}<time>{timeLabel(item.created_at)}</time></span>{!item.read_at&&<i/>}
+  </button>)}</div>:<div className="community-empty"><Bell size={25}/><h3>All quiet here.</h3><p>New follows, replies, reactions and messages will appear here.</p></div>}
+ </section>;
+}
 
- return <section className={tab==='quotes'?'community-room community-room-quotes':'community-room'}>
-  <div className="community-header"><div><span className="eyebrow">THE WRITERS' CIRCLE</span><h2>Community <em>Exchange.</em></h2><p>A thoughtful place to share ideas, ask questions, celebrate literature and meet the people behind the words.</p></div><span className="community-member-count"><Users size={15}/> MEMBER SPACE</span></div>
-  <div className="community-composer"><div className="community-compose-title"><span className="eyebrow">{editingPost?'EDIT PENDING POST':'START A CONVERSATION'}</span><span>{wordCount.toLocaleString()} words · {body.length.toLocaleString()} characters</span></div><div className="community-choice-block"><span className="community-choice-label">Conversation type</span><div className="community-choice-row">{TYPES.map(t=><button type="button" key={t.value} className={postType===t.value?'community-choice active':'community-choice'} onClick={()=>{setPostType(t.value);setOwnershipConfirmed(false);}}>{t.label}</button>)}</div></div><div className="community-choice-block"><span className="community-choice-label">Connect a published work (optional)</span><div className="community-choice-row"><button type="button" className={!workId?'community-choice active':'community-choice'} onClick={()=>setWorkId('')}>No work attached</button>{works.map(w=><button type="button" key={w.work_id} className={workId===w.work_id?'community-choice active':'community-choice'} onClick={()=>setWorkId(w.work_id)}>{w.title} · {w.author}</button>)}</div></div><textarea rows={4} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder={postType==='question'?'Ask a question about writing, reading or literature…':postType==='poem'?'Share a poem you wrote…':'Share something worth discussing…'}/>{postType==='poem'&&<label className="community-consent"><input type="checkbox" checked={ownershipConfirmed} onChange={e=>setOwnershipConfirmed(e.target.checked)}/> I confirm this is my original writing or I have permission to share it.</label>}<div className="community-compose-bottom"><small>Be generous with ideas. Be careful with people. Posts appear in the shared feed immediately. You can edit your own posts; reports are reviewed privately.</small>{editingPost&&<button className="quiet" onClick={()=>{setEditingPost(null);setBody('');setWorkId('');setOwnershipConfirmed(false);}}>Cancel edit</button>}<button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/> {editingPost?'Save changes':'Publish post'}</button></div></div>
-  <div className="community-toolbar"><div className="community-tabs"><button className={tab==='for-you'?'active':''} onClick={()=>changeTab('for-you')}>For you</button><button className={tab==='following'?'active':''} onClick={()=>changeTab('following')}>Following</button><button className={tab==='saved'?'active':''} onClick={()=>changeTab('saved')}>Saved</button><button className={tab==='mine'?'active':''} onClick={()=>changeTab('mine')}>My posts</button><button className={tab==='quotes'?'active':''} onClick={()=>changeTab('quotes')}>Shared passages</button>{isOwner&&<button className={tab==='moderation'?'active':''} onClick={()=>changeTab('moderation')}><ShieldCheck size={14}/> Review queue</button>}</div><div className="community-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search conversations"/></div></div>
-  {tab==='quotes'?<QuoteWall notify={notify} onOpenWork={onOpenWork}/>:<>
-  {tab==='moderation'&&isOwner&&<section className="community-report-queue"><div className="community-report-queue-head"><div><span className="eyebrow">SAFETY & TRUST</span><h3>Reported conversations</h3></div><span>{reports.length} open reports</span></div>{reports.length?reports.map(report=><article key={report.id}><div><b>{report.reporterName}</b><small>{REPORT_REASONS.find(x=>x.value===report.reason)?.label||report.reason} · {new Date(report.created_at).toLocaleDateString()}</small></div><blockquote>{report.postBody}</blockquote>{report.details&&<p>{report.details}</p>}<div className="community-moderation"><button onClick={()=>resolveReport(report,'reviewed')}>Mark reviewed</button><button onClick={()=>resolveReport(report,'dismissed')}>Dismiss</button><button onClick={()=>resolveReport(report,'hide')}><EyeOff size={14}/> Hide post</button></div></article>):<p className="muted">No open reports. Keep an eye on this queue as the community grows.</p>}</section>}
-  {loading?<div className="community-loading"><span/><span/><span/></div>:posts.length?<div className="community-feed">{posts.map(post=><article className="community-post" key={post.id}><div className="community-post-top"><div className="community-author">{post.authorPhoto?<img src={post.authorPhoto} alt=""/>:<span>{post.authorName.slice(0,1).toUpperCase()}</span>}<div><b>{post.authorName}</b><small>{new Date(post.created_at).toLocaleString()} · {post.post_type}</small></div></div>{tab==='moderation'?<span className="community-status">Awaiting review</span>:tab==='mine'&&post.status!=='published'?<span className="community-status">{post.status==='pending'?'Awaiting review':post.status}</span>:post.author_id!==userId&&<button className="community-follow" onClick={()=>toggleFollow(post)}>{post.following?'Following':<><UserPlus size={13}/> Follow</>}</button>}</div><p className="community-post-body">{post.body}</p>{post.workTitle&&<div className="community-work-tag"><span>CONNECTED WORK</span><b>{post.workTitle}</b><small>by {post.workAuthor}</small></div>}<div className="community-actions"><div className="community-reactions">{REACTIONS.map(r=>{const Icon=r.icon;return <button key={r.value} className={post.myReaction===r.value?'active':''} onClick={()=>react(post,r.value)} title={r.label}><Icon size={14}/><span>{post.reactions[r.value]||0}</span></button>;})}</div><button onClick={()=>openComments(post)}><MessageCircle size={14}/> {post.commentCount}</button><button onClick={()=>toggleSave(post)} className={post.saved?'active':''}><Bookmark size={14}/>{post.saved?'Saved':'Save'}</button>{post.author_id!==userId&&tab!=='moderation'&&<button onClick={()=>setReporting(post.id)}><Flag size={14}/> Report</button>}</div>{commentsFor===post.id&&<div className="community-comments"><div className="community-comment-compose"><textarea rows={2} maxLength={1500} value={commentDraft} onChange={e=>setCommentDraft(e.target.value)} placeholder="Add a thoughtful response…"/><button className="quiet" onClick={()=>sendComment(post)} disabled={!commentDraft.trim()}>Reply</button></div>{comments.map(c=><article key={c.id}><b>{c.authorName}</b><small>{new Date(c.created_at).toLocaleDateString()}</small><p>{c.body}</p></article>)}</div>}{post.author_id===userId&&<div className="community-moderation"><button onClick={()=>{setEditingPost(post.id);setBody(post.body);setPostType(post.post_type);setWorkId(post.work_id||'');setOwnershipConfirmed(true);window.scrollTo({top:0,behavior:'smooth'});}}>Edit post</button></div>}{tab==='moderation'&&isOwner&&<div className="community-moderation"><button onClick={()=>moderatePost(post,'published')}><Check size={14}/> Approve</button><button onClick={()=>moderatePost(post,'rejected')}><X size={14}/> Decline</button><button onClick={()=>moderatePost(post,'hidden')}><EyeOff size={14}/> Hide</button></div>}{reporting===post.id&&<div className="community-report"><div className="community-report-head"><b>Report this post</b><button onClick={()=>setReporting('')}><X size={15}/></button></div><div className="community-choice-row report-reason-choices">{REPORT_REASONS.map(r=><button type="button" key={r.value} className={reportReason===r.value?'community-choice active':'community-choice'} onClick={()=>setReportReason(r.value)}>{r.label}</button>)}</div><textarea rows={2} maxLength={1000} value={reportDetails} onChange={e=>setReportDetails(e.target.value)} placeholder="Additional details (optional)"/><button className="quiet" onClick={()=>reportPost(post)}>Send private report</button></div>}</article>)}</div>:<div className="community-empty"><Users size={26}/><h3>{tab==='following'?'Your circle is waiting.':tab==='saved'?'No saved conversations yet.':tab==='moderation'?'The review queue is clear.':tab==='mine'?'Your first post is waiting.':'A thoughtful conversation starts somewhere.'}</h3><p>{tab==='following'?'Follow writers whose work or ideas you enjoy.':tab==='saved'?'Save a useful post and it will live here.':tab==='moderation'?'No posts are awaiting moderation. Member reports are shown in the safety queue above.':'Share a thought, ask a question or start a discussion.'}</p></div>}
-
-  </>}
+export default function Community({userId,isOwner,notify,onOpenWork,initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void}){
+ const [section,setSection]=useState<Section>(initialTab==='quotes'?'quotes':'feed');
+ const [unreadNotifications,setUnreadNotifications]=useState(0);
+ const [unreadMessages,setUnreadMessages]=useState(0);
+ const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
+ const changeSection=(next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');};
+ const startMessage=async(memberId:string)=>{
+  if(!supabase)return;
+  const {data,error}=await supabase.rpc('start_community_conversation',{p_recipient_id:memberId,p_body:null});
+  if(error||!data){notify('A private conversation could not be started: '+(error?.message||'No conversation was returned.'));return;}
+  setInitialConversationId(data as string);
+  changeSection('messages');
+ };
+ const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'messages' as const,label:'Messages',icon:MessageCircle},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
+ return <section className="community-redesign">
+  <header className="community-masthead"><div><span className="eyebrow">WORDSMITH COMMUNITY</span><h2>A place for <em>literary people.</em></h2><p>Read together. Exchange ideas. Find your people.</p></div><div className="community-masthead-mark"><BookOpen size={27}/><span>READ · WRITE · CONNECT</span></div></header>
+  <nav className="community-primary-tabs" aria-label="Community sections">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;return <button key={item.id} className={section===item.id?'active':''} onClick={()=>changeSection(item.id)}><Icon size={16}/><span>{item.label}</span>{count>0&&<i>{count>99?'99+':count}</i>}</button>;})}</nav>
+  {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
+  {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
+  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} />}
+  {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
+  {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
  </section>;
 }
