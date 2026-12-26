@@ -55,7 +55,7 @@ function CommunityDiscover({userId,notify,onMessage}:{userId:string;notify:(mess
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void}){
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onNotificationRead}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onNotificationRead:()=>void}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -107,8 +107,13 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const now=new Date().toISOString();
   const {error}=await supabase.from('community_conversation_reads').upsert({conversation_id:conversationId,user_id:userId,last_read_at:now},{onConflict:'conversation_id,user_id'});
   if(error)notify('Read status could not be updated: '+error.message);
-  else setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
- },[userId,notify]);
+  else{
+   setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
+   const notificationResult=await supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
+   if(notificationResult.error)notify('Message notifications could not be marked as read: '+notificationResult.error.message);
+   else onNotificationRead();
+  }
+ },[userId,notify,onNotificationRead]);
  const openConversation=useCallback(async(conversationId:string)=>{
   setActiveId(conversationId);
   await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
@@ -277,7 +282,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,initialTab='
   <nav className="community-primary-tabs" aria-label="Community sections">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;return <button key={item.id} className={section===item.id?'active':''} onClick={()=>changeSection(item.id)}><Icon size={16}/><span>{item.label}</span>{count>0&&<i>{count>99?'99+':count}</i>}</button>;})}</nav>
   {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
   {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage}/>}
-  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} onFindMember={()=>changeSection('discover')} />}
+  {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={()=>setInitialConversationId(null)} onFindMember={()=>changeSection('discover')} onNotificationRead={()=>void loadUnreadNotifications()} />}
   {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
   {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
  </section>;
