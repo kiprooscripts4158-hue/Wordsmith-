@@ -2401,3 +2401,38 @@ body{background:var(--ws-night)}
  .site-shell.theme-dark .community-primary-tabs{top:68px}
 }
 @media(max-width:360px){.community-primary-tabs{gap:0;padding-left:2px;padding-right:2px}.community-primary-tabs button{font-size:8px}.community-primary-tabs button svg{width:16px;height:16px}}
+
+
+/* Full-page Community layout and standalone critique-request portal. */
+.community-redesign{width:100%;max-width:none;box-sizing:border-box;padding-left:clamp(12px,2vw,30px);padding-right:clamp(12px,2vw,30px)}
+.community-workspace{width:100%;max-width:none;box-sizing:border-box}
+.community-workspace .community-feed,
+.community-workspace .community-toolbar,
+.community-workspace .community-notification-list,
+.community-workspace .community-directory-search,
+.community-workshop-banner{width:100%;max-width:none;box-sizing:border-box}
+.community-workspace .community-feed{grid-template-columns:minmax(0,1fr)}
+.community-critique-page{width:100%;min-height:calc(100dvh - 170px);box-sizing:border-box;margin:0;padding:clamp(18px,3vw,42px);background:var(--surface,#f8f6f0);border:1px solid var(--line,#ded7ca);border-radius:12px}
+.community-critique-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line,#ded7ca)}
+.community-critique-top .quiet{display:inline-flex;align-items:center;gap:7px}
+.community-critique-heading{max-width:920px;margin:clamp(24px,4vw,46px) auto 22px}
+.community-critique-heading h2{margin:8px 0 10px;font:500 clamp(30px,4vw,46px)/1.08 'Playfair Display',Georgia,serif;color:var(--text,#34382f)}
+.community-critique-heading p{max-width:760px;margin:0;color:var(--muted,#777);font-size:14px;line-height:1.7}
+.community-critique-guidance{display:flex;gap:14px;align-items:flex-start;max-width:920px;margin:0 auto 18px;padding:15px 17px;border:1px solid #d8cbb6;border-left:3px solid #94774e;background:rgba(197,174,135,.12);color:var(--text,#34382f);font-size:12px;line-height:1.6}
+.community-critique-guidance b{white-space:nowrap}
+.community-critique-guidance span{color:var(--muted,#777)}
+.community-critique-composer{max-width:920px;margin:0 auto;padding:clamp(16px,2.5vw,28px)}
+.community-critique-label{display:block;margin:14px 0 8px;font-size:12px;font-weight:700;color:var(--text,#34382f)}
+.community-critique-composer textarea{min-height:300px;font:14px/1.8 'DM Sans',sans-serif}
+.community-critique-composer .community-compose-bottom{align-items:center;flex-wrap:wrap}
+.site-shell.theme-dark .community-critique-page{background:#1c211b;border-color:#42483d}
+.site-shell.theme-dark .community-critique-guidance{background:rgba(190,163,116,.1);border-color:#514b3b;color:#eee7d9}
+@media(max-width:760px){
+ .community-redesign{padding-left:10px;padding-right:10px}
+ .community-critique-page{padding:16px 12px;border-radius:8px}
+ .community-critique-top{align-items:flex-start;flex-direction:column}
+ .community-critique-guidance{flex-direction:column;gap:4px}
+ .community-critique-composer .community-compose-bottom{align-items:stretch}
+ .community-critique-composer .community-compose-bottom>*{width:100%}
+ .community-critique-composer textarea{min-height:260px}
+}
