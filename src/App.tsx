@@ -289,7 +289,7 @@ export default function App(){
  useEffect(()=>{
   if(!catalogueError)return;
   let active=true;
-  let timer:ReturnType<typeof window.setTimeout>;
+  let timer:number;
   let delay=15000;
   const schedule=()=>{timer=window.setTimeout(async()=>{if(active&&navigator.onLine&&!document.hidden&&!catalogueLoadingRef.current)await loadCatalogue();if(active){delay=Math.min(delay*2,120000);schedule();}},delay);};
   schedule();
