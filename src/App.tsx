@@ -246,7 +246,7 @@ export default function App(){
   const transient=(error:unknown)=>{
    const message=error instanceof Error?error.message:String(error??'');
    const status=typeof error==='object'&&error!==null&&'status' in error?Number((error as {status?:unknown}).status):0;
-   return error instanceof TypeError||[408,425,429,500,502,503,504,520,521,522,523,524].includes(status)||/failed to fetch|network|timeout|temporar|connection|\\b(?:408|425|429|500|502|503|504|520|521|522|523|524)\\b/i.test(message);
+   return error instanceof TypeError||[408,425,429,500,502,503,504,520,521,522,523,524].includes(status)||/failed to fetch|network|timeout|temporar|connection/i.test(message);
   };
   try{
    if(!supabase)throw new Error('The library connection is not configured in this deployment.');
