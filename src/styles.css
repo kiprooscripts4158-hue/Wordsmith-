@@ -2608,3 +2608,6 @@ body{background:var(--ws-night)}
 }
 
 .portal-main.portal-community{width:100%;max-width:none;padding-left:0;padding-right:0}
+
+.community-message-bubble.community-message-deleted{max-width:min(90%,620px);padding:9px 13px;border:1px dashed var(--line,#bdb4a4);background:transparent!important;color:var(--muted,#827968)!important;box-shadow:none}
+.community-message-bubble.community-message-deleted p{font:italic 700 12px/1.6 'DM Sans',sans-serif;text-align:center}
