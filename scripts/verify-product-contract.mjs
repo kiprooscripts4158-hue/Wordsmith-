@@ -90,8 +90,8 @@ const checks = [
   ['Service worker updates to v10 and removes every older shell cache', worker.includes('wordsmith-shell-v10') && worker.includes('key!==CACHE_NAME')],
   ['Service worker refreshes HTML and JavaScript/CSS from the network before using offline copies', worker.includes("fetch(request,{cache:'no-cache'})") && worker.includes("fetch('/',{cache:'reload'})") && worker.includes('Network first: a stale cached JavaScript bundle must never hide a production fix.')],
   ['Service worker never intercepts Supabase Auth, Data API or Storage requests', worker.includes("url.pathname.startsWith('/auth/v1/')") && worker.includes("url.pathname.startsWith('/rest/v1/')") && worker.includes("url.pathname.startsWith('/storage/v1/')")],
-  ['Desktop navigation presents the same five primary workspaces', ['Home','Read','Write','Community','Account'].every(label=>desktopNav.includes('>'+label+'</button>')) && desktopNav.split('<button').length-1===5],
-  ['Mobile navigation has five clear workspaces and no More drawer', ['Home','Read','Write','Community','Account'].every(label=>mobileNav.includes('<span>'+label+'</span>')) && mobileNav.split('<button').length-1===5 && !app.includes('mobileMoreOpen') && css.includes('grid-template-columns:repeat(5,minmax(0,1fr))')],
+  ['Desktop navigation presents the same six primary workspaces, with DM between Read and Write', ['Home','Read','DM','Write','Community','Account'].every(label=>desktopNav.includes('>'+label+'</button>')) && desktopNav.indexOf('>Read</button>')<desktopNav.indexOf('>DM</button>') && desktopNav.indexOf('>DM</button>')<desktopNav.indexOf('>Write</button>') && desktopNav.split('<button').length-1===6],
+  ['Mobile navigation has six clear workspaces, including DM between Read and Write, and no More drawer', ['Home','Read','DM','Write','Community','Account'].every(label=>mobileNav.includes('<span>'+label+'</span>')) && mobileNav.indexOf('<span>Read</span>')<mobileNav.indexOf('<span>DM</span>') && mobileNav.indexOf('<span>DM</span>')<mobileNav.indexOf('<span>Write</span>') && mobileNav.split('<button').length-1===6 && !app.includes('mobileMoreOpen') && css.includes('grid-template-columns:repeat(6,minmax(0,1fr))')],
   ['Final mobile CSS cascade shows five destinations without horizontal scrolling', finalMobileNavRule.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important') && finalMobileNavRule.includes('min-width:0') && finalMobileNavRule.includes('overflow:visible')],
   ['Account sub-portals replace the Account overview instead of stacking below it', app.includes("portal==='account'&&user&&tab==='home'&&<section className=\"account-overview\"") && app.includes("portal==='account'&&tab==='home'&&<div className=\"destination-grid account-portal-grid\"") && app.includes("portal==='account'&&tab!=='home'&&<div className=\"account-section-heading account-subportal-heading\"") && app.includes('← Back to Account') && app.includes("tab==='works'&&portal==='account'&&<>")],
   ['Editorial sub-portals also open as standalone screens with a return path', app.includes("portal==='editorial'&&isOwner&&tab==='home'&&<div className=\"destination-grid editorial-portal-grid\"") && app.includes("portal==='editorial'&&isOwner&&tab!=='home'&&<div className=\"account-section-heading account-subportal-heading\"") && app.includes('← Back to Editorial')],
@@ -216,3 +216,12 @@ assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(1
 assert.match(communityStyles, /\.community-inbox-layout\.has-active-thread \.community-thread\{display:flex\}/, 'opening a message replaces the inbox with a full-page conversation');
 assert.match(communityContract, /has-active-thread/, 'messaging toggles between full-page inbox and conversation views');
 console.log('Community calm-layout, concise composer, and three-action post contracts passed.');
+
+const appNav = readFileSync('src/App.tsx','utf8');
+const dmPortal = readFileSync('src/components/Community.tsx','utf8');
+assert.match(appNav, /<span>DM<\/span>/, 'DM is a first-class item in the mobile bottom navigation');
+assert.match(appNav, /onClick=\{\(\)=>navigatePortal\('dm'\)\}>DM<\/button>/, 'DM is available in the main desktop navigation');
+assert.match(dmPortal, /mode==='dm'\?\[\{id:'messages' as const,label:'DM'/, 'DM has its own portal without Community destination tabs');
+assert.match(dmPortal, /mode==='dm'\?'messages'/, 'DM portal opens directly into the inbox');
+assert.match(dmPortal, /if\(onOpenDM\)\{onOpenDM\(\);return;\}/, 'starting a conversation from Discover opens the separate DM portal');
+assert.doesNotMatch(dmPortal.match(/const nav=mode==='dm'[\s\S]*?;\n return/)?.[0]||'', /label:'Messages'/, 'Community navigation no longer contains Messages');
