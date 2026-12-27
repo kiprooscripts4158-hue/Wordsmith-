@@ -159,6 +159,11 @@ const checks = [
   ['Community layout has dedicated responsive navigation, readable post width and mobile filter layout', readFileSync('src/styles.css','utf8').includes('.community-redesign{') && readFileSync('src/styles.css','utf8').includes('max-width:72ch;') && readFileSync('src/styles.css','utf8').includes('grid-template-columns:1fr 1fr minmax(105px,auto)')],
 
 
+
+  ['Notification centre separates All and Unread views with live counts', readFileSync('src/components/Community.tsx','utf8').includes("useState<'all'|'unread'>('all')") && readFileSync('src/components/Community.tsx','utf8').includes('community-notification-filters') && readFileSync('src/components/Community.tsx','utf8').includes('aria-pressed={filter===\'unread\'}')],
+  ['Notifications are grouped by date and support marking one item read without navigating', readFileSync('src/components/Community.tsx','utf8').includes("label:'Today'") && readFileSync('src/components/Community.tsx','utf8').includes("label:'This week'") && readFileSync('src/components/Community.tsx','utf8').includes('community-notification-actions') && readFileSync('src/components/Community.tsx','utf8').includes('async function markRead')],
+  ['Notification centre refreshes for inserts, updates, deletes and when the app regains focus', readFileSync('src/components/Community.tsx','utf8').includes("event:'*',schema:'public',table:'community_notifications'") && readFileSync('src/components/Community.tsx','utf8').includes("window.addEventListener('focus',refresh)")],
+
 ];
 
 for (const [label, passed] of checks) console.log((passed ? 'PASS' : 'FAIL') + '  ' + label);
@@ -206,4 +211,8 @@ assert.match(communityStyles, /\.community-inbox-layout\{display:grid;grid-templ
 assert.match(communityStyles, /\.community-message-history\{display:flex;flex:1;min-height:0;max-height:none/, 'message history fills the available page height');
 assert.match(communityStyles, /\.community-notification-list\{display:grid;grid-template-columns:repeat\(auto-fit/, 'notifications use a full-width responsive layout');
 assert.doesNotMatch(communityContract, /One-to-one conversations with other WORDSMITH members\./, 'messages page removes unnecessary explanatory copy');
+
+assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 210px\)/, 'each community destination occupies the full available page canvas');
+assert.match(communityStyles, /\.community-inbox-layout\.has-active-thread \.community-thread\{display:flex\}/, 'opening a message replaces the inbox with a full-page conversation');
+assert.match(communityContract, /has-active-thread/, 'messaging toggles between full-page inbox and conversation views');
 console.log('Community calm-layout, concise composer, and three-action post contracts passed.');
