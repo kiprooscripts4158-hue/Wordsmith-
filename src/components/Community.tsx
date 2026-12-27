@@ -162,6 +162,14 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   onConversationOpened();
  },[loadMessages,markConversationRead,onConversationOpened]);
  useEffect(()=>{void loadConversations();},[loadConversations]);
+ // A real inbox must surface an existing thread immediately, not leave the user
+ // staring at an empty placeholder. Selecting the thread does not mark it read.
+ useEffect(()=>{
+  if(!activeId&&conversations.length>0)setActiveId(conversations[0].id);
+ },[activeId,conversations]);
+ useEffect(()=>{
+  if(activeId)void loadMessages(activeId);
+ },[activeId,loadMessages]);
  useEffect(()=>{
   if(!initialConversationId)return;
   let live=true;
