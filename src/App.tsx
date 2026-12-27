@@ -91,9 +91,10 @@ const FORM_GENRES:Record<string,Genre[]> = {
 };
 function isPlayScript(text:string){
  const lines=(text??'').replace(/\r\n/g,'\n').split('\n').map(line=>line.trim()).filter(Boolean);
- const speakers=lines.filter(line=>/^[A-Z][A-Z0-9 ._'’()-]{1,35}:\s*/.test(line));
- const directions=lines.filter(line=>/^\([^)]{3,}\)$/.test(line));
- const markers=(/\bSETTING\s*:/i.test(text)?1:0)+(/\bACT\s+[IVX0-9]+\b/i.test(text)?1:0)+(/\bSCENE\s+[IVX0-9]+\b/i.test(text)?1:0)+(/\bCURTAIN\b|\bBLACKOUT\b/i.test(text)?1:0);
+ const speakers=lines.filter(line=>/^[A-Za-z][A-Za-z0-9._'’()-]*(?:\s+[A-Za-z][A-Za-z0-9._'’()-]*){0,2}:\s*/.test(line));
+ const directions=lines.filter(line=>/^[({].*[)}]$/.test(line));
+ const actScene=/\b(?:ACT|SCENE)\s+(?:ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|[IVXLCDM]+|\d+)\b/i;
+ const markers=(/\bSETTING\s*:/i.test(text)?1:0)+(actScene.test(text)?1:0)+(/\bCURTAIN\b|\bBLACKOUT\b/i.test(text)?1:0);
  return speakers.length>=2 && (directions.length>=1 || markers>=1) && speakers.length+directions.length+markers>=5;
 }
 function renderPlayInline(line:string){return line.split(/(\*[^*]+\*|\{[^}]+\}|\([^()]+\))/g).map((part,index)=>((part.startsWith('*')&&part.endsWith('*')&&part.length>2)||(part.startsWith('(')&&part.endsWith(')'))||(part.startsWith('{')&&part.endsWith('}')))?<em key={index}>{part.startsWith('*')||part.startsWith('{')?part.slice(1,-1):part.slice(1,-1)}</em>:part);}
