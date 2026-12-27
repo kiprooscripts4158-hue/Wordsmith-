@@ -211,4 +211,8 @@ assert.match(communityStyles, /\.community-inbox-layout\{display:grid;grid-templ
 assert.match(communityStyles, /\.community-message-history\{display:flex;flex:1;min-height:0;max-height:none/, 'message history fills the available page height');
 assert.match(communityStyles, /\.community-notification-list\{display:grid;grid-template-columns:repeat\(auto-fit/, 'notifications use a full-width responsive layout');
 assert.doesNotMatch(communityContract, /One-to-one conversations with other WORDSMITH members\./, 'messages page removes unnecessary explanatory copy');
+
+assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 210px\)/, 'each community destination occupies the full available page canvas');
+assert.match(communityStyles, /\.community-inbox-layout\.has-active-thread \.community-thread\{display:flex\}/, 'opening a message replaces the inbox with a full-page conversation');
+assert.match(communityContract, /has-active-thread/, 'messaging toggles between full-page inbox and conversation views');
 console.log('Community calm-layout, concise composer, and three-action post contracts passed.');
