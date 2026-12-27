@@ -6,7 +6,7 @@ import QuoteWall from './QuoteWall';
 
 type Section='feed'|'discover'|'messages'|'notifications'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
-type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;pinned_message_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
+type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;pinned_message_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean;unreadCount:number};
 type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string;edited_at?:string|null;deleted_for_everyone_at?:string|null;delivered_at?:string|null;seen_at?:string|null};
 type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comment'|'message';post_id:string|null;conversation_id:string|null;message_id:string|null;created_at:string;read_at:string|null;actorName:string;actorPhoto:string;postBody:string};
 const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
@@ -57,6 +57,7 @@ function CommunityDiscover({userId,notify,onMessage,onlineMemberIds}:{userId:str
 
 function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onNotificationRead,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onNotificationRead:()=>void;onlineMemberIds:string[]}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
+ const [conversationSearch,setConversationSearch]=useState('');
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
  const [draft,setDraft]=useState('');
@@ -83,14 +84,19 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
   const readMap=new Map((reads.data??[]).map(x=>[x.conversation_id,x.last_read_at]));
   const lastMap=new Map<string,Message>();
-  for(const message of (lastMessages.data??[]) as Message[])if(!lastMap.has(message.conversation_id))lastMap.set(message.conversation_id,message);
+  const unreadCountMap=new Map<string,number>();
+  for(const message of (lastMessages.data??[]) as Message[]){
+   if(!lastMap.has(message.conversation_id))lastMap.set(message.conversation_id,message);
+   const readAt=readMap.get(message.conversation_id);
+   if(message.sender_id!==userId&&(!readAt||new Date(message.created_at)>new Date(readAt)))unreadCountMap.set(message.conversation_id,(unreadCountMap.get(message.conversation_id)||0)+1);
+  }
   const result=rows.map(row=>{
    const otherId=row.participant_one===userId?row.participant_two:row.participant_one;
    const profile=profileMap.get(otherId);
    const last=lastMap.get(row.id);
    const lastRead=readMap.get(row.id);
    const unread=Boolean(last&&last.sender_id!==userId&&(!lastRead||new Date(last.created_at)>new Date(lastRead)));
-   return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread};
+   return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread,unreadCount:unreadCountMap.get(row.id)||0};
   });
   setConversations(result);
   onUnreadChange(result.filter(x=>x.unread).length);
@@ -129,7 +135,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const {error}=await supabase.from('community_conversation_reads').upsert({conversation_id:conversationId,user_id:userId,last_read_at:now},{onConflict:'conversation_id,user_id'});
   if(error)notify('Read status could not be updated: '+error.message);
   else{
-   setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
+   setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false,unreadCount:0}:c));
    const notificationResult=await supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
    if(notificationResult.error)notify('Message notifications could not be marked as read: '+notificationResult.error.message);
    else onNotificationRead();
@@ -194,10 +200,11 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   <div className="community-inbox-layout">
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
-    {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
+    <label className="community-inbox-search"><Search size={15}/><input type="search" value={conversationSearch} onChange={event=>setConversationSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations"/>{conversationSearch&&<button type="button" onClick={()=>setConversationSearch('')} aria-label="Clear conversation search"><X size={14}/></button>}</label>
+    {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?(()=>{const visible=conversations.filter(c=>(c.otherName+' '+c.lastBody).toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase()));return visible.length?visible.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
      {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
-     <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
-    </button>):<div className="community-inbox-empty"><MessageCircle size={24}/><b>No messages yet</b><p>Visit Discover and message a reader or writer to begin.</p></div>}
+     <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unreadCount>0&&<i className="community-unread-count" aria-label={c.unreadCount+' unread messages'}>{c.unreadCount>99?'99+':c.unreadCount}</i>}</span>
+    </button>):<div className="community-inbox-empty"><Search size={22}/><b>No conversations found</b><p>Try another name or a word from the last message.</p></div>;})():<div className="community-inbox-empty"><MessageCircle size={24}/><b>No messages yet</b><p>Visit Discover and message a reader or writer to begin.</p></div>}
    </aside>
    <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
