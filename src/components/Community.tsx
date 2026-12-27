@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, CheckCheck, ArrowLeft, LoaderCircle, Pin, Pencil, Trash2, Check, X } from 'lucide-react';
+import { BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, ArrowLeft, LoaderCircle, Pin, Pencil, Trash2, Check, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import CommunityFeed from './CommunityFeed';
 import QuoteWall from './QuoteWall';
 
-type Section='feed'|'discover'|'messages'|'notifications'|'quotes';
+type Section='feed'|'discover'|'messages'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
 type Conversation={id:string;participant_one:string;participant_two:string;last_message_at:string|null;last_message_sender_id:string|null;pinned_message_id:string|null;otherId:string;otherName:string;otherPhoto:string;lastBody:string;unread:boolean};
 type Message={id:string;conversation_id:string;sender_id:string;body:string;created_at:string;edited_at?:string|null;deleted_for_everyone_at?:string|null;delivered_at?:string|null;seen_at?:string|null};
-type Notification={id:string;actor_id:string|null;kind:'follow'|'reaction'|'comment'|'message';post_id:string|null;conversation_id:string|null;message_id:string|null;created_at:string;read_at:string|null;actorName:string;actorPhoto:string;postBody:string};
 const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
 const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
 
@@ -212,88 +211,6 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
    </div>
   </div>
- </section>;
-}
-
-function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userId:string;notify:(message:string)=>void;onNavigate:(section:'feed'|'discover'|'messages',conversationId?:string|null)=>void;onUnreadChange:(count:number)=>void}){
- const [items,setItems]=useState<Notification[]>([]);
- const [loading,setLoading]=useState(true);
- const [filter,setFilter]=useState<'all'|'unread'>('all');
- const load=useCallback(async()=>{
-  if(!supabase)return;
-  const {data,error}=await supabase.from('community_notifications').select('id,actor_id,kind,post_id,conversation_id,message_id,created_at,read_at').eq('recipient_id',userId).order('created_at',{ascending:false}).limit(80);
-  if(error){notify('Notifications could not load: '+error.message);setLoading(false);return;}
-  const rows=(data??[]) as Omit<Notification,'actorName'|'actorPhoto'|'postBody'>[];
-  const actorIds=[...new Set(rows.map(x=>x.actor_id).filter(Boolean))] as string[];
-  const postIds=[...new Set(rows.map(x=>x.post_id).filter(Boolean))] as string[];
-  const [profiles,posts]=await Promise.all([
-   actorIds.length?supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').in('user_id',actorIds):Promise.resolve({data:[],error:null}),
-   postIds.length?supabase.from('community_posts').select('id,body').in('id',postIds):Promise.resolve({data:[],error:null})
-  ]);
-  if(profiles.error||posts.error){notify('Notification details could not be loaded.');setLoading(false);return;}
-  const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
-  const postMap=new Map((posts.data??[]).map(p=>[p.id,p.body]));
-  const mapped=rows.map(row=>{const profile=row.actor_id?profileMap.get(row.actor_id):undefined;return {...row,actorName:displayName(profile),actorPhoto:profile?.photo||'',postBody:row.post_id?postMap.get(row.post_id)||'A community post': ''};});
-  setItems(mapped);
-  onUnreadChange(mapped.filter(x=>!x.read_at).length);
-  setLoading(false);
- },[userId,notify,onUnreadChange]);
- useEffect(()=>{void load();},[load]);
- useEffect(()=>{
-  if(!supabase)return;
-  const channel=supabase.channel('wordsmith-notifications-'+userId)
-   .on('postgres_changes',{event:'*',schema:'public',table:'community_notifications',filter:'recipient_id=eq.'+userId},()=>void load())
-   .subscribe();
-  const refresh=()=>{if(document.visibilityState==='visible')void load();};
-  document.addEventListener('visibilitychange',refresh);
-  window.addEventListener('focus',refresh);
-  return()=>{void supabase?.removeChannel(channel);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
- },[userId,load]);
- async function markRead(item:Notification){
-  if(!supabase||item.read_at)return true;
-  const readAt=new Date().toISOString();
-  const {error}=await supabase.from('community_notifications').update({read_at:readAt}).eq('id',item.id).eq('recipient_id',userId).is('read_at',null);
-  if(error){notify('Notification could not be marked as read: '+error.message);return false;}
-  setItems(old=>old.map(x=>x.id===item.id?{...x,read_at:readAt}:x));
-  onUnreadChange(Math.max(0,items.filter(x=>!x.read_at).length-1));
-  return true;
- }
- async function open(item:Notification){
-  if(!await markRead(item))return;
-  if(item.kind==='message'&&item.conversation_id)onNavigate('messages',item.conversation_id);
-  else if(item.kind==='follow')onNavigate('discover');
-  else onNavigate('feed');
- }
- async function markAllRead(){
-  if(!supabase)return;
-  const readAt=new Date().toISOString();
-  const {error}=await supabase.from('community_notifications').update({read_at:readAt}).eq('recipient_id',userId).is('read_at',null);
-  if(error)notify('Notifications could not be marked as read: '+error.message);
-  else{setItems(old=>old.map(x=>({...x,read_at:x.read_at||readAt})));onUnreadChange(0);}
- }
- const description=(item:Notification)=>item.kind==='follow'?'started following you':item.kind==='reaction'?'reacted to your post':item.kind==='comment'?'commented on your post':'sent you a private message';
- const kindLabel=(item:Notification)=>item.kind==='follow'?'FOLLOW':item.kind==='reaction'?'REACTION':item.kind==='comment'?'COMMENT':'MESSAGE';
- const filtered=useMemo(()=>filter==='unread'?items.filter(x=>!x.read_at):items,[items,filter]);
- const groups=useMemo(()=>{
-  const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  const week=today-6*86400000;
-  const buckets=[{label:'Today',items:[] as Notification[]},{label:'This week',items:[] as Notification[]},{label:'Earlier',items:[] as Notification[]}];
-  filtered.forEach(item=>{const stamp=new Date(item.created_at).getTime();buckets[stamp>=today?0:stamp>=week?1:2].items.push(item);});
-  return buckets.filter(group=>group.items.length);
- },[filtered]);
- return <section className="community-notifications">
-  <div className="community-section-intro"><div><span className="eyebrow">YOUR WORDSMITH ACTIVITY</span><h3>Notifications</h3><p>New activity from the people and works in your circle.</p></div><button className="quiet" onClick={()=>void markAllRead()} disabled={!items.some(x=>!x.read_at)}><CheckCheck size={15}/> Mark all read</button></div>
-  <div className="community-notification-toolbar" role="group" aria-label="Filter notifications">
-   <div className="community-notification-filters"><button type="button" className={filter==='all'?'active':''} aria-pressed={filter==='all'} onClick={()=>setFilter('all')}>All <span>{items.length}</span></button><button type="button" className={filter==='unread'?'active':''} aria-pressed={filter==='unread'} onClick={()=>setFilter('unread')}>Unread <span>{items.filter(x=>!x.read_at).length}</span></button></div>
-   <small>{items.filter(x=>!x.read_at).length?items.filter(x=>!x.read_at).length+' new':'You are all caught up'}</small>
-  </div>
-  {loading?<div className="community-loading"><span/><span/><span/></div>:filtered.length?<div className="community-notification-groups">{groups.map(group=><section className="community-notification-group" key={group.label}><h4>{group.label}</h4><div className="community-notification-list">{group.items.map(item=><article key={item.id} className={'community-notification-item'+(!item.read_at?' unread':'')}>
-   <button type="button" className="community-notification-open" onClick={()=>void open(item)} aria-label={kindLabel(item)+': '+item.actorName+' '+description(item)}>
-    {item.actorPhoto?<img src={item.actorPhoto} alt=""/>:<span className="community-member-avatar">{item.actorName.slice(0,1).toUpperCase()}</span>}
-    <span className="community-notification-copy"><span className="community-notification-kind">{kindLabel(item)}</span><span><b>{item.actorName}</b> {description(item)}</span>{item.postBody&&item.kind!=='message'&&<small>{item.postBody.slice(0,110)}{item.postBody.length>110?'…':''}</small>}<time>{timeLabel(item.created_at)}</time></span>
-   </button>
-   <span className="community-notification-actions">{!item.read_at&&<><i aria-label="Unread"/><button type="button" onClick={()=>void markRead(item)} aria-label={'Mark notification from '+item.actorName+' as read'}>Mark read</button></>}</span>
-  </article>)}</div></section>)}</div>:<div className="community-empty"><Bell size={25}/><h3>{filter==='unread'?'You have no unread notifications.':'All quiet here.'}</h3><p>{filter==='unread'?'Every notification has been read. You can switch to All to revisit earlier activity.':'New follows, reactions, comments and messages will appear here.'}</p></div>}
  </section>;
 }
 
