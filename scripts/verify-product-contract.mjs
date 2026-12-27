@@ -223,7 +223,7 @@ console.log('Community calm-layout, concise composer, and three-action post cont
 const appNav = readFileSync('src/App.tsx','utf8');
 const dmPortal = readFileSync('src/components/Community.tsx','utf8');
 assert.match(appNav, /<span>DM<\/span>/, 'DM is a first-class item in the mobile bottom navigation');
-assert.match(appNav, /onClick=\{\(\)=>navigatePortal\('dm'\)\}>DM<\/button>/, 'DM is available in the main desktop navigation');
+assert.match(appNav, /onClick=\\{\\(\\)=>navigatePortal\\('dm'\\)\\}>DM\\{unreadDmCount>0&&/, 'DM is available in the main desktop navigation and carries its unread badge');
 assert.match(dmPortal, /mode==='dm'\?\[\{id:'messages' as const,label:'DM'/, 'DM has its own portal without Community destination tabs');
 assert.match(dmPortal, /mode==='dm'\?'messages'/, 'DM portal opens directly into the inbox');
 assert.match(dmPortal, /if\(onOpenDM\)\{onOpenDM\(\);return;\}/, 'starting a conversation from Discover opens the separate DM portal');
