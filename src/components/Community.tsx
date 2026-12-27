@@ -69,10 +69,36 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  const active=conversations.find(c=>c.id===activeId)||null;
  const loadConversations=useCallback(async()=>{
   if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return;}
+  setLoading(true);
   setInboxError('');
-  const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
-  if(error){setInboxError('Your inbox could not load. Check your connection and retry.');setLoading(false);notify('Your message inbox could not load: '+error.message);return;}
-  const rows=(data??[]) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
+  const {data:authData,error:authError}=await supabase.auth.getUser();
+  if(authError||authData.user?.id!==userId){
+   setInboxError('Your sign-in session could not be matched to this inbox. Sign out and sign in again, then retry.');
+   setLoading(false);
+   notify('Your message inbox needs a fresh sign-in session.');
+   return;
+  }
+  // Query both participant columns independently. This avoids an OR-filter
+  // silently returning an empty result for a valid authenticated participant.
+  const [asFirst,asSecond]=await Promise.all([
+   supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').eq('participant_one',userId),
+   supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').eq('participant_two',userId)
+  ]);
+  if(asFirst.error||asSecond.error){
+   const detail=asFirst.error?.message||asSecond.error?.message||'Unknown database error';
+   setInboxError('Your inbox could not load. Check your connection and retry.');
+   setLoading(false);
+   notify('Your message inbox could not load: '+detail);
+   return;
+  }
+  const combined=[...(asFirst.data??[]),...(asSecond.data??[])];
+  const uniqueRows=Array.from(new Map(combined.map(row=>[row.id,row])).values());
+  uniqueRows.sort((a,b)=>{
+   const aTime=a.last_message_at?new Date(a.last_message_at).getTime():0;
+   const bTime=b.last_message_at?new Date(b.last_message_at).getTime():0;
+   return bTime-aTime;
+  });
+  const rows=uniqueRows.slice(0,80) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
   if(!rows.length){setConversations([]);setLoading(false);return;}
   const ids=rows.map(x=>x.id);
   const memberIds=[...new Set(rows.map(x=>x.participant_one===userId?x.participant_two:x.participant_one))];
