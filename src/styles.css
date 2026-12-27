@@ -2770,3 +2770,59 @@ body{background:var(--ws-night)}
  .dm-finder-member-copy>p{display:none}
  .dm-finder-member>.primary{padding:9px 12px}
 }
+
+
+/* Direct Messages are an immersive, true-viewport workspace. Hide the site chrome
+   while this destination is active and let the inbox own the entire device screen. */
+body:has(.portal-main.portal-dm){overflow:hidden!important}
+body:has(.portal-main.portal-dm) .topbar,
+body:has(.portal-main.portal-dm) .mobile-bottom-nav,
+body:has(.portal-main.portal-dm) .site-footer{display:none!important}
+body:has(.portal-main.portal-dm) #root{width:100%;max-width:none;margin:0;padding:0}
+.portal-main.portal-dm{
+ position:fixed!important;inset:0!important;z-index:1000!important;
+ display:block!important;width:100vw!important;max-width:none!important;
+ height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.portal-main.portal-dm>.community-dm-portal,
+.portal-main.portal-dm>.community-dm-portal.community-redesign{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ height:100%!important;min-height:100%!important;max-height:100%!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.portal-main.portal-dm .community-workspace-messages,
+.portal-main.portal-dm .community-messaging{
+ display:flex!important;flex-direction:column!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ height:100%!important;min-height:0!important;max-height:100%!important;
+ margin:0!important;padding:0!important;flex:1 1 auto!important;box-sizing:border-box!important;
+}
+.portal-main.portal-dm .community-inbox-layout{
+ display:grid!important;grid-template-columns:minmax(280px,30%) minmax(0,1fr)!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ height:0!important;min-height:0!important;max-height:none!important;
+ flex:1 1 auto!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.portal-main.portal-dm .community-conversation-list,
+.portal-main.portal-dm .community-thread{
+ display:flex;flex-direction:column;width:100%!important;max-width:none!important;min-width:0!important;
+ height:100%!important;min-height:0!important;max-height:none!important;
+ margin:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;
+}
+.portal-main.portal-dm .community-conversation-list{overflow-y:auto;border-right:1px solid var(--line,#ded6c9)!important}
+.portal-main.portal-dm .community-thread{overflow:hidden}
+.portal-main.portal-dm .community-message-history{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.portal-main.portal-dm .dm-member-finder{width:100%!important;max-width:none!important;height:100%!important;min-height:0!important}
+.portal-main.portal-dm .dm-finder-results{flex:1 1 auto;min-height:0;overflow-y:auto}
+@media(max-width:760px){
+ .portal-main.portal-dm .community-inbox-layout{
+  display:block!important;width:100%!important;height:0!important;min-height:0!important;flex:1 1 auto!important;
+ }
+ .portal-main.portal-dm .community-conversation-list{display:flex!important;width:100%!important;height:100%!important;min-height:0!important}
+ .portal-main.portal-dm .community-thread{display:none!important;width:100%!important;height:100%!important;min-height:0!important}
+ .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-conversation-list{display:none!important}
+ .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-thread{display:flex!important}
+}
