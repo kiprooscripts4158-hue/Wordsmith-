@@ -94,9 +94,9 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    const otherId=row.participant_one===userId?row.participant_two:row.participant_one;
    const profile=profileMap.get(otherId);
    const last=lastMap.get(row.id);
-   const lastRead=readMap.get(row.id);
-   const unread=Boolean(last&&last.sender_id!==userId&&(!lastRead||new Date(last.created_at)>new Date(lastRead)));
-   return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread,unreadCount:unreadCountMap.get(row.id)||0};
+   const unreadCount=unreadCountMap.get(row.id)||0;
+   const unread=unreadCount>0;
+   return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread,unreadCount};
   });
   setConversations(result);
   onUnreadChange(result.filter(x=>x.unread).length);
@@ -200,7 +200,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   <div className="community-inbox-layout">
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
-    <label className="community-inbox-search"><Search size={15}/><input type="search" value={conversationSearch} onChange={event=>setConversationSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations"/>{conversationSearch&&<button type="button" onClick={()=>setConversationSearch('')} aria-label="Clear conversation search"><X size={14}/></button>}</label>
+    <div className="community-inbox-search" role="search"><Search size={15}/><input type="search" value={conversationSearch} onChange={event=>setConversationSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations"/>{conversationSearch&&<button type="button" onClick={()=>setConversationSearch('')} aria-label="Clear conversation search"><X size={14}/></button>}</div>
     {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?(()=>{const visible=conversations.filter(c=>(c.otherName+' '+c.lastBody).toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase()));return visible.length?visible.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
      {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
      <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unreadCount>0&&<i className="community-unread-count" aria-label={c.unreadCount+' unread messages'}>{c.unreadCount>99?'99+':c.unreadCount}</i>}</span>
