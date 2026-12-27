@@ -2038,7 +2038,39 @@ body{background:var(--ws-night)}
 .community-thread-placeholder,.community-thread-empty{display:grid;flex:1;align-content:center;justify-items:center;gap:9px;padding:30px;text-align:center;color:#8a806e}
 .community-thread-placeholder h3,.community-thread-empty b{margin:0;color:#494b40;font:500 22px 'Playfair Display',Georgia,serif}
 .community-thread-placeholder p,.community-thread-empty p{max-width:330px;margin:0;color:#827a6b;font:11px/1.7 'DM Sans',sans-serif}
+
+.community-notification-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0 20px;padding-bottom:12px;border-bottom:1px solid #e0d8cb}
+.community-notification-toolbar>small{color:#958a77;font:10px 'DM Sans',sans-serif}
+.community-notification-filters{display:flex;gap:6px}
+.community-notification-filters button{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid #ded6c9;border-radius:20px;background:transparent;color:#706858;font:600 10px 'DM Sans',sans-serif}
+.community-notification-filters button.active{border-color:#394b3b;background:#394b3b;color:#fff}
+.community-notification-filters button span{opacity:.72;font-size:9px}
+.community-notification-groups{display:grid;gap:22px}
+.community-notification-group{display:grid;gap:9px}
+.community-notification-group h4{margin:0;color:#88795f;font:600 11px 'DM Sans',sans-serif;letter-spacing:1.1px;text-transform:uppercase}
 .community-notification-list{display:grid;gap:7px}
+.community-notification-item{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:1px solid #e0d8cb;background:#f7f4ec;color:#555246}
+.community-notification-item.unread{border-left:3px solid #9b805a;background:#f0ece2}
+.community-notification-open{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:0;padding:14px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.community-notification-open>img,.community-notification-open>.community-member-avatar{width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover}
+.community-notification-copy{display:grid;gap:5px;flex:1;min-width:0;font:11px/1.55 'DM Sans',sans-serif}
+.community-notification-kind{width:max-content;padding:3px 7px;border-radius:20px;background:#e9e2d4;color:#786849;font:700 8px 'DM Sans',sans-serif;letter-spacing:.8px}
+.community-notification-copy b{color:#373a31}
+.community-notification-copy small{color:#807866;line-height:1.5}
+.community-notification-copy time{color:#958a77;font-size:9px}
+.community-notification-actions{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.community-notification-actions>i{width:7px;height:7px;border-radius:50%;background:#9b7445}
+.community-notification-actions button{border:0;background:transparent;color:#76684e;font:10px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer}
+.site-shell.theme-dark .community-notification-toolbar{border-color:#454a3e}
+.site-shell.theme-dark .community-notification-filters button{border-color:#555b4e;color:#d0c7b7}
+.site-shell.theme-dark .community-notification-filters button.active{background:#d6c39c;color:#252b23}
+.site-shell.theme-dark .community-notification-group h4{color:#c2ad85}
+.site-shell.theme-dark .community-notification-item{background:#222720;border-color:#454a3e;color:#e8e1d4}
+.site-shell.theme-dark .community-notification-kind{background:#3a4034;color:#d6c39c}
+.site-shell.theme-dark .community-notification-copy b{color:#eee8dc}
+.site-shell.theme-dark .community-notification-actions button{color:#d6c39c}
+@media(max-width:480px){.community-notification-toolbar{align-items:flex-start;flex-direction:column}.community-notification-item{gap:4px}.community-notification-open{gap:9px;padding:12px 9px}.community-notification-actions{padding:6px}.community-notification-actions button{font-size:9px}}
+
 .community-notification-item{display:flex;align-items:flex-start;gap:12px;width:100%;padding:14px;border:1px solid #e0d8cb;background:#f7f4ec;color:#555246;text-align:left;cursor:pointer}
 .community-notification-item.unread{border-left:3px solid #9b805a;background:#f0ece2}
 .community-notification-item>img,.community-notification-item>.community-member-avatar{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover}
