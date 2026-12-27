@@ -54,6 +54,34 @@ function CommunityDiscover({userId,notify,onMessage,onlineMemberIds}:{userId:str
  </section>;
 }
 
+function DMMemberFinder({userId,notify,onClose,onMessage,onlineMemberIds}:{userId:string;notify:(message:string)=>void;onClose:()=>void;onMessage:(memberId:string)=>void;onlineMemberIds:string[]}){
+ const [profiles,setProfiles]=useState<Profile[]>([]);
+ const [search,setSearch]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ const load=useCallback(async()=>{
+  if(!supabase){setError('Member search is not connected.');setLoading(false);return;}
+  setLoading(true);setError('');
+  const {data,error}=await supabase.from('profiles').select('user_id,name,bio,interests,photo,show_name').neq('user_id',userId).order('name').limit(200);
+  if(error){setError('Members could not be loaded. Retry your search.');notify('Member search failed: '+error.message);}
+  else setProfiles((data??[]) as Profile[]);
+  setLoading(false);
+ },[userId,notify]);
+ useEffect(()=>{void load();},[load]);
+ const visible=useMemo(()=>profiles.filter(p=>[displayName(p),p.bio,p.interests].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())),[profiles,search]);
+ return <section className="dm-member-finder" aria-label="Find a member">
+  <header className="dm-finder-header"><button type="button" className="dm-finder-back" onClick={onClose}><ArrowLeft size={18}/><span>Chats</span></button><div><h2>Find a member</h2><p>Search WORDSMITH readers and writers.</p></div></header>
+  <label className="dm-finder-search"><Search size={18}/><input autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search members by name or interest"/></label>
+  <div className="dm-finder-results">
+   {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading members…</div>:error?<div className="dm-finder-empty"><p>{error}</p><button type="button" className="quiet" onClick={()=>void load()}>Retry</button></div>:visible.length?visible.map(member=><article className="dm-finder-member" key={member.user_id}>
+    {member.photo?<img src={member.photo} alt=""/>:<span className="community-member-avatar">{displayName(member).slice(0,1).toUpperCase()}</span>}
+    <div className="dm-finder-member-copy"><b>{displayName(member)}</b><small className={onlineMemberIds.includes(member.user_id)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(member.user_id)?'Online':'Offline'}</small>{member.bio&&<p>{member.bio}</p>}{member.interests&&<small className="dm-finder-interests">{member.interests}</small>}</div>
+    <button type="button" className="primary" onClick={()=>onMessage(member.user_id)}><MessageCircle size={15}/><span>Chat</span></button>
+   </article>):<div className="dm-finder-empty"><Users size={26}/><b>{search?'No members found':'No members available'}</b><p>{search?'Try a different name or interest.':'Members will appear here when profiles are available.'}</p></div>}
+  </div>
+ </section>;
+}
+
 function CommunityInbox({userId,notify,initialConversationId,onConversationOpened,onFindMember,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onConversationOpened:()=>void;onFindMember:()=>void;onlineMemberIds:string[]}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [authenticatedUserId,setAuthenticatedUserId]=useState(userId);
@@ -218,22 +246,22 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   setConversations(old=>old.map(row=>row.id===activeId?{...row,pinned_message_id:message?.id??null}:row));
  }
  return <section className="community-messaging">
-  <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Direct Messages</h3></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
+  <div className="community-dm-toolbar"><button type="button" className="primary" onClick={onFindMember}><UserPlus size={16}/><span>Find member</span></button></div>
   <div className={"community-inbox-layout"+(active?" has-active-thread":"")}>
    <aside className={'community-conversation-list'+(active?' mobile-conversation-hidden':'')}>
-    <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
+    <div className="community-inbox-label">YOUR CHATS <span>{conversations.filter(c=>c.unread).length||''}</span></div>
     {inboxError&&<div className="community-inbox-error" role="status"><span>{inboxError}</span><button type="button" onClick={()=>void loadConversations()}>Retry</button></div>}
     {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
      {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
      <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
-    </button>):<div className="community-inbox-empty"><MessageCircle size={24}/><b>No messages yet</b><p>Visit Discover and message a reader or writer to begin.</p></div>}
+    </button>):<div className="community-inbox-empty"><MessageCircle size={24}/><b>No chats yet</b><p>Find a member to start a conversation.</p></div>}
    </aside>
    <div className={'community-thread'+(!active?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
      {active.pinned_message_id&&messages.some(m=>m.id===active.pinned_message_id)&&<div className="community-pinned-message"><Pin size={15}/><span><b>Pinned message</b><small>{messages.find(m=>m.id===active.pinned_message_id)?.body}</small></span><button type="button" onClick={()=>void setPinnedMessage(null)}>Unpin</button></div>}
      <div className="community-message-history">{messagesError?<div className="community-thread-empty" role="alert"><MessageCircle size={25}/><b>Messages could not be displayed</b><p>{messagesError}</p><button type="button" className="quiet" onClick={()=>void loadMessages(activeId!)}>Retry</button></div>:messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===authenticatedUserId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===authenticatedUserId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===authenticatedUserId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
-    </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
+    </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your chats</h3><p>Choose a chat or find a member to begin.</p></div>}
    </div>
   </div>
  </section>;
@@ -242,6 +270,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
 export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity,requestedConversationId=null,onRequestedConversationHandled}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:(conversationId:string)=>void;onOpenCommunity?:()=>void;requestedConversationId?:string|null;onRequestedConversationHandled?:()=>void}){
  const [section,setSection]=useState<Section>(mode==='dm'?'messages':initialTab==='quotes'?'quotes':'feed');
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
+ const [findMemberOpen,setFindMemberOpen]=useState(false);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
  useEffect(()=>{if(requestedConversationId){setInitialConversationId(requestedConversationId);onRequestedConversationHandled?.();}},[requestedConversationId,onRequestedConversationHandled]);
@@ -270,7 +299,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   changeSection('messages');
  };
  const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
- if(mode==='dm')return <section className="community-redesign community-dm-portal" aria-label="WORDSMITH Direct Messages"><div className="community-workspace community-workspace-messages"><CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onlineMemberIds={onlineMemberIds}/></div></section>;
+ if(mode==='dm')return <section className="community-redesign community-dm-portal" aria-label="WORDSMITH Direct Messages"><div className="community-workspace community-workspace-messages">{findMemberOpen?<DMMemberFinder userId={userId} notify={notify} onClose={()=>setFindMemberOpen(false)} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>:<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onFindMember={()=>setFindMemberOpen(true)} onlineMemberIds={onlineMemberIds}/>}</div></section>;
  return <section className="community-redesign" aria-label="WORDSMITH Community">
   <nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span></button>;})}</nav>
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
