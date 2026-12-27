@@ -68,13 +68,14 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  const [messagesLoading,setMessagesLoading]=useState(false);
  const [sending,setSending]=useState(false);
  const active=conversations.find(c=>c.id===activeId)||null;
+ useEffect(()=>{onUnreadChange(conversations.filter(c=>c.unread).length);},[conversations,onUnreadChange]);
  const loadConversations=useCallback(async()=>{
   if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return;}
   setInboxError('');
   const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
   if(error){setInboxError('Your inbox could not load. Check your connection and retry.');setLoading(false);notify('Your message inbox could not load: '+error.message);return;}
   const rows=(data??[]) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
-  if(!rows.length){setConversations([]);onUnreadChange(0);setLoading(false);return;}
+  if(!rows.length){setConversations([]);setLoading(false);return;}
   const ids=rows.map(x=>x.id);
   const memberIds=[...new Set(rows.map(x=>x.participant_one===userId?x.participant_two:x.participant_one))];
   const [profiles,reads,lastMessages]=await Promise.all([
@@ -97,7 +98,6 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread};
   });
   setConversations(result);
-  onUnreadChange(result.filter(x=>x.unread).length);
   setLoading(false);
  },[userId,notify,onUnreadChange]);
  const loadMessages=useCallback(async(conversationId:string)=>{
@@ -136,10 +136,9 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   if(error)notify('Read status could not be updated: '+error.message);
   else{
    setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
-   onUnreadChange(conversations.filter(c=>c.id!==conversationId&&c.unread).length);
    void supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
   }
- },[userId,notify,onUnreadChange,conversations]);
+ },[userId,notify]);
  const openConversation=useCallback(async(conversationId:string)=>{
   setActiveId(conversationId);
   await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
