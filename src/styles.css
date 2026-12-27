@@ -2826,3 +2826,32 @@ body:has(.portal-main.portal-dm) #root{width:100%;max-width:none;margin:0;paddin
  .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-conversation-list{display:none!important}
  .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-thread{display:flex!important}
 }
+
+
+/* DM rebuild: member search and the existing conversation list stay together. */
+.community-dm-portal .community-dm-toolbar{display:flex;align-items:center;min-height:48px;padding:8px 18px;border-bottom:1px solid var(--line,#ded6c9);background:var(--surface,#fff);}
+.community-dm-toolbar>div{display:flex;align-items:baseline;gap:10px;}
+.community-dm-toolbar b{font:700 11px/1.2 'DM Sans',sans-serif;letter-spacing:.13em;}
+.community-dm-toolbar small{font:11px/1.3 'DM Sans',sans-serif;color:var(--muted,#777);}
+.portal-main.portal-dm .community-conversation-list{gap:0;}
+.dm-member-finder-compact{flex:none!important;height:auto!important;min-height:0!important;padding:12px 14px 10px;border-bottom:1px solid var(--line,#ded6c9);background:var(--surface,#fff);}
+.dm-finder-heading{display:flex;align-items:center;gap:9px;margin:0 0 10px;color:var(--ink,#29251f);}
+.dm-finder-heading>div{display:grid;gap:2px;}
+.dm-finder-heading b{font:700 12px/1.2 'DM Sans',sans-serif;}
+.dm-finder-heading small{font:10px/1.3 'DM Sans',sans-serif;color:var(--muted,#777);}
+.dm-member-finder-compact .dm-finder-search{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;margin:0;padding:0 12px;border:1px solid var(--line,#ded6c9);border-radius:9px;background:var(--surface-soft,rgba(120,110,95,.06));box-sizing:border-box;}
+.dm-member-finder-compact .dm-finder-results{max-height:34dvh;min-height:0;overflow-y:auto;padding:4px 0 0;}
+.dm-member-finder-compact .dm-finder-member{gap:8px;padding:9px 0;}
+.dm-member-finder-compact .dm-finder-member>img,.dm-member-finder-compact .dm-finder-member>.community-member-avatar{flex-basis:34px;width:34px;height:34px;}
+.dm-member-finder-compact .dm-finder-member-copy>b{font-size:11px;}
+.dm-member-finder-compact .dm-finder-member>.primary{padding:7px 9px;font-size:10px;}
+.dm-finder-hint{padding:8px 2px 2px;color:var(--muted,#777);font:10px/1.45 'DM Sans',sans-serif;}
+.portal-main.portal-dm .community-inbox-label{padding:14px 16px 8px;}
+.portal-main.portal-dm .community-conversation-item{min-height:72px;}
+@media(max-width:760px){
+ .portal-main.portal-dm .community-dm-toolbar{min-height:44px;padding:7px 14px;}
+ .portal-main.portal-dm .dm-member-finder-compact .dm-finder-results{max-height:27dvh;}
+ .portal-main.portal-dm .community-inbox-layout{height:0!important;min-height:0!important;}
+ .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-conversation-list{display:none!important;}
+ .portal-main.portal-dm .community-inbox-layout.has-active-thread .community-thread{display:flex!important;}
+}
