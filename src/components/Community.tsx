@@ -191,7 +191,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  }
  return <section className="community-messaging">
   <div className="community-section-intro"><div><span className="eyebrow">PRIVATE CONVERSATIONS</span><h3>Messages</h3></div><button className="quiet" onClick={onFindMember}><UserPlus size={15}/> Find a member</button></div>
-  <div className="community-inbox-layout">
+  <div className={"community-inbox-layout"+(activeId?" has-active-thread":"")}>
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
     {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
