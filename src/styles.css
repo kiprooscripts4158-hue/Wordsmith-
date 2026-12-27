@@ -2682,3 +2682,10 @@ body{background:var(--ws-night)}
  .community-inbox-layout,.community-conversation-list,.community-thread{min-height:calc(100dvh - 210px)}
  .community-thread-back{display:inline-flex}
 }
+
+/* Direct Messages is a first-class portal, separate from Community. */
+.community-dm-portal{width:100%;max-width:none;min-height:calc(100dvh - 150px)}
+.community-dm-portal .community-workspace{min-height:calc(100dvh - 170px);padding-top:0}
+.community-dm-portal .community-messaging{width:100%;max-width:none}
+.community-dm-portal .community-section-intro h3{font-size:clamp(25px,3vw,38px)}
+@media(max-width:760px){.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-bottom-nav button span{font-size:9px}.community-dm-portal .community-inbox-layout{min-height:calc(100dvh - 190px)}}
