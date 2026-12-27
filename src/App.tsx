@@ -210,7 +210,7 @@ export default function App(){
     const params=new URLSearchParams(hash.slice(1));
     const requested=params.get('portal');
     const normalizedRequested=requested==='magazine'?'read':requested==='quote-wall'?'community':requested==='library'?'account':requested==='publish'?'studio':requested==='beta'?'studio':requested;
-    const validPortals=['home','read','collection','community','studio','account','editorial','about','terms'];
+    const validPortals=['home','read','collection','community','dm','studio','account','editorial','about','terms'];
     setPortal(validPortals.includes(normalizedRequested??'')?normalizedRequested as typeof portal:'home');
     const view=params.get('view');
     setWriteView(requested==='beta'?'beta':view==='studio'||view==='manuscripts'||view==='submissions'||view==='beta'?view:'hub');
