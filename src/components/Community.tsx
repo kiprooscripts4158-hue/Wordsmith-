@@ -55,7 +55,7 @@ function CommunityDiscover({userId,notify,onMessage,onlineMemberIds}:{userId:str
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onNotificationRead,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onNotificationRead:()=>void;onlineMemberIds:string[]}){
+function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onlineMemberIds:string[]}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -63,13 +63,16 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  const [editingMessageId,setEditingMessageId]=useState<string|null>(null);
  const [editDraft,setEditDraft]=useState('');
  const [loading,setLoading]=useState(true);
+ const [inboxError,setInboxError]=useState('');
+ const [messagesError,setMessagesError]=useState('');
  const [messagesLoading,setMessagesLoading]=useState(false);
  const [sending,setSending]=useState(false);
  const active=conversations.find(c=>c.id===activeId)||null;
  const loadConversations=useCallback(async()=>{
-  if(!supabase)return;
+  if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return;}
+  setInboxError('');
   const {data,error}=await supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId).order('last_message_at',{ascending:false,nullsFirst:false}).limit(80);
-  if(error){notify('Your message inbox could not load: '+error.message);setLoading(false);return;}
+  if(error){setInboxError('Your inbox could not load. Check your connection and retry.');setLoading(false);notify('Your message inbox could not load: '+error.message);return;}
   const rows=(data??[]) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
   if(!rows.length){setConversations([]);onUnreadChange(0);setLoading(false);return;}
   const ids=rows.map(x=>x.id);
@@ -79,7 +82,8 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',userId).in('conversation_id',ids),
    supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(400)
   ]);
-  if(profiles.error||reads.error||lastMessages.error){notify('Some inbox details could not be loaded.');setLoading(false);return;}
+  const partialErrors=[profiles.error,reads.error,lastMessages.error].filter(Boolean);
+  if(partialErrors.length)setInboxError('Some conversation details could not be refreshed. Your inbox is still available.');
   const profileMap=new Map(((profiles.data??[]) as Profile[]).map(p=>[p.user_id,p]));
   const readMap=new Map((reads.data??[]).map(x=>[x.conversation_id,x.last_read_at]));
   const lastMap=new Map<string,Message>();
@@ -97,10 +101,12 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   setLoading(false);
  },[userId,notify,onUnreadChange]);
  const loadMessages=useCallback(async(conversationId:string)=>{
-  if(!supabase)return;
+  if(!supabase){setMessagesError('Messaging is not connected in this deployment.');setMessagesLoading(false);return;}
+  setMessages([]);
+  setMessagesError('');
   setMessagesLoading(true);
   const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
-  if(error){notify('Messages could not be opened: '+error.message);setMessagesLoading(false);return;}
+  if(error){setMessagesError('This conversation could not be loaded. Check your connection and retry.');notify('Messages could not be opened: '+error.message);setMessagesLoading(false);return;}
   const rows=(data??[]) as Message[];
   const ids=rows.map(message=>message.id);
   const incoming=rows.filter(message=>message.sender_id!==userId).map(message=>message.id);
@@ -129,12 +135,10 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const {error}=await supabase.from('community_conversation_reads').upsert({conversation_id:conversationId,user_id:userId,last_read_at:now},{onConflict:'conversation_id,user_id'});
   if(error)notify('Read status could not be updated: '+error.message);
   else{
-   setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
-   const notificationResult=await supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
-   if(notificationResult.error)notify('Message notifications could not be marked as read: '+notificationResult.error.message);
-   else onNotificationRead();
+   setConversations(old=>{const next=old.map(c=>c.id===conversationId?{...c,unread:false}:c);onUnreadChange(next.filter(c=>c.unread).length);return next;});
+   void supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
   }
- },[userId,notify,onNotificationRead]);
+ },[userId,notify,onUnreadChange]);
  const openConversation=useCallback(async(conversationId:string)=>{
   setActiveId(conversationId);
   await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
@@ -194,6 +198,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   <div className={"community-inbox-layout"+(activeId?" has-active-thread":"")}>
    <aside className={'community-conversation-list'+(activeId?' mobile-conversation-hidden':'')}>
     <div className="community-inbox-label">YOUR INBOX <span>{conversations.filter(c=>c.unread).length||''}</span></div>
+    {inboxError&&<div className="community-inbox-error" role="status"><span>{inboxError}</span><button type="button" onClick={()=>void loadConversations()}>Retry</button></div>}
     {loading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading conversations…</div>:conversations.length?conversations.map(c=><button key={c.id} className={'community-conversation-item'+(activeId===c.id?' active':'')+(c.unread?' unread':'')} onClick={()=>void openConversation(c.id)}>
      {c.otherPhoto?<img src={c.otherPhoto} alt=""/>:<span className="community-member-avatar">{c.otherName.slice(0,1).toUpperCase()}</span>}
      <span className="community-conversation-copy"><b>{c.otherName}</b><small className={onlineMemberIds.includes(c.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(c.otherId)?'Online':'Offline'}</small><small>{c.lastBody}</small></span><span className="community-conversation-meta">{c.last_message_at&&<small>{timeLabel(c.last_message_at)}</small>}{c.unread&&<i/>}</span>
@@ -202,7 +207,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
    <div className={'community-thread'+(!activeId?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
      {active.pinned_message_id&&messages.some(m=>m.id===active.pinned_message_id)&&<div className="community-pinned-message"><Pin size={15}/><span><b>Pinned message</b><small>{messages.find(m=>m.id===active.pinned_message_id)?.body}</small></span><button type="button" onClick={()=>void setPinnedMessage(null)}>Unpin</button></div>}
-     <div className="community-message-history">{messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===userId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
+     <div className="community-message-history">{messagesError?<div className="community-thread-empty" role="alert"><MessageCircle size={25}/><b>Messages could not be displayed</b><p>{messagesError}</p><button type="button" className="quiet" onClick={()=>void loadMessages(activeId!)}>Retry</button></div>:messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===userId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===userId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===userId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your conversations</h3><p>Select a member from your inbox, or discover someone new to start a conversation.</p></div>}
    </div>
@@ -292,16 +297,10 @@ function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userI
  </section>;
 }
 
-export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void}){
+export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity,onUnreadCountChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void;onUnreadCountChange?:(count:number)=>void}){
  const [section,setSection]=useState<Section>(mode==='dm'?'messages':initialTab==='quotes'?'quotes':'feed');
- const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [unreadMessages,setUnreadMessages]=useState(0);
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
- const loadUnreadNotifications=useCallback(async()=>{
-  if(!supabase)return;
-  const {count,error}=await supabase.from('community_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',userId).is('read_at',null);
-  if(!error)setUnreadNotifications(count??0);
- },[userId]);
  const loadUnreadMessages=useCallback(async()=>{
   if(!supabase)return;
   const {data,error}=await supabase.from('community_conversations').select('id,last_message_at,last_message_sender_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId);
@@ -314,19 +313,18 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   setUnreadMessages(unread);
  },[userId]);
  useEffect(()=>{
-  void loadUnreadNotifications();
   void loadUnreadMessages();
   if(!supabase)return;
-  const channel=supabase.channel('wordsmith-community-badges-'+userId)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_notifications',filter:'recipient_id=eq.'+userId},()=>void loadUnreadNotifications())
+  const channel=supabase.channel('wordsmith-dm-badge-'+userId)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},()=>void loadUnreadMessages())
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+userId},()=>void loadUnreadMessages())
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
- },[userId,loadUnreadNotifications,loadUnreadMessages]);
+ },[userId,loadUnreadMessages]);
+ useEffect(()=>{onUnreadCountChange?.(unreadMessages);},[unreadMessages,onUnreadCountChange]);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
 
- const refreshUnreadNotifications=useCallback(()=>{void loadUnreadNotifications();},[loadUnreadNotifications]);
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
   const participantOne=userId<memberId?userId:memberId;
@@ -350,14 +348,13 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   setInitialConversationId(conversationId);
   changeSection('messages');
  };
- const nav=mode==='dm'?[{id:'messages' as const,label:'DM',icon:MessageCircle}]:[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
+ const nav=mode==='dm'?[{id:'messages' as const,label:'DM',icon:MessageCircle}]:[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
  return <section className={'community-redesign'+(mode==='dm'?' community-dm-portal':'')} aria-label={mode==='dm'?'WORDSMITH Direct Messages':'WORDSMITH Community'}>
-  {mode!=='dm'&&<nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>}
+  {mode!=='dm'&&<nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span></button>;})}</nav>}
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={mode==='dm'?'Direct Messages':nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}
-   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onNotificationRead={refreshUnreadNotifications} onlineMemberIds={onlineMemberIds} />}
-   {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
+   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onlineMemberIds={onlineMemberIds} />}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
  </section>;
