@@ -174,7 +174,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   let live=true;
   (async()=>{const rows=await loadConversations();if(!live)return;if(rows.some(row=>row.id===initialConversationId)){await openConversation(initialConversationId);}else{setActiveId(null);setMessages([]);notify('That conversation is no longer available. Your inbox is open.');}})();
   return()=>{live=false;};
- },[initialConversationId,loadConversations,openConversation]);
+ },[initialConversationId,loadConversations,openConversation,notify]);
  useEffect(()=>{
   if(!supabase)return;
   const channel=supabase.channel('wordsmith-inbox-'+authenticatedUserId)
