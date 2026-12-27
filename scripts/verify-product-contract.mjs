@@ -227,7 +227,7 @@ assert.match(appNav, /onClick=\{\(\)=>navigatePortal\('dm'\)\}>DM\{unreadDmCount
 assert.match(dmPortal, /mode==='dm'\?\[\{id:'messages' as const,label:'DM'/, 'DM has its own portal without Community destination tabs');
 assert.match(dmPortal, /mode==='dm'\?'messages'/, 'DM portal opens directly into the inbox');
 assert.match(dmPortal, /if\(onOpenDM\)\{onOpenDM\(conversationId\);return;\}/, 'starting a conversation from Discover carries its selected conversation into the separate DM portal');
-assert.match(dmPortal, /requestedConversationId\}\s*:\s*\{userId:string;/, 'DM portal accepts the selected conversation identifier');
+assert.match(dmPortal, /requestedConversationId\?:string\|null/, 'DM portal accepts the selected conversation identifier');
 assert.match(appNav, /setPendingDmConversationId\(conversationId\);navigatePortal\('dm'\)/, 'application navigation preserves the selected conversation across the portal change');
 assert.match(appNav, /requestedConversationId=\{pendingDmConversationId\}/, 'DM portal receives the pending conversation identifier');
 assert.doesNotMatch(dmPortal.match(/const nav=mode==='dm'[\s\S]*?;\n return/)?.[0]||'', /label:'Messages'/, 'Community navigation no longer contains Messages');
