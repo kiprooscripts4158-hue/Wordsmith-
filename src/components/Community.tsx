@@ -135,10 +135,11 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   const {error}=await supabase.from('community_conversation_reads').upsert({conversation_id:conversationId,user_id:userId,last_read_at:now},{onConflict:'conversation_id,user_id'});
   if(error)notify('Read status could not be updated: '+error.message);
   else{
-   setConversations(old=>{const next=old.map(c=>c.id===conversationId?{...c,unread:false}:c);onUnreadChange(next.filter(c=>c.unread).length);return next;});
+   setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
+   onUnreadChange(conversations.filter(c=>c.id!==conversationId&&c.unread).length);
    void supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
   }
- },[userId,notify,onUnreadChange]);
+ },[userId,notify,onUnreadChange,conversations]);
  const openConversation=useCallback(async(conversationId:string)=>{
   setActiveId(conversationId);
   await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
