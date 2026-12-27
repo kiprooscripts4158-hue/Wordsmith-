@@ -247,7 +247,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   setConversations(old=>old.map(row=>row.id===activeId?{...row,pinned_message_id:message?.id??null}:row));
  }
  return <section className="community-messaging">
-  <div className="community-dm-toolbar"><div><b>DIRECT MESSAGES</b><small>Private conversations</small></div></div>
+  <div className="community-dm-toolbar">{memberFinder?<div><b>DIRECT MESSAGES</b><small>Private conversations</small></div>:<button type="button" className="primary" onClick={onFindMember}><UserPlus size={16}/><span>Find member</span></button>}</div>
   <div className={"community-inbox-layout"+(active?" has-active-thread":"")}>
    <aside className={'community-conversation-list'+(active?' mobile-conversation-hidden':'')}>
     {memberFinder}
