@@ -292,8 +292,8 @@ function CommunityNotifications({userId,notify,onNavigate,onUnreadChange}:{userI
  </section>;
 }
 
-export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void}){
- const [section,setSection]=useState<Section>(initialTab==='quotes'?'quotes':'feed');
+export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void}){
+ const [section,setSection]=useState<Section>(mode==='dm'?'messages':initialTab==='quotes'?'quotes':'feed');
  const [unreadNotifications,setUnreadNotifications]=useState(0);
  const [unreadMessages,setUnreadMessages]=useState(0);
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
@@ -346,16 +346,17 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
    }else conversationId=created.data.id;
   }
   if(!conversationId){notify('A private conversation could not be opened. Please try again.');return;}
+  if(onOpenDM){onOpenDM();return;}
   setInitialConversationId(conversationId);
   changeSection('messages');
  };
- const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'messages' as const,label:'Messages',icon:MessageCircle},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
- return <section className="community-redesign" aria-label="WORDSMITH Community">
-  <nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>
-  <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
+ const nav=mode==='dm'?[{id:'messages' as const,label:'DM',icon:MessageCircle}]:[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'notifications' as const,label:'Notifications',icon:Bell},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
+ return <section className={'community-redesign'+(mode==='dm'?' community-dm-portal':'')} aria-label={mode==='dm'?'WORDSMITH Direct Messages':'WORDSMITH Community'}>
+  {mode!=='dm'&&<nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const count=item.id==='messages'?unreadMessages:item.id==='notifications'?unreadNotifications:0;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span>{count>0&&<i aria-label={count+' unread'}>{count>99?'99+':count}</i>}</button>;})}</nav>}
+  <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={mode==='dm'?'Direct Messages':nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}
-   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={goDiscover} onNotificationRead={refreshUnreadNotifications} onlineMemberIds={onlineMemberIds} />}
+   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onNotificationRead={refreshUnreadNotifications} onlineMemberIds={onlineMemberIds} />}
    {section==='notifications'&&<CommunityNotifications userId={userId} notify={notify} onNavigate={(next,conversationId)=>{if(conversationId)setInitialConversationId(conversationId);changeSection(next);}} onUnreadChange={setUnreadNotifications}/>}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
