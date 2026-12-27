@@ -2629,3 +2629,24 @@ body{background:var(--ws-night)}
 .community-pinned-message button{flex:none}
 .community-message-bubble.community-message-deleted{max-width:min(90%,620px);padding:9px 13px;border:1px dashed var(--line,#bdb4a4);background:transparent!important;color:var(--muted,#827968)!important;box-shadow:none}
 .community-message-bubble.community-message-deleted p{font:italic 700 12px/1.6 'DM Sans',sans-serif;text-align:center}
+
+
+/* Daily Community upgrade: searchable inbox and clear unread message counts. */
+.community-inbox-search{display:flex;align-items:center;gap:9px;margin:10px 10px 8px;padding:10px 12px;border:1px solid #ddd5c8;border-radius:9px;background:#faf8f2;color:#857b69}
+.community-inbox-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#34382f;font:11px 'DM Sans',sans-serif}
+.community-inbox-search input::placeholder{color:#9a907f}
+.community-inbox-search button{display:grid;place-items:center;flex:none;width:25px;height:25px;border:0;border-radius:50%;background:transparent;color:#817866;cursor:pointer}
+.community-inbox-search button:hover{background:#e9e3d8;color:#34382f}
+.community-conversation-meta .community-unread-count{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:20px;background:#3e634d;color:#fff;font:700 9px 'DM Sans',sans-serif;font-style:normal}
+.community-conversation-item.unread .community-conversation-copy b{font-weight:800}
+.community-conversation-item.unread .community-conversation-copy small:last-child{color:#514b40;font-weight:650}
+.site-shell.theme-dark .community-inbox-search{border-color:#454a3e;background:#20251f;color:#b9b09e}
+.site-shell.theme-dark .community-inbox-search input{color:#eee8dc}
+.site-shell.theme-dark .community-inbox-search button{color:#c5bba8}
+.site-shell.theme-dark .community-inbox-search button:hover{background:#343b31;color:#fff}
+.site-shell.theme-dark .community-conversation-meta .community-unread-count{background:#739b79;color:#142117}
+@media(max-width:760px){
+ .community-inbox-search{margin:8px 9px;padding:11px 12px}
+ .community-inbox-search input{font-size:12px}
+ .community-conversation-meta .community-unread-count{min-width:21px;height:21px;font-size:10px}
+}
