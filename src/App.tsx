@@ -271,14 +271,15 @@ const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useSt
   const refreshDM=()=>void refreshUnreadDmCount();
   window.addEventListener('wordsmith-reading-progress-updated',refreshRead);
   window.addEventListener('focus',refreshRead);
+  document.addEventListener('visibilitychange',refreshRead);
   const channel=supabase.channel('wordsmith-main-portal-badges-'+uid)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'published_works'},refreshRead)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},refreshDM)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
    .subscribe();
-  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('focus',refreshRead);void supabase?.removeChannel(channel);};
- },[uid,refreshUnreadReadCount,refreshUnreadDmCount]);
+  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('focus',refreshRead);document.removeEventListener('visibilitychange',refreshRead);void supabase?.removeChannel(channel);};
+ },[uid,portal,refreshUnreadReadCount,refreshUnreadDmCount]);
  const markWorkSeen=useCallback((workId:string)=>{
   if(!uid||!supabase)return;
   void supabase.from('reading_progress').upsert({user_id:uid,work_id:workId,progress_percent:0,updated_at:new Date().toISOString()},{onConflict:'user_id,work_id',ignoreDuplicates:true}).then(({error})=>{
