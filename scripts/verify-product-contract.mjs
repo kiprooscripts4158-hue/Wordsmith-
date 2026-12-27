@@ -226,6 +226,9 @@ assert.match(appNav, /<span>DM<\/span>/, 'DM is a first-class item in the mobile
 assert.match(appNav, /onClick=\{\(\)=>navigatePortal\('dm'\)\}>DM\{unreadDmCount>0&&/, 'DM is available in the main desktop navigation and carries its unread badge');
 assert.match(dmPortal, /if\(mode==='dm'\)return <section className="community-redesign community-dm-portal"[\s\S]*?<CommunityInbox/, 'DM renders its inbox directly through a dedicated portal path without the shared Community workspace switcher');
 assert.match(dmPortal, /mode==='dm'\?'messages'/, 'DM portal opens directly into the inbox');
+assert.match(dmPortal, /memberFinder=\{<DMMemberFinder/, 'Find Member remains available inside the inbox alongside the chat list');
+assert.match(dmPortal, /dm-member-finder-compact/, 'member search uses the compact inbox panel rather than replacing the inbox');
+assert.doesNotMatch(dmPortal, /findMemberOpen\?/, 'opening member search does not replace the conversation workspace');
 assert.match(dmPortal, /if\(onOpenDM\)\{onOpenDM\(conversationId\);return;\}/, 'starting a conversation from Discover carries its selected conversation into the separate DM portal');
 assert.match(dmPortal, /requestedConversationId\?:string\|null/, 'DM portal accepts the selected conversation identifier');
 assert.match(appNav, /setPendingDmConversationId\(conversationId\);navigatePortal\('dm'\)/, 'application navigation preserves the selected conversation across the portal change');
