@@ -325,7 +325,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
  },[userId,loadUnreadNotifications,loadUnreadMessages]);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
- const goDiscover=useCallback(()=>changeSection('discover'),[changeSection]);
+
  const refreshUnreadNotifications=useCallback(()=>{void loadUnreadNotifications();},[loadUnreadNotifications]);
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
