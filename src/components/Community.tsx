@@ -108,7 +108,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
     return {...row,otherId,otherName:displayName(profile),otherPhoto:profile?.photo||'',lastBody:last?.body||'Start a conversation',unread};
    });
    setConversations(result);
-   if(partialErrors.length)setInboxError('Some message previews or read statuses could not be refreshed. Your conversations are shown.');
+   if(partialErrors.length)setInboxError('Some conversation details could not be refreshed. Your inbox is still available.');
   }catch(error){
    const detail=error instanceof Error?error.message:'Unknown inbox error';
    setConversations([]);
