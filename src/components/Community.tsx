@@ -99,7 +99,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   });
   setConversations(result);
   setLoading(false);
- },[userId,notify,onUnreadChange]);
+ },[userId,notify]);
  const loadMessages=useCallback(async(conversationId:string)=>{
   if(!supabase){setMessagesError('Messaging is not connected in this deployment.');setMessagesLoading(false);return;}
   setMessages([]);
