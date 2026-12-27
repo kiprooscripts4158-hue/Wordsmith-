@@ -270,6 +270,7 @@ const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useSt
   const refreshRead=()=>void refreshUnreadReadCount();
   const refreshDM=()=>void refreshUnreadDmCount();
   window.addEventListener('wordsmith-reading-progress-updated',refreshRead);
+  window.addEventListener('wordsmith-dm-unread-updated',refreshDM);
   window.addEventListener('focus',refreshRead);
   document.addEventListener('visibilitychange',refreshRead);
   const channel=supabase.channel('wordsmith-main-portal-badges-'+uid)
@@ -278,7 +279,7 @@ const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useSt
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
    .subscribe();
-  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('focus',refreshRead);document.removeEventListener('visibilitychange',refreshRead);void supabase?.removeChannel(channel);};
+  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('wordsmith-dm-unread-updated',refreshDM);window.removeEventListener('focus',refreshRead);document.removeEventListener('visibilitychange',refreshRead);void supabase?.removeChannel(channel);};
  },[uid,portal,refreshUnreadReadCount,refreshUnreadDmCount]);
  const markWorkSeen=useCallback((workId:string)=>{
   if(!uid||!supabase)return;
@@ -993,7 +994,7 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
      <p className="admin-directory-footnote">Private account information is visible only to verified WORDSMITH owners. This directory does not expose passwords, phone numbers, private biographies or manuscript contents.</p>
     </section>}
     
-    {portal==='community'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening the community…</div>}><Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} onUnreadCountChange={setUnreadDmCount} initialTab={communityView} onTabChange={next=>setCommunityView(next==='quotes'?'quotes':'for-you')} onOpenDM={()=>navigatePortal('dm')} onOpenCommunity={()=>navigatePortal('community')}/></Suspense>}
+    {portal==='community'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening the community…</div>}><Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} initialTab={communityView} onTabChange={next=>setCommunityView(next==='quotes'?'quotes':'for-you')} onOpenDM={()=>navigatePortal('dm')} onOpenCommunity={()=>navigatePortal('community')}/></Suspense>}
    {portal==='dm'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening your DMs…</div>}><Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} onUnreadCountChange={setUnreadDmCount} mode="dm" onOpenCommunity={()=>navigatePortal('community')}/></Suspense>}
    {portal==='dm'&&!uid&&<section className="community-guest-space section"><div className="destination-feature-main"><span className="eyebrow">WORDSMITH · DIRECT MESSAGES</span><h2>Your conversations,<br/><em>in one private space.</em></h2><p>Sign in to message readers and writers directly.</p><button className="primary" onClick={()=>navigatePortal('account')}>Sign in to WORDSMITH</button></div></section>}
    </section>}
