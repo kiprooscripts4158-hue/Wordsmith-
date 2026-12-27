@@ -2689,3 +2689,12 @@ body{background:var(--ws-night)}
 .community-dm-portal .community-messaging{width:100%;max-width:none}
 .community-dm-portal .community-section-intro h3{font-size:clamp(25px,3vw,38px)}
 @media(max-width:760px){.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-bottom-nav button span{font-size:9px}.community-dm-portal .community-inbox-layout{min-height:calc(100dvh - 190px)}}
+
+
+/* Main portal badges: new reading and unread direct conversations. */
+.portal-nav-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;margin-left:5px;border-radius:999px;background:#a33d46;color:#fff;font:700 10px/1 'DM Sans',sans-serif;font-style:normal;vertical-align:middle}
+.mobile-bottom-nav button{position:relative}
+.mobile-bottom-nav .portal-nav-badge{position:absolute;top:0;right:calc(50% - 23px);min-width:15px;height:15px;padding:0 4px;margin:0;font-size:9px}
+.community-inbox-error{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px;padding:11px 13px;border:1px solid var(--line,#ded6c9);border-radius:8px;background:var(--surface-soft,rgba(120,110,95,.06));color:var(--muted,#827968);font:500 11px/1.5 'DM Sans',sans-serif}
+.community-inbox-error button,.community-thread-empty button{flex:none;border:1px solid var(--line,#cfc5b5);border-radius:7px;background:transparent;padding:7px 10px;color:var(--ink,#29251f);font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+.community-inbox-error button:hover,.community-thread-empty button:hover{background:var(--surface-soft,rgba(120,110,95,.08))}
