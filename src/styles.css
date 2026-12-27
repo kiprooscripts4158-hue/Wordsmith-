@@ -2661,3 +2661,24 @@ body{background:var(--ws-night)}
 .community-pinned-message button{flex:none}
 .community-message-bubble.community-message-deleted{max-width:min(90%,620px);padding:9px 13px;border:1px dashed var(--line,#bdb4a4);background:transparent!important;color:var(--muted,#827968)!important;box-shadow:none}
 .community-message-bubble.community-message-deleted p{font:italic 700 12px/1.6 'DM Sans',sans-serif;text-align:center}
+
+
+/* Community destinations occupy the full content canvas. Messaging is a
+   single-screen flow: inbox first, selected conversation second. */
+.community-redesign{width:100%;max-width:none;margin:0;padding:0 clamp(10px,2vw,28px);box-sizing:border-box}
+.community-primary-tabs{width:100%;margin-top:0}
+.community-workspace{display:block;width:100%;max-width:none;min-height:calc(100dvh - 210px);box-sizing:border-box}
+.community-workspace>section,.community-workspace>.community-feed,.community-workspace>.community-discover,.community-workspace>.community-messaging,.community-workspace>.community-notifications,.community-workspace>.community-shared-passages{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+.community-inbox-layout{display:block;width:100%;min-height:calc(100dvh - 270px);border:0;background:transparent}
+.community-conversation-list{display:block;width:100%;min-height:calc(100dvh - 270px);border:1px solid var(--line,#ded6c9)}
+.community-thread{display:none;width:100%;min-height:calc(100dvh - 270px)}
+.community-inbox-layout.has-active-thread .community-conversation-list{display:none}
+.community-inbox-layout.has-active-thread .community-thread{display:flex}
+.community-message-history{flex:1;min-height:0;max-height:none;overflow-y:auto}
+.community-thread-placeholder{min-height:calc(100dvh - 360px)}
+@media(max-width:720px){
+ .community-redesign{width:100%;max-width:none;margin:0;padding:0 10px}
+ .community-workspace{min-height:calc(100dvh - 170px)}
+ .community-inbox-layout,.community-conversation-list,.community-thread{min-height:calc(100dvh - 210px)}
+ .community-thread-back{display:inline-flex}
+}
