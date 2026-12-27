@@ -162,6 +162,14 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   onConversationOpened();
  },[loadMessages,markConversationRead,onConversationOpened]);
  useEffect(()=>{void loadConversations();},[loadConversations]);
+ // A real inbox must surface an existing thread immediately, not leave the user
+ // staring at an empty placeholder. Selecting the thread does not mark it read.
+ useEffect(()=>{
+  if(!activeId&&conversations.length>0)setActiveId(conversations[0].id);
+ },[activeId,conversations]);
+ useEffect(()=>{
+  if(activeId)void loadMessages(activeId);
+ },[activeId,loadMessages]);
  useEffect(()=>{
   if(!initialConversationId)return;
   let live=true;
@@ -232,11 +240,12 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  </section>;
 }
 
-export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void}){
+export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity,requestedConversationId=null}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:(conversationId:string)=>void;onOpenCommunity?:()=>void;requestedConversationId?:string|null}){
  const [section,setSection]=useState<Section>(mode==='dm'?'messages':initialTab==='quotes'?'quotes':'feed');
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
+ useEffect(()=>{if(requestedConversationId)setInitialConversationId(requestedConversationId);},[requestedConversationId]);
 
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
@@ -257,7 +266,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
    }else conversationId=created.data.id;
   }
   if(!conversationId){notify('A private conversation could not be opened. Please try again.');return;}
-  if(onOpenDM){onOpenDM();return;}
+  if(onOpenDM){onOpenDM(conversationId);return;}
   setInitialConversationId(conversationId);
   changeSection('messages');
  };
