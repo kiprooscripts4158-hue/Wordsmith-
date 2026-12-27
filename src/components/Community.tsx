@@ -54,7 +54,7 @@ function CommunityDiscover({userId,notify,onMessage,onlineMemberIds}:{userId:str
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onConversationOpened,onFindMember,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onUnreadChange:(count:number)=>void;onConversationOpened:()=>void;onFindMember:()=>void;onlineMemberIds:string[]}){
+function CommunityInbox({userId,notify,initialConversationId,onConversationOpened,onFindMember,onlineMemberIds}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onConversationOpened:()=>void;onFindMember:()=>void;onlineMemberIds:string[]}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [activeId,setActiveId]=useState<string|null>(null);
  const [messages,setMessages]=useState<Message[]>([]);
@@ -67,7 +67,6 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  const [messagesLoading,setMessagesLoading]=useState(false);
  const [sending,setSending]=useState(false);
  const active=conversations.find(c=>c.id===activeId)||null;
- useEffect(()=>{onUnreadChange(conversations.filter(c=>c.unread).length);},[conversations,onUnreadChange]);
  const loadConversations=useCallback(async()=>{
   if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return;}
   setInboxError('');
@@ -135,6 +134,7 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
   if(error)notify('Read status could not be updated: '+error.message);
   else{
    setConversations(old=>old.map(c=>c.id===conversationId?{...c,unread:false}:c));
+   window.dispatchEvent(new Event('wordsmith-dm-unread-updated'));
    void supabase.from('community_notifications').update({read_at:now}).eq('recipient_id',userId).eq('conversation_id',conversationId).is('read_at',null);
   }
  },[userId,notify]);
@@ -214,31 +214,9 @@ function CommunityInbox({userId,notify,initialConversationId,onUnreadChange,onCo
  </section>;
 }
 
-export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity,onUnreadCountChange}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void;onUnreadCountChange?:(count:number)=>void}){
+export default function Community({userId,isOwner,notify,onOpenWork,onlineMemberIds=[],initialTab='for-you',onTabChange,mode='community',onOpenDM,onOpenCommunity}:{userId:string;isOwner:boolean;notify:(message:string)=>void;onOpenWork:(work:{work_id:string;title:string;author:string;category:string;summary:string;body:string;cover:string;published_at:string})=>void;onlineMemberIds?:string[];initialTab?:'for-you'|'quotes';onTabChange?:(tab:'for-you'|'quotes')=>void;mode?:'community'|'dm';onOpenDM?:()=>void;onOpenCommunity?:()=>void}){
  const [section,setSection]=useState<Section>(mode==='dm'?'messages':initialTab==='quotes'?'quotes':'feed');
- const [unreadMessages,setUnreadMessages]=useState(0);
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
- const loadUnreadMessages=useCallback(async()=>{
-  if(!supabase)return;
-  const {data,error}=await supabase.from('community_conversations').select('id,last_message_at,last_message_sender_id').or('participant_one.eq.'+userId+',participant_two.eq.'+userId);
-  if(error)return;
-  const rows=data??[];
-  if(!rows.length){setUnreadMessages(0);return;}
-  const {data:reads}=await supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',userId).in('conversation_id',rows.map(x=>x.id));
-  const readMap=new Map((reads??[]).map(x=>[x.conversation_id,x.last_read_at]));
-  const unread=rows.filter(row=>row.last_message_at&&row.last_message_sender_id!==userId&&(!readMap.get(row.id)||new Date(row.last_message_at)>new Date(readMap.get(row.id)!))).length;
-  setUnreadMessages(unread);
- },[userId]);
- useEffect(()=>{
-  void loadUnreadMessages();
-  if(!supabase)return;
-  const channel=supabase.channel('wordsmith-dm-badge-'+userId)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},()=>void loadUnreadMessages())
-   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+userId},()=>void loadUnreadMessages())
-   .subscribe();
-  return()=>{void supabase?.removeChannel(channel);};
- },[userId,loadUnreadMessages]);
- useEffect(()=>{onUnreadCountChange?.(unreadMessages);},[unreadMessages,onUnreadCountChange]);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
 
@@ -271,7 +249,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={mode==='dm'?'Direct Messages':nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}
-   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onUnreadChange={setUnreadMessages} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onlineMemberIds={onlineMemberIds} />}
+   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onlineMemberIds={onlineMemberIds} />}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
  </section>;
