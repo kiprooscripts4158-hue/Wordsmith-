@@ -244,7 +244,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
  const [initialConversationId,setInitialConversationId]=useState<string|null>(null);
  const changeSection=useCallback((next:Section)=>{setSection(next);if(next==='quotes')onTabChange?.('quotes');else if(next==='feed')onTabChange?.('for-you');window.scrollTo({top:0,behavior:'smooth'});},[onTabChange]);
  const clearInitialConversation=useCallback(()=>setInitialConversationId(null),[]);
- useEffect(()=>{if(requestedConversationId){setInitialConversationId(requestedConversationId);onRequestedConversationHandled();}},[requestedConversationId,onRequestedConversationHandled]);
+ useEffect(()=>{if(requestedConversationId){setInitialConversationId(requestedConversationId);onRequestedConversationHandled?.();}},[requestedConversationId,onRequestedConversationHandled]);
 
  const startMessage=async(memberId:string)=>{
   if(!supabase)return;
