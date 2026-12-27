@@ -66,18 +66,16 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  const [inboxError,setInboxError]=useState('');
  const [messagesError,setMessagesError]=useState('');
  const [messagesLoading,setMessagesLoading]=useState(false);
- const [sending,setSending]=useStat const loadConversations=useCallback(async()=>{
+ const [sending,setSending]=useState(false);
+ const active=conversations.find(c=>c.id===activeId)||null;
+ const loadConversations=useCallback(async()=>{
   if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return;}
   setLoading(true);
   setInboxError('');
   try{
-   // The Supabase session is authoritative. The parent route's cached uid can
-   // briefly lag behind auth restoration, so resolve the account before querying.
    const {data:authData,error:authError}=await supabase.auth.getUser();
    const activeUserId=authData.user?.id;
-   if(authError||!activeUserId){
-    throw new Error(authError?.message||'No authenticated account is available. Sign in again and retry.');
-   }
+   if(authError||!activeUserId)throw new Error(authError?.message||'No authenticated account is available. Sign in again and retry.');
    setAuthenticatedUserId(activeUserId);
    const [asFirst,asSecond]=await Promise.all([
     supabase.from('community_conversations').select('id,participant_one,participant_two,last_message_at,last_message_sender_id,pinned_message_id').eq('participant_one',activeUserId),
@@ -86,11 +84,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
    if(asFirst.error||asSecond.error)throw new Error(asFirst.error?.message||asSecond.error?.message||'Conversation lookup failed.');
    const combined=[...(asFirst.data??[]),...(asSecond.data??[])];
    const uniqueRows=Array.from(new Map(combined.map(row=>[row.id,row])).values());
-   uniqueRows.sort((a,b)=>{
-    const aTime=a.last_message_at?new Date(a.last_message_at).getTime():0;
-    const bTime=b.last_message_at?new Date(b.last_message_at).getTime():0;
-    return bTime-aTime;
-   });
+   uniqueRows.sort((a,b)=>(b.last_message_at?new Date(b.last_message_at).getTime():0)-(a.last_message_at?new Date(a.last_message_at).getTime():0));
    const rows=uniqueRows.slice(0,80) as Omit<Conversation,'otherId'|'otherName'|'otherPhoto'|'lastBody'|'unread'>[];
    if(!rows.length){setConversations([]);return;}
    const ids=rows.map(x=>x.id);
@@ -120,13 +114,8 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
    setConversations([]);
    setInboxError('Your inbox could not load. '+detail);
    notify('Direct Messages could not load: '+detail);
-  }finally{
-   setLoading(false);
-  }
+  }finally{setLoading(false);}
  },[notify]);
-  setConversations(result);
-  setLoading(false);
- },[userId,notify]);
  const loadMessages=useCallback(async(conversationId:string)=>{
   if(!supabase){setMessagesError('Messaging is not connected in this deployment.');setMessagesLoading(false);return;}
   setMessages([]);
