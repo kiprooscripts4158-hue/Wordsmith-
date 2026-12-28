@@ -3141,3 +3141,38 @@ body.dm-viewport-active .portal-dm-standalone .community-message-compose{
 @media(prefers-reduced-motion:reduce){
  body.dm-viewport-active .portal-dm-standalone *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* FINAL DM viewport contract: every nested flex item must be allowed to fill
+   the viewport; the former workspace min-height was leaving a dead strip. */
+html:has(body.dm-viewport-active),
+html:has(body.dm-viewport-active) body,
+body.dm-viewport-active #root{
+ width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+}
+body.dm-viewport-active .portal-dm-standalone{
+ inset:0!important;width:100vw!important;height:100dvh!important;
+}
+body.dm-viewport-active .portal-dm-standalone>.community-dm-portal{
+ flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-dm-portal>.community-workspace-messages{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ width:100%!important;height:0!important;min-height:0!important;max-height:none!important;
+ max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-messaging{
+ flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+ flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-conversation-list,
+body.dm-viewport-active .portal-dm-standalone .community-thread{
+ min-height:0!important;height:100%!important;max-height:none!important;
+}
+@media(max-width:760px){
+ body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+  grid-template-columns:minmax(0,36%) minmax(0,64%)!important;
+ }
+}
