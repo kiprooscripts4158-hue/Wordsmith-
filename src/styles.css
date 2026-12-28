@@ -2651,9 +2651,9 @@ body{background:var(--ws-night)}
 .dm-book-card small{font-size:9px;color:#adb19f}
 .portal-messages .portal-intro{display:none}
 @media(max-width:760px){
- .portal-messages{min-height:calc(100dvh - 64px)}
- .dm-app{grid-template-columns:1fr;min-height:calc(100dvh - 64px);height:calc(100dvh - 64px)}
- .dm-sidebar,.dm-chat{height:calc(100dvh - 64px);min-height:0}
+ .portal-messages{min-height:calc(100dvh - 130px)}
+ .dm-app{grid-template-columns:1fr;min-height:calc(100dvh - 130px);height:calc(100dvh - 130px)}
+ .dm-sidebar,.dm-chat{height:calc(100dvh - 130px);min-height:0}
  .dm-sidebar.dm-mobile-hide,.dm-chat.dm-mobile-hide{display:none}
  .dm-side-head{padding:22px 18px 16px}
  .dm-side-head h1{font-size:30px}
@@ -2669,6 +2669,6 @@ body{background:var(--ws-night)}
  .dm-composer textarea{min-height:42px;padding:11px 12px}
  .dm-attach,.dm-send{width:40px;height:40px;flex-basis:40px}
  .dm-create-modal{padding:28px 19px}
- .dm-gate{min-height:calc(100dvh - 64px)}
+ .dm-gate{min-height:calc(100dvh - 130px)}
 }
 @media(min-width:761px){.dm-sidebar{grid-column:1}.dm-chat{grid-column:2;grid-row:1}}
