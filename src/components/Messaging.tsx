@@ -70,12 +70,13 @@ export default function Messaging({userId,client,onSignIn}:Props){
   if(mode==='group'&&!groupTitle.trim()){setError('Give your group a name first.');return;}
   setCreating(true);setError('');
   try{
-   const {data:conversation,error:conversationError}=await client.from('dm_conversations').insert({kind:mode,title:mode==='group'?groupTitle.trim():'',description:mode==='group'?groupDescription.trim():'',created_by:userId}).select('*').single();
+   const conversationId=crypto.randomUUID();
+   const {error:conversationError}=await client.from('dm_conversations').insert({id:conversationId,kind:mode,title:mode==='group'?groupTitle.trim():'',description:mode==='group'?groupDescription.trim():'',created_by:userId});
    if(conversationError)throw conversationError;
-   const participants=[{conversation_id:conversation.id,user_id:userId,role:'owner'},...picked.map(p=>({conversation_id:conversation.id,user_id:p.user_id,role:'member'}))];
+   const participants=[{conversation_id:conversationId,user_id:userId,role:'owner'},...picked.map(p=>({conversation_id:conversationId,user_id:p.user_id,role:'member'}))];
    const {error:participantsError}=await client.from('dm_participants').insert(participants);
-   if(participantsError){await client.from('dm_conversations').delete().eq('id',conversation.id);throw participantsError;}
-   setShowCreate(false);setPicked([]);setGroupTitle('');setGroupDescription('');setPeopleSearch('');await loadInbox();setActive(conversation.id);
+   if(participantsError){throw participantsError;}
+   setShowCreate(false);setPicked([]);setGroupTitle('');setGroupDescription('');setPeopleSearch('');await loadInbox();setActive(conversationId);
   }catch(e){setError(e instanceof Error?e.message:'Could not create conversation.');}
   finally{setCreating(false);}
  };
