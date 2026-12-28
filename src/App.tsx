@@ -171,6 +171,11 @@ export default function App(){
   return {portal,writeView,accountView:requested==='library'?'library' as const:'home' as const,communityView:requested==='quote-wall'?'quotes' as const:params.get('community')==='quotes'?'quotes' as const:'for-you' as const};
  },[]);
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'dm'|'quote-wall'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'|'publish'|'about'|'terms'>(initialNavigation.portal);
+ useEffect(()=>{
+  const active=portal==='dm'&&Boolean(uid);
+  document.body.classList.toggle('dm-viewport-active',active);
+  return()=>{document.body.classList.remove('dm-viewport-active');};
+ },[portal,uid]);
  const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'|'beta'>(initialNavigation.writeView);
  const [communityView,setCommunityView]=useState<'for-you'|'quotes'>(initialNavigation.communityView);
  const navigationInitialized=useRef(false);
@@ -882,7 +887,7 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
    <button type="button" className={portal==='account'?'active':''} aria-current={portal==='account'?'page':undefined} onClick={()=>navigatePortal('account')}><UserRound size={18}/><span>Account</span></button>
   </nav>{uid&&<PushNotifications userId={uid} isInstalled={isInstalled}/>}
    {portal==='dm'&&uid&&typeof document!=='undefined'&&createPortal(
-    <main className="portal-main portal-dm portal-dm-standalone">
+    <main className="portal-main portal-dm portal-dm-standalone" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:2147483000,margin:0,padding:0,maxWidth:"none",overflow:"hidden"}}>
      <Suspense fallback={<div className="dm-viewport-loading" role="status">Opening messages…</div>}>
       <Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} mode="dm" requestedConversationId={pendingDmConversationId} onRequestedConversationHandled={()=>setPendingDmConversationId(null)}/>
      </Suspense>
