@@ -327,3 +327,10 @@
 .screenplay-pages-preview .screenplay-page-preview{position:relative;margin:0 auto;width:min(100%,8.5in);min-height:11in;padding:1in 1in 1in 1.5in}
 .screenplay-page-number{position:absolute;top:.48in;right:.62in;font:10pt 'Courier New',monospace;color:#333}
 @media(max-width:760px){.screenplay-pages-preview{padding:10px;gap:12px}.screenplay-pages-preview .screenplay-page-preview{width:100%;min-height:78vh;padding:40px 22px 50px 42px}.screenplay-page-number{top:18px;right:18px}}
+
+
+.creative-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.screenplay-quickstart{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border:1px solid var(--ws-accent,#987b55);border-radius:9px;background:var(--ws-olive,#303b2d);color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.screenplay-quickstart:hover{filter:brightness(1.12)}
+.screenplay-quickstart:focus-visible{outline:3px solid var(--ws-accent,#987b55);outline-offset:3px}
+@media(max-width:760px){.creative-heading-actions{width:100%;justify-content:space-between}.screenplay-quickstart{flex:1;min-height:44px}}
