@@ -187,3 +187,72 @@
   background:#202820;border-color:#465143;color:#e8e1d4
 }
 @media(prefers-reduced-motion:reduce){.creative-studio *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Distraction-free manuscript editor */
+.studio-focus-overlay{
+  position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;
+  min-height:100dvh;background:#f5f2e9;color:#292c25;
+  padding:env(safe-area-inset-top) clamp(12px,3vw,34px) env(safe-area-inset-bottom);
+}
+.studio-focus-header,.studio-focus-footer{
+  width:min(100%,1120px);margin:0 auto;display:flex;align-items:center;
+  justify-content:space-between;gap:18px
+}
+.studio-focus-header{padding:16px 0;border-bottom:1px solid #ddd6c8}
+.studio-focus-header>div:first-child{display:grid;gap:4px;min-width:0}
+.studio-focus-header strong{font:650 16px 'DM Sans',sans-serif;overflow-wrap:anywhere}
+.studio-focus-header small{color:#777366;font-size:11px}
+.studio-focus-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap}
+.studio-focus-controls label{display:grid;gap:4px;font-size:10px;font-weight:600;color:#777366}
+.studio-focus-controls select{
+  min-height:36px;padding:7px 9px;border:1px solid #d7d0c2;border-radius:8px;
+  background:#fffdf8;color:#292c25;font:12px 'DM Sans',sans-serif
+}
+.studio-focus-controls button,.studio-focus-footer button{min-height:38px}
+.studio-focus-paper{
+  flex:1;min-height:0;width:min(100%,900px);margin:0 auto;display:flex;
+  flex-direction:column;padding:clamp(24px,5vh,58px) 0 20px
+}
+.studio-focus-title{
+  width:100%;border:0!important;border-bottom:1px solid #e3ded2!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  padding:8px 0 18px!important;margin:0 0 18px;color:#292c25!important;
+  font:600 clamp(23px,3.5vw,34px) Georgia,serif!important;outline:none
+}
+.studio-focus-text{
+  width:100%;height:100%;min-height:0;flex:1;resize:none;border:0!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  padding:4px 0 28px!important;color:#30332c!important;outline:none;
+  line-height:1.95!important;white-space:pre-wrap;tab-size:4
+}
+.studio-focus-footer{
+  padding:12px 0;border-top:1px solid #ddd6c8;font-size:11px;color:#777366
+}
+.studio-focus-footer>span:nth-child(2){flex:1;text-align:center}
+.studio-focus-footer button{white-space:nowrap}
+.creative-studio .creative-editor-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){
+  .studio-focus-header{align-items:flex-start;flex-direction:column;padding:12px 0}
+  .studio-focus-controls{width:100%;display:grid;grid-template-columns:1fr 1fr auto;align-items:end}
+  .studio-focus-controls select{width:100%}
+  .studio-focus-controls button{padding:8px 10px;font-size:11px}
+  .studio-focus-paper{padding:20px 0 12px}
+  .studio-focus-title{font-size:24px!important}
+  .studio-focus-footer{display:grid;grid-template-columns:1fr auto;gap:8px}
+  .studio-focus-footer>span:nth-child(2){grid-column:1/-1;grid-row:2;text-align:left}
+  .studio-focus-footer button{grid-column:2;grid-row:1}
+}
+@media(max-width:390px){
+  .studio-focus-controls{grid-template-columns:1fr 1fr}
+  .studio-focus-controls button{grid-column:1/-1}
+  .studio-focus-footer{grid-template-columns:1fr}
+  .studio-focus-footer button{grid-column:1;grid-row:3;width:100%;justify-content:center}
+}
+:root[data-theme="dark"] .studio-focus-overlay{background:#111711;color:#eee8db}
+:root[data-theme="dark"] .studio-focus-header,:root[data-theme="dark"] .studio-focus-footer{border-color:#394437}
+:root[data-theme="dark"] .studio-focus-header small,:root[data-theme="dark"] .studio-focus-footer{color:#b9b19f}
+:root[data-theme="dark"] .studio-focus-controls label{color:#b9b19f}
+:root[data-theme="dark"] .studio-focus-controls select{background:#1c251d;border-color:#485343;color:#eee8db}
+:root[data-theme="dark"] .studio-focus-title,:root[data-theme="dark"] .studio-focus-text{color:#eee8db!important}
+:root[data-theme="dark"] .studio-focus-title{border-color:#394437!important}
