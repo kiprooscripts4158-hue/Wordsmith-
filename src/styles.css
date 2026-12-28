@@ -3253,3 +3253,7 @@ body.dm-viewport-active .portal-dm-standalone .community-conversation-list{overf
 body.dm-viewport-active .portal-dm-standalone .community-message-history{display:flex!important;flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
 body.dm-viewport-active .portal-dm-standalone .community-message-compose{display:flex!important;flex:0 0 auto!important}
 body.dm-viewport-active .portal-dm-standalone .dm-viewport-loading{display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-height:100dvh!important}
+
+/* A fixed DM surface must not inherit the site's horizontal clipping or scrolling shell. */
+.site-shell:has(.portal-dm-standalone){position:static!important;transform:none!important;filter:none!important;perspective:none!important;contain:none!important;overflow:visible!important;min-height:0!important}
+body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{flex:1 1 0!important;min-height:0!important;max-height:none!important}
