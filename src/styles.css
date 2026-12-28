@@ -3183,3 +3183,34 @@ body.dm-viewport-active .portal-dm-standalone .community-thread{
   display:grid!important;grid-template-columns:minmax(0,36%) minmax(0,64%)!important;
  }
 }
+
+
+/* Critical DM viewport fix: the standalone portal must be a flex container.
+   Its children were assigned flex growth and zero height while the parent
+   remained display:block, so the entire authenticated messaging UI collapsed. */
+body.dm-viewport-active .portal-dm-standalone{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ min-width:0!important;
+ min-height:0!important;
+}
+body.dm-viewport-active .portal-dm-standalone>.community-dm-portal{
+ flex:1 1 0!important;
+ height:0!important;
+ min-height:0!important;
+ width:100%!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-workspace-messages,
+body.dm-viewport-active .portal-dm-standalone .community-messaging{
+ flex:1 1 0!important;
+ height:0!important;
+ min-height:0!important;
+ width:100%!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+ flex:1 1 0!important;
+ height:0!important;
+ min-height:0!important;
+}
