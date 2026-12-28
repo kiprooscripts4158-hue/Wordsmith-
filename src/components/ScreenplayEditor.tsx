@@ -15,22 +15,22 @@ const elementButtons:{kind:ElementKind;label:string;sample:string;icon:any}[] = 
 ];
 
 function classify(line:string):ElementKind {
- if(/^\\s{4,}\\S/.test(line))return 'dialogue';
+ if(/^\s{4,}\S/.test(line))return 'dialogue';
  const value=line.trim();
  if(!value)return 'action';
- if(/^(INT\\.|EXT\\.|INT\\s*\\/\\s*EXT\\.|I\\/E\\.)/i.test(value))return 'scene';
- if(/^(CUT TO:|FADE IN:|FADE OUT\\.?|DISSOLVE TO:|SMASH CUT TO:|MATCH CUT TO:|WIPE TO:)/i.test(value))return 'transition';
- if(/^\\(.+\\)$/.test(value))return 'parenthetical';
- if(value===value.toLocaleUpperCase()&&/[A-Z]/.test(value)&&value.length<=36&&!/[.!?]$/.test(value)&&!/^\\d+$/.test(value))return 'character';
+ if(/^(INT\.|EXT\.|INT\s*\/\s*EXT\.|I\/E\.)/i.test(value))return 'scene';
+ if(/^(CUT TO:|FADE IN:|FADE OUT\.?|DISSOLVE TO:|SMASH CUT TO:|MATCH CUT TO:|WIPE TO:)/i.test(value))return 'transition';
+ if(/^\(.+\)$/.test(value))return 'parenthetical';
+ if(value===value.toLocaleUpperCase()&&/[A-Z]/.test(value)&&value.length<=36&&!/[.!?]$/.test(value)&&!/^\d+$/.test(value))return 'character';
  return 'action';
 }
 function parseBlocks(value:string):Block[]{
- const lines=value.replace(/\\r/g,'').split('\\n');
+ const lines=value.replace(/\r/g,'').split('\n');
  return lines.map((line,index)=>{
   const kind=classify(line);
   let text=line;
-  if(kind==='dialogue')text=line.replace(/^\\s{4}/,'');
-  if(kind==='parenthetical')text=line.trim().replace(/^\\(|\\)$/g,'');
+  if(kind==='dialogue')text=line.replace(/^\s{4}/,'');
+  if(kind==='parenthetical')text=line.trim().replace(/^\(|\)$/g,'');
   return {id:index+1,kind,text};
  });
 }
@@ -38,10 +38,10 @@ function serializeBlocks(blocks:Block[]):string{
  return blocks.map(block=>{
   const text=block.text;
   if(block.kind==='scene'||block.kind==='character'||block.kind==='transition')return text.toLocaleUpperCase();
-  if(block.kind==='dialogue')return text.split('\\n').map(line=>'    '+line).join('\\n');
-  if(block.kind==='parenthetical')return text?('('+text.replace(/^\\(|\\)$/g,'')+')'):'';
+  if(block.kind==='dialogue')return text.split('\n').map(line=>'    '+line).join('\n');
+  if(block.kind==='parenthetical')return text?('('+text.replace(/^\(|\)$/g,'')+')'):'';
   return text;
- }).join('\\n');
+ }).join('\n');
 }
 function nextKind(kind:ElementKind):ElementKind{
  if(kind==='scene')return 'action';
@@ -50,7 +50,7 @@ function nextKind(kind:ElementKind):ElementKind{
  if(kind==='transition')return 'scene';
  return 'action';
 }
-function countWords(value:string){const clean=value.trim();return clean?clean.split(/\\s+/).length:0;}
+function countWords(value:string){const clean=value.trim();return clean?clean.split(/\s+/).length:0;}
 
 export default function ScreenplayEditor({value,onChange,autoFocus=false}:ScreenplayEditorProps){
  const [blocks,setBlocks]=useState<Block[]>(()=>parseBlocks(value));
@@ -64,7 +64,7 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
  },[value]);
  const plain=serializeBlocks(blocks);
  const stats=useMemo(()=>{
-  const lines=blocks.reduce((sum,b)=>sum+Math.max(1,b.text.split('\\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/68)),0)),0);
+  const lines=blocks.reduce((sum,b)=>sum+Math.max(1,b.text.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/68)),0)),0);
   return {words:countWords(plain),scenes:blocks.filter(b=>b.kind==='scene').length,pages:Math.max(1,Math.ceil(lines/55)),characters:plain.length};
  },[blocks,plain]);
  function commit(next:Block[]){
@@ -132,9 +132,9 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
   {pageView?<div className="screenplay-pages-preview" aria-label="Screenplay page preview">
    {Array.from({length:stats.pages},(_,pageIndex)=>{
     let consumed=0;const pageBlocks:Block[]=[];
-    for(const block of blocks){const height=Math.max(1,block.text.split('\\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/68)),0));if(consumed>=pageIndex*55&&consumed<(pageIndex+1)*55)pageBlocks.push(block);consumed+=height;}
+    for(const block of blocks){const height=Math.max(1,block.text.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/68)),0));if(consumed>=pageIndex*55&&consumed<(pageIndex+1)*55)pageBlocks.push(block);consumed+=height;}
     return <div className="screenplay-page-preview" key={pageIndex}>
-     {pageBlocks.map(block=><div key={block.id} className={'screenplay-line screenplay-line-'+block.kind}>{block.text||'\\u00a0'}</div>)}
+     {pageBlocks.map(block=><div key={block.id} className={'screenplay-line screenplay-line-'+block.kind}>{block.text||'\u00a0'}</div>)}
      {!plain.trim()&&pageIndex===0&&<p className="screenplay-empty">Your screenplay page preview will appear here.</p>}
      <div className="screenplay-page-number">{pageIndex+1}.</div>
     </div>;
@@ -149,7 +149,7 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
       <button type="button" title="Move block down" disabled={index===blocks.length-1} onClick={()=>{const next=[...blocks];[next[index+1],next[index]]=[next[index],next[index+1]];commit(next);focusBlock(block.id);}}><ChevronDown size={13}/></button>
       <select aria-label="Change screenplay element" value={block.kind} onChange={event=>changeKind(block.id,event.target.value as ElementKind)}>{elementButtons.map(option=><option key={option.kind} value={option.kind}>{option.label}</option>)}</select>
      </div></div>
-     <textarea ref={node=>{inputRefs.current[block.id]=node;}} autoFocus={autoFocus&&index===0} rows={Math.max(1,Math.min(7,block.text.split('\\n').length,Math.ceil(Math.max(1,block.text.length)/72)))} value={block.text} onFocus={()=>setActiveId(block.id)} onChange={event=>changeText(block.id,event.target.value)} onKeyDown={event=>handleKeyDown(event,block,index)} spellCheck className="screenplay-block-input" placeholder={item.sample}/>
+     <textarea ref={node=>{inputRefs.current[block.id]=node;}} autoFocus={autoFocus&&index===0} rows={Math.max(1,Math.min(7,block.text.split('\n').length,Math.ceil(Math.max(1,block.text.length)/72)))} value={block.text} onFocus={()=>setActiveId(block.id)} onChange={event=>changeText(block.id,event.target.value)} onKeyDown={event=>handleKeyDown(event,block,index)} spellCheck className="screenplay-block-input" placeholder={item.sample}/>
     </div>;
    })}
    <button type="button" className="screenplay-add-block" onClick={()=>insert('action')}><Plus size={14}/> Add next element</button>
