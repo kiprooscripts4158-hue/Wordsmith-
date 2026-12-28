@@ -3214,3 +3214,42 @@ body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
  height:0!important;
  min-height:0!important;
 }
+
+
+/* Final DM isolation: render inside the existing React root, never into document.body.
+   Keep the viewport and every flex/grid child explicitly measurable on mobile browsers. */
+body.dm-viewport-active,
+html:has(body.dm-viewport-active){width:100%!important;height:100%!important;min-height:100%!important;overflow:hidden!important}
+body.dm-viewport-active{position:fixed!important;inset:0!important}
+body.dm-viewport-active #root{display:block!important;position:static!important;width:100%!important;height:100%!important;min-height:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+body.dm-viewport-active .portal-dm-standalone{
+ position:fixed!important;inset:0!important;z-index:2147483000!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:100dvh!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-dm-portal,
+body.dm-viewport-active .portal-dm-standalone .community-workspace-messages,
+body.dm-viewport-active .portal-dm-standalone .community-messaging{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ width:100%!important;height:0!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-dm-toolbar{display:flex!important;flex:0 0 58px!important;min-height:58px!important;height:58px!important}
+body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+ display:grid!important;grid-template-columns:minmax(116px,36%) minmax(0,64%)!important;
+ flex:1 1 0!important;width:100%!important;height:0!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-conversation-list,
+body.dm-viewport-active .portal-dm-standalone .community-thread{
+ display:flex!important;flex-direction:column!important;position:relative!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:none!important;max-height:none!important;margin:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-conversation-list{overflow-y:auto!important}
+body.dm-viewport-active .portal-dm-standalone .community-message-history{display:flex!important;flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+body.dm-viewport-active .portal-dm-standalone .community-message-compose{display:flex!important;flex:0 0 auto!important}
+body.dm-viewport-active .portal-dm-standalone .dm-viewport-loading{display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-height:100dvh!important}
