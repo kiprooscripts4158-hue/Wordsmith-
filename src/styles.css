@@ -3023,7 +3023,8 @@ body.dm-viewport-active{
  position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
  min-height:0!important;overflow:hidden!important;overscroll-behavior:none!important;
 }
-body.dm-viewport-active #root{display:none!important}
+/* Keep the React app mounted beneath the DM portal. Hiding #root here made any portal/lazy-load failure look like a completely white page. */
+body.dm-viewport-active #root{display:block!important;}
 body.dm-viewport-active .portal-dm-standalone{
  position:fixed!important;inset:0!important;z-index:2147483000!important;
  display:flex!important;flex-direction:column!important;

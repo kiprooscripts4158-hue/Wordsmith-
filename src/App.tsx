@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Share2, Download, UserRound, Sun, Moon, Trash2, Home, Users, Settings2, MessageCircle } from 'lucide-react';
 import { supabase } from './lib/supabase';
@@ -13,6 +13,20 @@ const AuthorProfile=lazy(()=>import('./components/AuthorProfile'));
 const QuoteWall=lazy(()=>import('./components/QuoteWall'));
 const TermsAndConditions=lazy(()=>import('./components/TermsAndConditions'));
 const ReadingStreak=lazy(()=>import('./components/ReadingStreak'));
+
+class DMRenderBoundary extends Component<{children:any},{hasError:boolean}> {
+ state={hasError:false};
+ static getDerivedStateFromError(){return {hasError:true};}
+ componentDidCatch(error:Error){console.error('WORDSMITH DM failed to render:',error);}
+ render(){
+  if(this.state.hasError)return <div role="alert" style={{position:'fixed',inset:0,zIndex:2147483647,display:'grid',placeContent:'center',gap:14,padding:24,background:'#101014',color:'#fff',textAlign:'center',fontFamily:'system-ui,sans-serif'}}>
+   <strong style={{fontSize:20}}>Messages could not be opened</strong>
+   <span style={{color:'#c7c7cf'}}>The messaging screen encountered a loading error. Your conversations have not been deleted.</span>
+   <button type="button" onClick={()=>window.location.reload()} style={{justifySelf:'center',padding:'12px 20px',border:0,borderRadius:8,background:'#fff',color:'#111',fontWeight:700}}>Reload messages</button>
+  </div>;
+  return this.props.children;
+ }
+}
 
 type AdminDirectoryUser = {id:string;display_name:string;email:string;account_type:'reader'|'writer';created_at:string;last_sign_in_at:string|null;email_confirmed_at:string|null;manuscripts_count:number;published_count:number;ideas_count:number};
 type Work = { id:string; title:string; category:string; author:string; summary:string; body:string; cover:string; status:string; note:string; version:number; created_at:string; updated_at:string; submission_ref?:string|null; submitted_at?:string|null; reviewed_at?:string|null; review_feedback?:string; reviewer_id?:string|null; series_id?:string|null; part_number?:number|null; series_new_title?:string; series_status?:'ongoing'|'completed' };
@@ -889,9 +903,9 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
   </nav>{uid&&<PushNotifications userId={uid} isInstalled={isInstalled}/>}
    {portal==='dm'&&uid&&typeof document!=='undefined'&&createPortal(
     <main className="portal-main portal-dm portal-dm-standalone" style={{position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:2147483000,margin:0,padding:0,maxWidth:"none",overflow:"hidden"}}>
-     <Suspense fallback={<div className="dm-viewport-loading" role="status">Opening messages…</div>}>
+     <DMRenderBoundary><Suspense fallback={<div className="dm-viewport-loading" role="status">Opening messages…</div>}>
       <Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} mode="dm" requestedConversationId={pendingDmConversationId} onRequestedConversationHandled={()=>setPendingDmConversationId(null)}/>
-     </Suspense>
+     </Suspense></DMRenderBoundary>
     </main>,document.body
    )}
    <main className={`portal-main portal-${portal}`}>{['studio','quote-wall','library','account','editorial','beta','publish','about'].includes(portal)&&(portal!=='studio'||writeView==='hub')&&<section className="portal-intro section"><div className="eyebrow">WORDSMITH · {portal==='studio'?'THE WRITING ROOM':portal==='community'?'THE COMMON ROOM':portal==='quote-wall'?'THE QUOTE WALL':portal==='library'?'YOUR PERSONAL COLLECTION':portal==='account'?'YOUR MEMBERSHIP':portal==='beta'?'THE BETA READING ROOM':portal==='publish'?'THE PUBLISHING HOUSE':portal==='about'?'OUR STORY':'ADMINISTRATION'}</div><h1>{portal==='studio'?'The Writing Studio':portal==='community'?'The Community':portal==='quote-wall'?'The Quote Wall':portal==='library'?'My Library':portal==='account'?'Your Account':portal==='beta'?'Beta Reading':portal==='publish'?'Publish with Wordsmith':portal==='about'?'A house for stories':'Admin Controls'}</h1><p>{portal==='studio'?'A private place to develop manuscripts, organise chapters and scenes, and work with trusted collaborators.':portal==='community'?'A meeting place for readers and writers to exchange ideas, questions and thoughtful responses.':portal==='quote-wall'?'A public collection of passages that readers have chosen to share from their reading. Private notes remain private.':portal==='library'?'Your reading history and saved works, gathered in one quiet place.':portal==='account'?'Manage your contributor profile, privacy and WORDSMITH account.':portal==='beta'?'A guided space for writers and volunteer readers to organise early feedback responsibly.':portal==='publish'?'Bring your finished work into the editorial process. Prepare a manuscript in the Writing Studio, submit it for consideration and follow its review status in your submissions workspace.':portal==='about'?'WORDSMITH is an independent literary house built to make room for African and global voices across poetry, fiction, drama, screenwriting and ideas.':'Manage submissions, publication decisions and owner-only platform controls.'}</p></section>}
