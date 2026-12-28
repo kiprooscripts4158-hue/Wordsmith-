@@ -1,5 +1,4 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Share2, Download, UserRound, Sun, Moon, Trash2, Home, Users, Settings2, MessageCircle } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import PushNotifications from './components/PushNotifications';
