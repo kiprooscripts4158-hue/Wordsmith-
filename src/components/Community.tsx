@@ -83,7 +83,7 @@ function DMMemberFinder({userId,notify,onMessage,onlineMemberIds}:{userId:string
  </section>;
 }
 
-function CommunityInbox({userId,notify,initialConversationId,onConversationOpened,onFindMember,onlineMemberIds,memberFinder}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onConversationOpened:()=>void;onFindMember:()=>void;onlineMemberIds:string[];memberFinder?:ReactNode}){
+function CommunityInbox({userId,notify,initialConversationId,onConversationOpened,onlineMemberIds,memberFinder}:{userId:string;notify:(message:string)=>void;initialConversationId:string|null;onConversationOpened:()=>void;onlineMemberIds:string[];memberFinder?:ReactNode}){
  const [conversations,setConversations]=useState<Conversation[]>([]);
  const [authenticatedUserId,setAuthenticatedUserId]=useState(userId);
  const [activeId,setActiveId]=useState<string|null>(null);
@@ -313,13 +313,13 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   changeSection('messages');
  };
  const nav=[{id:'feed' as const,label:'Feed',icon:BookOpen},{id:'discover' as const,label:'Discover',icon:Compass},{id:'quotes' as const,label:'Shared passages',icon:PenLine}];
- if(mode==='dm')return <section className="community-redesign community-dm-portal" aria-label="WORDSMITH Direct Messages"><div className="community-workspace community-workspace-messages"><CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onFindMember={()=>undefined} onlineMemberIds={onlineMemberIds} memberFinder={<DMMemberFinder userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}/></div></section>;
+ if(mode==='dm')return <section className="community-redesign community-dm-portal" aria-label="WORDSMITH Direct Messages"><div className="community-workspace community-workspace-messages"><CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onlineMemberIds={onlineMemberIds} memberFinder={<DMMemberFinder userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}/></div></section>;
  return <section className="community-redesign" aria-label="WORDSMITH Community">
   <nav className="community-primary-tabs" aria-label="Community destinations">{nav.map(item=>{const Icon=item.icon;const label=item.id==='quotes'?'Passages':item.label;const active=section===item.id;return <button key={item.id} id={'community-tab-'+item.id} type="button" aria-current={active?'page':undefined} aria-label={item.id==='quotes'?'Shared passages':item.label} title={item.id==='quotes'?'Shared passages':item.label} className={active?'active':''} onClick={()=>changeSection(item.id)}><Icon size={17}/><span>{label}</span></button>;})}</nav>
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onMessage={startMessage} onlineMemberIds={onlineMemberIds}/>}
-   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onFindMember={()=>onOpenCommunity?.()} onlineMemberIds={onlineMemberIds} />}
+   {section==='messages'&&<CommunityInbox userId={userId} notify={notify} initialConversationId={initialConversationId} onConversationOpened={clearInitialConversation} onlineMemberIds={onlineMemberIds} />}
    {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
  </section>;
