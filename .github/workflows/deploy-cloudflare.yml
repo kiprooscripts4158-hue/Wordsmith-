@@ -128,8 +128,10 @@ jobs:
           grep -Fq 'https://iqzekkiikzszwepuxrkl.supabase.co' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is not configured for the canonical WORDSMITH Supabase project."; exit 1; }
           grep -q 'sb_publishable_' /tmp/wordsmith-live-js.js || { echo "::error::The live application bundle is missing its Supabase publishable key."; exit 1; }
           grep -Fq 'Wordsmith is currently under maintenance in the Library.' /tmp/wordsmith-live-js.js || { echo "::error::The Library-specific maintenance notice is missing from the live production bundle."; exit 1; }
-          grep -Fq 'Messages could not be opened' /tmp/wordsmith-live-js.js || { echo "::error::The live DM bundle is missing its render-error recovery screen."; exit 1; }
-          grep -Fq 'The messaging screen encountered a loading error' /tmp/wordsmith-live-js.js || { echo "::error::The live DM bundle is missing its user-facing recovery explanation."; exit 1; }
+          if grep -Eq 'Messages could not be opened|The messaging screen encountered a loading error|community_messages|community_conversations|community_message_receipts|community_conversation_reads|portal-dm-standalone|community-dm-portal|dm-viewport-active' /tmp/wordsmith-live-js.js; then
+            echo "::error::The live application bundle still contains removed Direct Messages code."
+            exit 1
+          fi
           grep -Fq 'Owner diagnostics' /tmp/wordsmith-live-js.js || { echo "::error::Owner-only diagnostics are missing from the live production bundle."; exit 1; }
           grep -q 'Back to writing destinations' /tmp/wordsmith-live-js.js || { echo "::error::The live app assets are missing dedicated writing destination navigation."; exit 1; }
           grep -q 'Reading settings' /tmp/wordsmith-live-js.js || { echo "::error::The live reader controls are missing from the production JavaScript."; exit 1; }
@@ -160,9 +162,11 @@ jobs:
           css_asset="$(find dist/assets -maxdepth 1 -type f -name '*.css' -printf '%f\n' | head -n 1)"
           test -n "$css_asset" || { echo "::error::The production stylesheet is missing."; exit 1; }
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors "$WORDSMITH_DEPLOYMENT_URL/assets/$css_asset" -o /tmp/wordsmith-styles.css
-          grep -Fq 'body.dm-viewport-active .portal-dm-standalone' /tmp/wordsmith-styles.css || { echo "::error::The deployed DM viewport stylesheet is missing the in-root full-screen layout."; exit 1; }
-          grep -Fq 'grid-template-columns:minmax(116px,36%) minmax(0,64%)!important' /tmp/wordsmith-styles.css || { echo "::error::The deployed DM mobile split layout is missing."; exit 1; }
-          echo "Live DM full-screen CSS and mobile pane layout verified."
+          if grep -Eq 'portal-dm|community-dm-portal|community-inbox-layout|community-message-compose|dm-viewport-active|dm-finder' /tmp/wordsmith-styles.css; then
+            echo "::error::The deployed stylesheet still contains removed Direct Messages styling."
+            exit 1
+          fi
+          echo "Live production bundle and stylesheet contain no legacy Direct Messages implementation."
           grep -q 'reader-poetry' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet does not contain poetry stanza-preservation rules."; exit 1; }
           grep -q 'reader-controls-panel' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing the discreet reader settings panel."; exit 1; }
           grep -q 'reader-prose' /tmp/wordsmith-styles.css || { echo "::error::The live stylesheet is missing book-like story typography."; exit 1; }
