@@ -980,7 +980,7 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
      <p className="admin-directory-footnote">Private account information is visible only to verified WORDSMITH owners. This directory does not expose passwords, phone numbers, private biographies or manuscript contents.</p>
     </section>}
     
-    {portal==='community'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening the community…</div>}><Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} initialTab={communityView} onTabChange={next=>setCommunityView(next==='quotes'?'quotes':'for-you')} onOpenCommunity={()=>navigatePortal('community')}/></Suspense>}
+    {portal==='community'&&uid&&<Suspense fallback={<div className="portal-loading" role="status">Opening the community…</div>}><Community userId={uid} isOwner={isOwner} notify={setNotice} onOpenWork={openWork} onlineMemberIds={onlineMemberIds} initialTab={communityView} onTabChange={next=>setCommunityView(next==='quotes'?'quotes':'for-you')}/></Suspense>}
 
    </section>}
    {portal==='community'&&!uid&&<section className="community-guest-space section"><Suspense fallback={<div className="portal-loading" role="status">Opening shared passages…</div>}><QuoteWall notify={setNotice} onOpenWork={openWork}/></Suspense><div className="hub-signin">Join the conversation, follow writers and save discussions. <button onClick={()=>navigatePortal('account')}>Sign in or create an account</button></div></section>}
