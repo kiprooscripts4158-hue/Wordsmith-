@@ -31,7 +31,6 @@ const prompts:Record<AssetType,string>={
  crew:'Person, production role, department, contact details and availability. Keep private contact details limited to project members.',
  research:'Question, source title, author/organisation, URL, finding, verification status and how it affects the story.'
 };
-function parseDetails(raw:string){try{const v=JSON.parse(raw);if(v&&typeof v==='object')return v as Record<string,string>;}catch{}return {notes:raw};}
 export default function ScreenplayProductionWorkspace({project,parts,userId,notify}:{project:Project;parts:Part[];userId:string;notify:(message:string)=>void}){
  const [active,setActive]=useState('overview');
  const [records,setRecords]=useState<RecordItem[]>([]);
