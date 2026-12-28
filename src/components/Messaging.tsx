@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Check, CheckCheck, CirclePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, CheckCheck, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void};
@@ -88,7 +88,6 @@ export default function Messaging({userId,client,onSignIn}:Props){
   if(sendError)setError(sendError.message);else{setMessages(old=>[...old,data as Message]);setDraft('');setPickedBook(null);await client.from('dm_conversations').update({updated_at:new Date().toISOString()}).eq('id',active);await loadInbox();}
   setSending(false);
  };
- const startDirect=(p:Profile)=>{setMode('direct');setPicked([p]);setShowCreate(true);};
  if(!userId)return <section className="dm-gate"><div className="dm-gate-mark"><MessageCircle size={28}/></div><span className="dm-kicker">WORDSMITH · PRIVATE MESSAGES</span><h1>Good conversations<br/><i>start here.</i></h1><p>Sign in to message writers, build reading groups and share books with your circle.</p><button className="dm-primary" onClick={onSignIn}>Sign in to continue</button></section>;
  return <div className="dm-app">
   <aside className={'dm-sidebar '+(active?'dm-mobile-hide':'')}>
