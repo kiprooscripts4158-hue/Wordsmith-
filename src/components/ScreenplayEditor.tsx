@@ -73,9 +73,12 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
   <div className="screenplay-toolbar" aria-label="Insert screenplay element">
    {elementButtons.map(item=>{const Icon=item.icon;return <button type="button" key={item.kind} onClick={()=>insert(item.kind)} title={'Insert '+item.label}><Icon size={14}/><span>{item.label}</span></button>;})}
   </div>
-  {pageView?<div className="screenplay-page-preview" aria-label="Screenplay page preview">
-   {lines.map((line,index)=>{const kind=classify(line);return <div key={index} className={'screenplay-line screenplay-line-'+kind}>{line||'\u00a0'}</div>;})}
-   {!value.trim()&&<p className="screenplay-empty">Your screenplay page preview will appear here.</p>}
+  {pageView?<div className="screenplay-pages-preview" aria-label="Screenplay page preview">
+   {Array.from({length:Math.max(1,Math.ceil(lines.length/55))},(_,pageIndex)=><div className="screenplay-page-preview" key={pageIndex}>
+    {lines.slice(pageIndex*55,(pageIndex+1)*55).map((line,index)=>{const kind=classify(line);return <div key={index} className={'screenplay-line screenplay-line-'+kind}>{line||'\u00a0'}</div>;})}
+    {pageIndex===0&&!value.trim()&&<p className="screenplay-empty">Your screenplay page preview will appear here.</p>}
+    <div className="screenplay-page-number">{pageIndex+1}.</div>
+   </div>)}
   </div>:<textarea ref={inputRef} autoFocus={autoFocus} className="screenplay-writing-area" value={value} onChange={event=>onChange(event.target.value)} onKeyDown={handleKeyDown} spellCheck placeholder={'INT. LOCATION - DAY\n\nDescribe visible action in present tense.\n\n                    CHARACTER NAME\n          Dialogue appears in its own block.\n\n                                                        CUT TO:'}/>}
   <div className="screenplay-editor-footer"><span>{stats.words.toLocaleString()} words</span><span>{stats.scenes} scenes</span><span>Approx. {stats.pages} screenplay page{stats.pages===1?'':'s'}</span><span>{stats.characters.toLocaleString()} characters</span></div>
   <p className="screenplay-editor-hint">Tip: press Tab to indent. Enter after a scene heading creates an action line; Enter after a character cue starts an indented dialogue line. Page count is an estimate.</p>
