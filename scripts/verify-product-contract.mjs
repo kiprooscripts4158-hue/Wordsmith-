@@ -236,6 +236,6 @@ assert.match(appNav, /requestedConversationId=\{pendingDmConversationId\}/, 'DM 
 assert.match(appNav, /createPortal\([\s\S]*?portal-dm-standalone[\s\S]*?document\.body/, 'authenticated DM is mounted directly under document.body, outside the site layout');
 assert.match(appNav, /classList\.toggle\('dm-viewport-active',active\)/, 'DM activates a dedicated document-level viewport state');
 assert.match(appNav, /style=\{\{position:"fixed",inset:0,width:"100vw",height:"100dvh"/, 'DM root is fixed to the full device viewport');
-assert.match(readFileSync('src/styles.css','utf8'), /body\.dm-viewport-active #root\{display:none!important\}/, 'normal site shell is removed while the body-level DM portal is active');
+assert.match(readFileSync('src/styles.css','utf8'), /body\.dm-viewport-active #root\{display:block!important\}/, 'normal React app remains mounted beneath the body-level DM portal so render failures cannot create a white screen');
 assert.match(readFileSync('src/styles.css','utf8'), /grid-template-columns:minmax\(116px,36%\) minmax\(0,64%\)/, 'mobile DM keeps the inbox and conversation in a full-width horizontal layout');
 assert.doesNotMatch(dmPortal.match(/const nav=\[[\s\S]*?;\n if\(mode==='dm'\)/)?.[0]||'', /label:'DM'|label:'Messages'/, 'Community navigation no longer contains a DM destination');
