@@ -3,7 +3,7 @@ import { BookOpen, Clapperboard, Plus, Save, Download, Pencil, Trash2, MessageSq
 import { supabase } from '../lib/supabase';
 import PublishedWorkCollection from './PublishedWorkCollection';
 import ScreenplayEditor from './ScreenplayEditor';
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx';
+import { AlignmentType, Document, HeadingLevel, PageBreak, Packer, Paragraph, TextRun } from 'docx';
 
 type Project = { id:string; owner_id:string; kind:'poetry'|'story'|'story_collection'|'play'|'film'; title:string; description:string; genre:string; target_parts:number; cover:string; created_at:string; updated_at:string };
 type Part = { id:string; project_id:string; author_id:string; kind:'stanza'|'poem'|'chapter'|'story'|'act'|'scene'; sequence:number; title:string; genre:string; body:string; created_at:string; updated_at:string };
@@ -448,7 +448,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    ];
    for(const part of [...parts].sort((a,b)=>a.sequence-b.sequence)){
     if(selected.kind==='film'){
-     children.push(new Paragraph({children:[new TextRun({text:part.title.toUpperCase(),font:'Courier New',bold:true,size:24})],spacing:{before:360,after:180},keepNext:true}));
+     if(part.sequence===Math.min(...parts.map(item=>item.sequence)))children.push(new Paragraph({children:[new PageBreak()]}));
      for(const line of (part.body||'').replace(/\r\n/g,'\n').split('\n'))children.push(screenplayDocParagraph(line));
     }else{
      const label=(partLabel(selected.kind).toUpperCase()+' ')+part.sequence+' · '+part.title+(part.genre?' · '+part.genre:'');
