@@ -2552,7 +2552,3 @@ body{background:var(--ws-night)}
 .portal-nav-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;margin-left:5px;border-radius:999px;background:#a33d46;color:#fff;font:700 10px/1 'DM Sans',sans-serif;font-style:normal;vertical-align:middle}
 .mobile-bottom-nav button{position:relative}
 .mobile-bottom-nav .portal-nav-badge{position:absolute;top:0;right:calc(50% - 23px);min-width:15px;height:15px;padding:0 4px;margin:0;font-size:9px}
-
-\n\n
-
-
