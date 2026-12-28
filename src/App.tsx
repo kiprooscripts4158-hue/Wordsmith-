@@ -171,11 +171,7 @@ export default function App(){
   return {portal,writeView,accountView:requested==='library'?'library' as const:'home' as const,communityView:requested==='quote-wall'?'quotes' as const:params.get('community')==='quotes'?'quotes' as const:'for-you' as const};
  },[]);
  const [portal,setPortal]=useState<'home'|'read'|'collection'|'community'|'dm'|'quote-wall'|'studio'|'magazine'|'library'|'account'|'editorial'|'beta'|'publish'|'about'|'terms'>(initialNavigation.portal);
- useEffect(()=>{
-  const active=portal==='dm'&&Boolean(uid);
-  document.body.classList.toggle('dm-viewport-active',active);
-  return()=>{document.body.classList.remove('dm-viewport-active');};
- },[portal,uid]);
+
  const [writeView,setWriteView]=useState<'hub'|'studio'|'manuscripts'|'submissions'|'beta'>(initialNavigation.writeView);
  const [communityView,setCommunityView]=useState<'for-you'|'quotes'>(initialNavigation.communityView);
  const navigationInitialized=useRef(false);
@@ -237,7 +233,12 @@ export default function App(){
 
  const [works,setWorks]=useState<PublishedWork[]>([]);
 const [query,setQuery]=useState('');const [searchResults,setSearchResults]=useState<PublishedWork[]|null>(null);const [searching,setSearching]=useState(false);const [activeShelf,setActiveShelf]=useState('All');const [activeGenre,setActiveGenre]=useState('All');const [catalogueSort,setCatalogueSort]=useState<'relevance'|'newest'|'title'|'author'>('newest');const [loading,setLoading]=useState(true);const [catalogueError,setCatalogueError]=useState('');const catalogueRequestRef=useRef(0);const catalogueLoadingRef=useRef(false);
- const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [ageConfirmed,setAgeConfirmed]=useState(false);const [fullName,setFullName]=useState('');const [accountType,setAccountType]=useState<'reader'|'writer'>('writer');const [authMode,setAuthMode]=useState<'welcome'|'signup'|'signin'>('welcome');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [installHelpOpen,setInstallHelpOpen]=useState(false);const [installInviteOpen,setInstallInviteOpen]=useState(false);const [isInstalled,setIsInstalled]=useState(()=>typeof window!=='undefined'&&(window.matchMedia('(display-mode: standalone)').matches||(navigator as Navigator & {standalone?:boolean}).standalone===true));const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);const [unreadReadCount,setUnreadReadCount]=useState(0);const [unreadDmCount,setUnreadDmCount]=useState(0);const [pendingDmConversationId,setPendingDmConversationId]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?true:navigator.onLine);const [onlineMemberIds,setOnlineMemberIds]=useState<string[]>([]);
+ const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [ageConfirmed,setAgeConfirmed]=useState(false);const [fullName,setFullName]=useState('');const [accountType,setAccountType]=useState<'reader'|'writer'>('writer');const [authMode,setAuthMode]=useState<'welcome'|'signup'|'signin'>('welcome');const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [recoveryMode,setRecoveryMode]=useState(false);const [notice,setNotice]=useState('');const [installHelpOpen,setInstallHelpOpen]=useState(false);const [installInviteOpen,setInstallInviteOpen]=useState(false);const [isInstalled,setIsInstalled]=useState(()=>typeof window!=='undefined'&&(window.matchMedia('(display-mode: standalone)').matches||(navigator as Navigator & {standalone?:boolean}).standalone===true));const [user,setUser]=useState<string|null>(null);const [uid,setUid]=useState<string|null>(null);
+ useEffect(()=>{
+  const active=portal==='dm'&&Boolean(uid);
+  document.body.classList.toggle('dm-viewport-active',active);
+  return()=>{document.body.classList.remove('dm-viewport-active');};
+ },[portal,uid]);const [unreadReadCount,setUnreadReadCount]=useState(0);const [unreadDmCount,setUnreadDmCount]=useState(0);const [pendingDmConversationId,setPendingDmConversationId]=useState<string|null>(null);const [isOwner,setIsOwner]=useState(false);const [isOnline,setIsOnline]=useState(()=>typeof navigator==='undefined'?true:navigator.onLine);const [onlineMemberIds,setOnlineMemberIds]=useState<string[]>([]);
  useEffect(()=>{if(uid&&new URLSearchParams(window.location.search).has('beta'))setPortal('beta');},[uid]);
  const [theme,setTheme]=useState<'dark'|'light'>(()=>{try{const saved=localStorage.getItem('wordsmith-theme');const version=localStorage.getItem('wordsmith-theme-choice-version');if(version==='2')return saved==='light'?'light':'dark';localStorage.setItem('wordsmith-theme-choice-version','2');return 'dark';}catch{return 'dark';}});
  useEffect(()=>{const online=()=>setIsOnline(true);const offline=()=>setIsOnline(false);window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',offline);};},[]);
