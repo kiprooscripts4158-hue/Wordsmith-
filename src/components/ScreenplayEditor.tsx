@@ -14,7 +14,7 @@ const elementButtons:{kind:ElementKind;label:string;sample:string;icon:typeof He
 ];
 
 function classify(line:string):ElementKind {
- if(/^\\s{4,}\\S/.test(line))return 'dialogue';
+ if(/^\s{4,}\S/.test(line))return 'dialogue';
  const value=line.trim();
  if(!value)return 'action';
  if(/^(INT\.|EXT\.|INT\s*\/\s*EXT\.|I\/E\.)/i.test(value))return 'scene';
