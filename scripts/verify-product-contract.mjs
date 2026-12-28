@@ -178,6 +178,13 @@ assert.match(pushFunction, /WebPush\.send/, 'server dispatcher encrypts and send
 assert.match(pushFunction, /get_wordsmith_push_runtime_secrets/, 'dispatcher retrieves private credentials from Supabase Vault');
 assert.match(pushFunction, /x-wordsmith-push-token/, 'dispatcher verifies its private invocation token');
 assert.doesNotMatch(pushFunction, /L-C320amqtO8xQ82Br7npV518Trs5nuSzYQoZpe7HkM/, 'private VAPID key is never committed to source');
+
+const continueReading = readFileSync('src/components/ContinueReading.tsx','utf8');
+assert.match(continueReading,/role="progressbar"/, 'continue-reading progress is exposed to assistive technology');
+assert.match(continueReading,/aria-valuenow=\{Math\.round\(item\.progress\)\}/, 'reading progress announces its current percentage');
+assert.match(continueReading,/role="alert"/, 'reading history failures are announced accessibly');
+assert.match(continueReading,/Your saved progress has not been deleted/, 'retry state reassures readers that a load failure did not erase progress');
+assert.match(continueReading,/onClick=\{\(\)=>void load\(\)\}/, 'readers can retry loading their recent reading');
 console.log('Web Push database, queue, security and delivery contracts passed.');
 
 const communityFeedContract = readFileSync('src/components/CommunityFeed.tsx', 'utf8');
