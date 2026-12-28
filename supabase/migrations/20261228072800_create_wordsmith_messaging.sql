@@ -71,6 +71,7 @@ drop policy if exists dm_messages_insert_member on public.dm_messages;
 create policy dm_messages_insert_member on public.dm_messages for insert to authenticated with check (sender_id=(select auth.uid()) and private.dm_is_participant(conversation_id));
 drop policy if exists dm_messages_update_sender on public.dm_messages;
 create policy dm_messages_update_sender on public.dm_messages for update to authenticated using (sender_id=(select auth.uid()) and private.dm_is_participant(conversation_id)) with check (sender_id=(select auth.uid()) and private.dm_is_participant(conversation_id));
+revoke all on public.dm_conversations, public.dm_participants, public.dm_messages from anon, public;
 grant select,insert,update on public.dm_conversations to authenticated;
 grant select,insert,update on public.dm_participants to authenticated;
 grant select,insert,update on public.dm_messages to authenticated;
