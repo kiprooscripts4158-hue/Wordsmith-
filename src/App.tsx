@@ -161,7 +161,7 @@ export default function App(){
   const params=new URLSearchParams(hash.slice(1));
   const requested=params.get('portal');
   const normalizedRequested=requested==='magazine'?'read':requested==='quote-wall'?'community':requested==='library'?'account':requested==='publish'?'studio':requested==='beta'?'studio':requested;
-  const validPortals=['home','read','collection','community','dm','studio','account','editorial','about','terms'] as const;
+  const validPortals=['home','read','collection','community','studio','account','editorial','about','terms'] as const;
   const portal=validPortals.includes(normalizedRequested as typeof validPortals[number])?normalizedRequested as typeof validPortals[number]:'home';
   const requestedView=params.get('view');
   const legacyWriteView=requested==='beta'?'beta':requested==='publish'?'hub':requestedView;
@@ -212,7 +212,7 @@ export default function App(){
     const params=new URLSearchParams(hash.slice(1));
     const requested=params.get('portal');
     const normalizedRequested=requested==='magazine'?'read':requested==='quote-wall'?'community':requested==='library'?'account':requested==='publish'?'studio':requested==='beta'?'studio':requested;
-    const validPortals=['home','read','collection','community','dm','studio','account','editorial','about','terms'];
+    const validPortals=['home','read','collection','community','studio','account','editorial','about','terms'];
     setPortal(validPortals.includes(normalizedRequested??'')?normalizedRequested as typeof portal:'home');
     const view=params.get('view');
     setWriteView(requested==='beta'?'beta':view==='studio'||view==='manuscripts'||view==='submissions'||view==='beta'?view:'hub');
@@ -242,7 +242,6 @@ const [unreadReadCount,setUnreadReadCount]=useState(0);const [isOwner,setIsOwner
  useEffect(()=>{if(!uid||isInstalled)return;let dismissed=false;try{dismissed=sessionStorage.getItem('wordsmith-install-invite-dismissed:'+uid)==='1';}catch{/* The invitation still works when session storage is unavailable. */}if(dismissed)return;const timer=window.setTimeout(()=>setInstallInviteOpen(true),1100);return()=>window.clearTimeout(timer);},[uid,isInstalled]);
  const dismissInstallInvite=()=>{if(uid){try{sessionStorage.setItem('wordsmith-install-invite-dismissed:'+uid,'1');}catch{/* Closing the prompt must not depend on storage. */}}setInstallInviteOpen(false);};
  useEffect(()=>{if(!supabase||!uid||!isOnline){setOnlineMemberIds([]);return;}const channel=supabase.channel('wordsmith-presence',{config:{presence:{key:uid}}}).on('presence',{event:'sync'},()=>setOnlineMemberIds(Object.keys(channel.presenceState()))).subscribe(async status=>{if(status==='SUBSCRIBED')await channel.track({user_id:uid,online_at:new Date().toISOString()});});return()=>{void channel.untrack();void supabase?.removeChannel(channel);};},[uid,isOnline]);
- useEffect(()=>{if(!supabase||!uid||!isOnline)return;const deliver=async(ids:string[])=>{if(!ids.length)return;const now=new Date().toISOString();const seeded=await supabase!.from('community_message_receipts').upsert(ids.map(message_id=>({message_id,user_id:uid,delivered_at:now})),{onConflict:'message_id,user_id',ignoreDuplicates:true});if(seeded.error)return;await supabase!.from('community_message_receipts').update({delivered_at:now}).eq('user_id',uid).in('message_id',ids).is('delivered_at',null);};const backfill=async()=>{const {data:conversations,error}=await supabase!.from('community_conversations').select('id').or('participant_one.eq.'+uid+',participant_two.eq.'+uid);if(error||!conversations?.length)return;const {data:messages,error:messageError}=await supabase!.from('community_messages').select('id').in('conversation_id',conversations.map(row=>row.id)).neq('sender_id',uid).order('created_at',{ascending:false}).limit(250);if(!messageError)await deliver((messages??[]).map(message=>message.id));};const channel=supabase.channel('wordsmith-delivery-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},payload=>{const row=payload.new as {id?:string;sender_id?:string};if(row.id&&row.sender_id!==uid)void deliver([row.id]);}).subscribe(status=>{if(status==='SUBSCRIBED')void backfill();});return()=>{void supabase?.removeChannel(channel);};},[uid,isOnline]);
  useEffect(()=>{document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#111411':'#f5f1e8');try{localStorage.setItem('wordsmith-theme',theme);}catch{/* Theme still works for this session when storage is unavailable. */}},[theme]);
  const [selected,setSelected]=useState<PublishedWork|null>(null);
  const refreshUnreadReadCount=useCallback(async()=>{
@@ -255,35 +254,18 @@ const [unreadReadCount,setUnreadReadCount]=useState(0);const [isOwner,setIsOwner
   const seenIds=new Set((seen.data??[]).map(row=>row.work_id));
   setUnreadReadCount((published.data??[]).filter(row=>!seenIds.has(row.work_id)).length);
  },[uid]);
- const refreshUnreadDmCount=useCallback(async()=>{
-  if(!uid||!supabase){setUnreadDmCount(0);return;}
-  const {data:conversations,error}=await supabase.from('community_conversations').select('id,last_message_at,last_message_sender_id').or('participant_one.eq.'+uid+',participant_two.eq.'+uid);
-  if(error)return;
-  const rows=conversations??[];
-  if(!rows.length){setUnreadDmCount(0);return;}
-  const {data:reads,error:readsError}=await supabase.from('community_conversation_reads').select('conversation_id,last_read_at').eq('user_id',uid).in('conversation_id',rows.map(row=>row.id));
-  if(readsError)return;
-  const readMap=new Map((reads??[]).map(row=>[row.conversation_id,row.last_read_at]));
-  setUnreadDmCount(rows.filter(row=>row.last_message_at&&row.last_message_sender_id!==uid&&(!readMap.get(row.id)||new Date(row.last_message_at)>new Date(readMap.get(row.id)!))).length);
- },[uid]);
  useEffect(()=>{
   void refreshUnreadReadCount();
-  void refreshUnreadDmCount();
   if(!uid||!supabase)return;
   const refreshRead=()=>void refreshUnreadReadCount();
-  const refreshDM=()=>void refreshUnreadDmCount();
   window.addEventListener('wordsmith-reading-progress-updated',refreshRead);
-  window.addEventListener('wordsmith-dm-unread-updated',refreshDM);
   window.addEventListener('focus',refreshRead);
   document.addEventListener('visibilitychange',refreshRead);
   const channel=supabase.channel('wordsmith-main-portal-badges-'+uid)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'published_works'},refreshRead)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},refreshDM)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
-   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'community_conversation_reads',filter:'user_id=eq.'+uid},refreshDM)
    .subscribe();
-  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('wordsmith-dm-unread-updated',refreshDM);window.removeEventListener('focus',refreshRead);document.removeEventListener('visibilitychange',refreshRead);void supabase?.removeChannel(channel);};
- },[uid,portal,refreshUnreadReadCount,refreshUnreadDmCount]);
+  return()=>{window.removeEventListener('wordsmith-reading-progress-updated',refreshRead);window.removeEventListener('focus',refreshRead);document.removeEventListener('visibilitychange',refreshRead);void supabase?.removeChannel(channel);};
+ },[uid,portal,refreshUnreadReadCount]);
  const markWorkSeen=useCallback((workId:string)=>{
   if(!uid||!supabase)return;
   void supabase.from('reading_progress').upsert({user_id:uid,work_id:workId,progress_percent:0,updated_at:new Date().toISOString()},{onConflict:'user_id,work_id',ignoreDuplicates:true}).then(({error})=>{
@@ -928,7 +910,7 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
    <section id="mission" className="manifesto section portal-hidden"><div className="manifesto-symbol"><Feather size={34}/></div><div><div className="eyebrow">MORE THAN A READING PLATFORM</div><h2>Literature is not a quiet thing.</h2><p>Wordsmith is a home for writers and readers to meet. A place where a poem can hold its shape, a play can find its stage, and a story can travel beyond the page.</p></div></section>
    
    <section id="write" className="writer section portal-hidden"><div><div className="eyebrow">THE WRITING ROOM</div><h2>Your words.<br/><em>Your own architecture.</em></h2><p>Create manuscripts, save drafts, import text-based PDFs, add a cover and submit work for editorial review. Your unpublished work stays private.</p><a className="primary" href={user?'#dashboard':'#account'}>{user?'Open my writing desk':'Join the writing room'} <ArrowRight size={17}/></a></div><div className="editor-preview"><div className="editor-bar"><span/><span/><span/><small>UNTITLED MANUSCRIPT</small></div><div className="paper"><small>CHAPTER ONE</small><h3>The beginning</h3><div className="skeleton long"/><div className="skeleton"/><div className="skeleton medium"/><div className="gap"/><div className="skeleton long"/><div className="skeleton medium"/></div><div className="editor-caption"><PenLine size={16}/> A quiet page for your next draft.</div></div></section>
-   {user&&(['community','dm','library','account'].includes(portal)||(portal==='editorial'&&isOwner)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))&&<section id="dashboard" className={`dashboard section workspace-${portal}`}>
+   {user&&(['community','library','account'].includes(portal)||(portal==='editorial'&&isOwner)||(portal==='studio'&&(writeView==='manuscripts'||writeView==='submissions')))&&<section id="dashboard" className={`dashboard section workspace-${portal}`}>
     {portal==='studio'&&<button className="hub-back" onClick={()=>setWriteView('hub')}>← Back to writing destinations</button>}
     <div className="dash-heading"><div><div className="eyebrow">{portal==='account'?'YOUR CONTRIBUTOR SPACE':portal==='editorial'?'PUBLICATION MANAGEMENT':'YOUR PRIVATE WORKSPACE'}</div><h2>{portal==='account'?'Profile & settings':portal==='editorial'?'Editorial operations':portal==='library'?'Your reading shelf':portal==='studio'?(writeView==='submissions'?'Submission desk':'My manuscripts'):'Community space'}</h2><p>{portal==='studio'?(writeView==='submissions'?'Follow editorial decisions, feedback and the publication journey for each work.':'Manage your drafts and every manuscript you have created.'):portal==='account'?'Your public identity and account controls. Private manuscripts remain private.':portal==='editorial'?'Review submissions and manage the publication process.':'Your WORDSMITH workspace.'}</p></div>{(portal==='account'||portal==='studio')&&tab==='manuscripts'&&<button className="primary" onClick={openNew}><Plus size={17}/> New manuscript</button>}</div>
     {portal==='account'&&user&&tab==='home'&&<section className="account-overview" aria-label="Account overview">
