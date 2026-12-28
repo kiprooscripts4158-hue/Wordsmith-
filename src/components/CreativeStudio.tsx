@@ -322,7 +322,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   if(error||!data){notify(error?'Revision failed: '+error.message:'This section changed elsewhere. Reload it before editing again.');setBusy(false);return;}
   setParts(old=>old.map(p=>p.id===editing.id?data as Part:p));
   try{localStorage.removeItem(`wordsmith:studio-draft:${userId}:${editing.id}`);}catch{}
-  setEditing(null);
+  setEditing(null);setFocusMode(null);
   const {data:r,error:revisionError}=await supabase.from('studio_part_revisions').select('*').eq('part_id',editing.id).order('created_at',{ascending:false}).limit(50);
   if(revisionError)notify('Saved, but revision history could not refresh: '+revisionError.message);
   else{setRevisions((r??[]) as Revision[]);notify('Saved. The previous version is in revision history.');}
