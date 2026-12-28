@@ -2,9 +2,9 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { KeyRound, ArrowRight, BookOpen, Feather, Library, LogIn, PenLine, Search, Sparkles, Plus, Save, Send, Image as ImageIcon, FileText, LogOut, X, ShieldCheck, Share2, Download, UserRound, Sun, Moon, Trash2, Home, Users, Settings2, MessageCircle } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import PushNotifications from './components/PushNotifications';
+import Community from './components/Community';
 import { getOfflineWorks, getCatalogueSnapshot, saveCatalogueSnapshot, hasOfflineWork, removeOfflineWork, saveOfflineWork, queueReadingActivity, getPendingReadingActivity, removePendingReadingActivity } from './lib/offlineLibrary';
 const CreativeStudio=lazy(()=>import('./components/CreativeStudio'));
-const Community=lazy(()=>import('./components/Community'));
 const ForbiddenPanel=lazy(()=>import('./components/ForbiddenPanel'));
 const MyLibrary=lazy(()=>import('./components/MyLibrary'));
 const BetaReading=lazy(()=>import('./components/BetaReading'));
