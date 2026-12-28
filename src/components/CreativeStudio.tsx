@@ -77,10 +77,10 @@ function docxHtmlToText(html:string,preserveVerse:boolean):string{
 function wordGuidance(kind:Project['kind']){if(kind==='poetry')return {min:0,max:0,label:'No fixed word count'};if(kind==='story_collection')return {min:1500,max:5000,label:'Short story guide'};if(kind==='story')return {min:2000,max:4000,label:'Chapter guide'};if(kind==='play')return {min:1500,max:3000,label:'Act guide'};return {min:150,max:300,label:'Scene guide'};}
 function screenplaySceneTemplate(){return 'INT. LOCATION - DAY\n\n';}
 function screenplayLineKind(line:string):'scene'|'character'|'dialogue'|'parenthetical'|'transition'|'action'{
- if(/^ {4,}\\S/.test(line))return 'dialogue';
+ if(/^ {4,}\S/.test(line))return 'dialogue';
  const value=line.trim();
  if(!value)return 'action';
- const upper=value.toLocaleUpperCase().replace(/\\s/g,'');
+ const upper=value.toLocaleUpperCase().replace(/\s/g,'');
  if(upper.startsWith('INT.')||upper.startsWith('EXT.')||upper.startsWith('INT/EXT.')||upper.startsWith('I/E.'))return 'scene';
  if(['CUT TO:','FADE IN:','FADE OUT','DISSOLVE TO:','SMASH CUT TO:','MATCH CUT TO:','WIPE TO:'].some(prefix=>upper.startsWith(prefix)))return 'transition';
  if(value.startsWith('(')&&value.endsWith(')'))return 'parenthetical';
