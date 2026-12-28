@@ -65,6 +65,16 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_meoo8P3zNIQXQt3tuQcAcg_kHdT_EvA' }}
       - name: Dependency security audit
         run: npm audit --audit-level=high
+      - name: Verify Beta Reading workspace release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f src/beta-reading-modern.css || { echo "::error::Beta Reading workspace stylesheet is missing."; exit 1; }
+          grep -q "beta-workspace" src/beta-reading-modern.css || { echo "::error::Beta Reading workspace styles are missing."; exit 1; }
+          grep -q "beta-reader-layout" src/beta-reading-modern.css || { echo "::error::Private reader layout styles are missing."; exit 1; }
+          grep -q "data-theme=\\\"dark\\\"" src/beta-reading-modern.css || { echo "::error::Beta Reading dark theme styles are missing."; exit 1; }
+          grep -Fq "./beta-reading-modern.css" src/main.tsx || { echo "::error::Beta Reading workspace stylesheet is not imported."; exit 1; }
+          echo "Beta Reading responsive workspace and theme checks passed."
       - name: Build production site
         run: npm run build
         env:
