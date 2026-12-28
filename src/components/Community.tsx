@@ -202,7 +202,8 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  // Keep the inbox list visible on entry. Open a thread only after an explicit
  // selection or when navigation supplies a conversation ID from Discover.
  useEffect(()=>{
-  if(activeId)void loadMessages(activeId);
+  if(activeId){stickToBottomRef.current=true;setMessages([]);void loadMessages(activeId);}
+  else{messageRequestRef.current++;setMessages([]);}
  },[activeId,loadMessages]);
  useEffect(()=>{
   if(!initialConversationId)return;
