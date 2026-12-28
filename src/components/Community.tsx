@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BookOpen, Compass, MessageCircle, PenLine, Search, Send, UserPlus, Users, ArrowLeft, LoaderCircle, Pin, Pencil, Trash2, Check, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -96,6 +96,9 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  const [messagesError,setMessagesError]=useState('');
  const [messagesLoading,setMessagesLoading]=useState(false);
  const [sending,setSending]=useState(false);
+ const messageHistoryRef=useRef<HTMLDivElement|null>(null);
+ const stickToBottomRef=useRef(true);
+ const messageRequestRef=useRef(0);
  const active=conversations.find(c=>c.id===activeId)||null;
  const loadConversations=useCallback(async()=>{
   if(!supabase){setInboxError('Messaging is not connected in this deployment.');setLoading(false);return [];}
@@ -149,12 +152,13 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
  },[notify]);
  const loadMessages=useCallback(async(conversationId:string)=>{
   if(!supabase){setMessagesError('Messaging is not connected in this deployment.');setMessagesLoading(false);return;}
-  setMessages([]);
+  const requestId=++messageRequestRef.current;
   setMessagesError('');
   setMessagesLoading(true);
-  const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').eq('conversation_id',conversationId).order('created_at',{ascending:true}).limit(200);
+  const {data,error}=await supabase.from('community_messages').select('id,conversation_id,sender_id,body,created_at,edited_at,deleted_for_everyone_at').eq('conversation_id',conversationId).order('created_at',{ascending:false}).limit(200);
+  if(requestId!==messageRequestRef.current)return;
   if(error){setMessagesError('This conversation could not be loaded. Check your connection and retry.');notify('Messages could not be opened: '+error.message);setMessagesLoading(false);return;}
-  const rows=(data??[]) as Message[];
+  const rows=((data??[]) as Message[]).reverse();
   const ids=rows.map(message=>message.id);
   const incoming=rows.filter(message=>message.sender_id!==authenticatedUserId).map(message=>message.id);
   if(incoming.length){
@@ -171,6 +175,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
    }
   }
   const receipts=ids.length?await supabase.from('community_message_receipts').select('message_id,delivered_at,seen_at').in('message_id',ids):{data:[],error:null};
+  if(requestId!==messageRequestRef.current)return;
   if(receipts.error)notify('Message receipts could not be refreshed: '+receipts.error.message);
   const receiptMap=new Map((receipts.data??[]).map(receipt=>[receipt.message_id,receipt]));
   setMessages(rows.map(message=>({...message,delivered_at:receiptMap.get(message.id)?.delivered_at??null,seen_at:receiptMap.get(message.id)?.seen_at??null})));
@@ -188,10 +193,11 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   }
  },[authenticatedUserId,notify]);
  const openConversation=useCallback(async(conversationId:string)=>{
+  stickToBottomRef.current=true;
   setActiveId(conversationId);
-  await Promise.all([loadMessages(conversationId),markConversationRead(conversationId)]);
+  await markConversationRead(conversationId);
   onConversationOpened();
- },[loadMessages,markConversationRead,onConversationOpened]);
+ },[markConversationRead,onConversationOpened]);
  useEffect(()=>{void loadConversations();},[loadConversations]);
  // Keep the inbox list visible on entry. Open a thread only after an explicit
  // selection or when navigation supplies a conversation ID from Discover.
@@ -214,13 +220,13 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
     if(activeId&&row?.conversation_id===activeId){void loadMessages(activeId);if((payload.new as {sender_id?:string}|undefined)?.sender_id!==authenticatedUserId&&document.visibilityState==='visible')void markConversationRead(activeId);}
    })
    .on('postgres_changes',{event:'*',schema:'public',table:'community_conversations'},()=>void loadConversations())
-   .on('postgres_changes',{event:'*',schema:'public',table:'community_message_receipts'},()=>{if(activeId)void loadMessages(activeId);})
    .subscribe();
   return()=>{void supabase?.removeChannel(channel);};
  },[authenticatedUserId,activeId,loadConversations,loadMessages,markConversationRead]);
  useEffect(()=>{if(!activeId)return;const onVisible=()=>{if(document.visibilityState==='visible'){void loadMessages(activeId);void markConversationRead(activeId);}};document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[activeId,loadMessages,markConversationRead]);
  async function sendMessage(){
   if(!supabase||!activeId||!draft.trim()||sending)return;
+  stickToBottomRef.current=true;
   setSending(true);
   const {error}=await supabase.from('community_messages').insert({conversation_id:activeId,sender_id:authenticatedUserId,body:draft.trim()});
   if(error)notify('Your message could not be sent: '+error.message);
@@ -246,8 +252,14 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
   if(error){notify('The pinned message could not be updated: '+error.message);return;}
   setConversations(old=>old.map(row=>row.id===activeId?{...row,pinned_message_id:message?.id??null}:row));
  }
+ useEffect(()=>{
+  if(!stickToBottomRef.current)return;
+  const frame=requestAnimationFrame(()=>{const node=messageHistoryRef.current;if(node)node.scrollTop=node.scrollHeight;});
+  return()=>cancelAnimationFrame(frame);
+ },[messages]);
+ const handleHistoryScroll=()=>{const node=messageHistoryRef.current;if(node)stickToBottomRef.current=node.scrollHeight-node.scrollTop-node.clientHeight<120;};
  return <section className="community-messaging">
-  <div className="community-dm-toolbar">{memberFinder?<div><b>DIRECT MESSAGES</b><small>Private conversations</small></div>:<button type="button" className="primary" onClick={onFindMember}><UserPlus size={16}/><span>Find member</span></button>}</div>
+  <div className="community-dm-toolbar"><div className="dm-title-lockup"><span className="dm-title-mark">W</span><div><b>Messages</b><small>Private conversations</small></div></div><span className="dm-live-count">{conversations.length?`${conversations.length} chats`:''}</span></div>
   <div className={"community-inbox-layout"+(active?" has-active-thread":"")}>
    <aside className={'community-conversation-list'+(active?' mobile-conversation-hidden':'')}>
     {memberFinder}
@@ -261,7 +273,7 @@ function CommunityInbox({userId,notify,initialConversationId,onConversationOpene
    <div className={'community-thread'+(!active?' mobile-thread-hidden':'')}>
     {active?<><header className="community-thread-head"><button className="community-thread-back" onClick={()=>setActiveId(null)}><ArrowLeft size={16}/><span>Inbox</span></button>{active.otherPhoto?<img src={active.otherPhoto} alt=""/>:<span className="community-member-avatar">{active.otherName.slice(0,1).toUpperCase()}</span>}<div><b>{active.otherName}</b><small className={onlineMemberIds.includes(active.otherId)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(active.otherId)?'Online':'Offline'} · Private conversation</small></div></header>
      {active.pinned_message_id&&messages.some(m=>m.id===active.pinned_message_id)&&<div className="community-pinned-message"><Pin size={15}/><span><b>Pinned message</b><small>{messages.find(m=>m.id===active.pinned_message_id)?.body}</small></span><button type="button" onClick={()=>void setPinnedMessage(null)}>Unpin</button></div>}
-     <div className="community-message-history">{messagesError?<div className="community-thread-empty" role="alert"><MessageCircle size={25}/><b>Messages could not be displayed</b><p>{messagesError}</p><button type="button" className="quiet" onClick={()=>void loadMessages(activeId!)}>Retry</button></div>:messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===authenticatedUserId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===authenticatedUserId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===authenticatedUserId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
+     <div className="community-message-history" ref={messageHistoryRef} onScroll={handleHistoryScroll}>{messagesError?<div className="community-thread-empty" role="alert"><MessageCircle size={25}/><b>Messages could not be displayed</b><p>{messagesError}</p><button type="button" className="quiet" onClick={()=>void loadMessages(activeId!)}>Retry</button></div>:messagesLoading?<div className="community-inbox-loading"><LoaderCircle size={18}/> Loading messages…</div>:messages.length?messages.map(message=>{const adminDeleted=message.body==="This message was deleted by app admin.";const deleted=Boolean(message.deleted_for_everyone_at)||adminDeleted;return <div key={message.id} className={'community-message-row'+(message.sender_id===authenticatedUserId?' mine':'')}><div className={"community-message-bubble"+(deleted?" community-message-deleted":"")}><p>{deleted?<strong><em>{adminDeleted?'This message was deleted by app admin.':'This message was deleted.'}</em></strong>:message.body}</p>{!deleted&&<small>{timeLabel(message.created_at)}{message.edited_at&&<span className="community-message-edited"> · edited</span>}{message.sender_id===authenticatedUserId&&<span className="community-message-status">{message.seen_at?'Seen ✓✓':message.delivered_at?'Delivered ✓✓':'Sent ✓'}</span>}</small>}{!deleted&&<div className="community-message-tools">{message.sender_id===authenticatedUserId&&<><button type="button" onClick={()=>{setEditingMessageId(message.id);setEditDraft(message.body);}}><Pencil size={12}/> Edit</button><button type="button" onClick={()=>void deleteForEveryone(message)}><Trash2 size={12}/> Delete for everyone</button></>}<button type="button" onClick={()=>void setPinnedMessage(message)}><Pin size={12}/>{active?.pinned_message_id===message.id?'Unpin':'Pin'}</button></div>}{editingMessageId===message.id&&<form className="community-message-edit" onSubmit={e=>{e.preventDefault();void saveEdit(message.id);}}><textarea rows={2} maxLength={4000} value={editDraft} onChange={e=>setEditDraft(e.target.value)}/><div><button type="button" onClick={()=>setEditingMessageId(null)}><X size={13}/> Cancel</button><button type="submit" disabled={!editDraft.trim()}><Check size={13}/> Save</button></div></form>}</div></div>}):<div className="community-thread-empty"><MessageCircle size={25}/><b>Begin the conversation</b><p>Say hello, discuss a book or exchange ideas about writing.</p></div>}</div>
      <form className="community-message-compose" onSubmit={e=>{e.preventDefault();void sendMessage();}}><textarea rows={2} maxLength={4000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();void sendMessage();}}}/><button className="primary" disabled={!draft.trim()||sending}><Send size={15}/><span>{sending?'Sending…':'Send'}</span></button></form>
     </>:<div className="community-thread-placeholder"><MessageCircle size={30}/><h3>Your chats</h3><p>Choose a chat or find a member to begin.</p></div>}
    </div>
