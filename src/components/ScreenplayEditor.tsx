@@ -8,12 +8,13 @@ const elementButtons:{kind:ElementKind;label:string;sample:string;icon:typeof He
  {kind:'scene',label:'Scene heading',sample:'INT. LOCATION - DAY',icon:Clapperboard},
  {kind:'action',label:'Action',sample:'Describe what the audience can see and hear.',icon:AlignLeft},
  {kind:'character',label:'Character',sample:'CHARACTER NAME',icon:Type},
- {kind:'dialogue',label:'Dialogue',sample:'Dialogue goes here.',icon:MessageSquareText},
+ {kind:'dialogue',label:'Dialogue',sample:'    Dialogue goes here.',icon:MessageSquareText},
  {kind:'parenthetical',label:'Parenthetical',sample:'(quietly)',icon:CornerDownLeft},
  {kind:'transition',label:'Transition',sample:'CUT TO:',icon:Heading}
 ];
 
 function classify(line:string):ElementKind {
+ if(/^\\s{4,}\\S/.test(line))return 'dialogue';
  const value=line.trim();
  if(!value)return 'action';
  if(/^(INT\.|EXT\.|INT\s*\/\s*EXT\.|I\/E\.)/i.test(value))return 'scene';
