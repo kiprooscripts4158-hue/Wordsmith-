@@ -6,7 +6,6 @@ import QuoteWall from './QuoteWall';
 
 type Section='feed'|'discover'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
-const timeLabel=(value:string)=>{const date=new Date(value);const now=Date.now();const diff=Math.max(0,now-date.getTime());if(diff<60000)return 'Just now';if(diff<3600000)return Math.floor(diff/60000)+'m';if(diff<86400000)return Math.floor(diff/3600000)+'h';if(diff<604800000)return Math.floor(diff/86400000)+'d';return date.toLocaleDateString();};
 const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
 
 function CommunityDiscover({userId,notify,onlineMemberIds}:{userId:string;notify:(message:string)=>void;onlineMemberIds:string[]}){
