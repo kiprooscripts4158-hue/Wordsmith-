@@ -3141,3 +3141,44 @@ body.dm-viewport-active .portal-dm-standalone .community-message-compose{
 @media(prefers-reduced-motion:reduce){
  body.dm-viewport-active .portal-dm-standalone *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* DM viewport sizing: remove the inherited viewport-minus-header minimum height
+   from the nested workspace so every pane reaches the physical viewport edges. */
+html:has(body.dm-viewport-active),
+html:has(body.dm-viewport-active) body,
+body.dm-viewport-active #root{
+ width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+}
+body.dm-viewport-active .portal-dm-standalone{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:0!important;max-height:100dvh!important;margin:0!important;padding:0!important;
+}
+body.dm-viewport-active .portal-dm-standalone>.community-dm-portal{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ width:100%!important;height:0!important;min-height:0!important;max-height:none!important;
+ max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-dm-portal>.community-workspace-messages{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ width:100%!important;height:0!important;min-height:0!important;max-height:none!important;
+ max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-messaging{
+ display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+ width:100%!important;height:0!important;min-height:0!important;max-height:none!important;
+ max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+ flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+ width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+}
+body.dm-viewport-active .portal-dm-standalone .community-conversation-list,
+body.dm-viewport-active .portal-dm-standalone .community-thread{
+ width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+}
+@media(max-width:760px){
+ body.dm-viewport-active .portal-dm-standalone .community-inbox-layout{
+  display:grid!important;grid-template-columns:minmax(0,36%) minmax(0,64%)!important;
+ }
+}
