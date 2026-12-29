@@ -221,7 +221,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
      setPartBody(draft.body);
      if(typeof draft.genre==='string')setPartGenre(draft.genre);
      setNewDraftStatus('Recovered from this device. Save to WORDSMITH to keep this section in your project.');
-    }else setNewDraftStatus('A local recovery copy remains on this device.');
+    }else{localStorage.removeItem(key);setNewDraftStatus('Recovery copy was not restored and was cleared.');}
    }else{localStorage.removeItem(key);setNewDraftStatus('The previous local draft had expired and was cleared.');}
   }catch{setNewDraftStatus('Local recovery could not be read. Your saved manuscript is unchanged.');notify('The local section backup could not be read. Your saved manuscript is unchanged.');}
  },[selected?.id,userId]);
