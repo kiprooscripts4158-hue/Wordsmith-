@@ -142,6 +142,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [target,setTarget]=useState('30');
  const [partTitle,setPartTitle]=useState('');
  const [partBody,setPartBody]=useState('');
+ const [newDraftStatus,setNewDraftStatus]=useState('No unsaved section draft yet.');
  const [partGenre,setPartGenre]=useState('Poetry');
  const [importingPart,setImportingPart]=useState(false);
  const [editing,setEditing]=useState<Part|null>(null);
@@ -209,25 +210,33 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  useEffect(()=>{
   if(!selected)return;
   const key=`wordsmith:studio-new-draft:${userId}:${selected.id}`;
+  setNewDraftStatus('Checking this device for an unsaved section…');
   try{
    const raw=localStorage.getItem(key);
-   if(!raw)return;
+   if(!raw){setNewDraftStatus('No unsaved section draft yet.');return;}
    const draft=JSON.parse(raw);
    if(typeof draft?.body==='string'&&draft.body.trim()&&draft.savedAt>Date.now()-1000*60*60*24*30){
     if(window.confirm('A newer unsaved section draft was found on this device. Restore it to the new-section editor?')){
      setPartTitle(typeof draft.title==='string'?draft.title:'');
      setPartBody(draft.body);
      if(typeof draft.genre==='string')setPartGenre(draft.genre);
-    }
-   }
-  }catch{notify('The local section backup could not be read. Your saved manuscript is unchanged.');}
+     setNewDraftStatus('Recovered from this device. Save to WORDSMITH to keep this section in your project.');
+    }else setNewDraftStatus('A local recovery copy remains on this device.');
+   }else{localStorage.removeItem(key);setNewDraftStatus('The previous local draft had expired and was cleared.');}
+  }catch{setNewDraftStatus('Local recovery could not be read. Your saved manuscript is unchanged.');notify('The local section backup could not be read. Your saved manuscript is unchanged.');}
  },[selected?.id,userId]);
  useEffect(()=>{
-  if(!selected||(!partTitle.trim()&&!partBody.trim()))return;
+  if(!selected)return;
   const key=`wordsmith:studio-new-draft:${userId}:${selected.id}`;
+  if(!partTitle.trim()&&!partBody.trim()){
+   try{localStorage.removeItem(key);setNewDraftStatus('No unsaved section draft yet.');}
+   catch{setNewDraftStatus('Could not clear the local draft from this device.');}
+   return;
+  }
+  setNewDraftStatus('Backing up on this device…');
   const timer=window.setTimeout(()=>{
-   try{localStorage.setItem(key,JSON.stringify({title:partTitle,body:partBody,genre:partGenre,savedAt:Date.now()}));}
-   catch{notify('Device backup is unavailable. Save this section to WORDSMITH before leaving.');}
+   try{localStorage.setItem(key,JSON.stringify({title:partTitle,body:partBody,genre:partGenre,savedAt:Date.now()}));setNewDraftStatus('Draft backed up on this device');}
+   catch{setNewDraftStatus('Device backup unavailable. Save this section to WORDSMITH before leaving.');}
   },800);
   return()=>window.clearTimeout(timer);
  },[selected?.id,partTitle,partBody,partGenre,userId]);
@@ -332,7 +341,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setBusy(true);
   const {data,error}=await supabase.from('studio_parts').insert({project_id:selected.id,author_id:userId,kind:partKind(selected.kind),sequence:nextSequence,title:partTitle.trim(),genre:isCollectionKind(selected.kind)?partGenre:'',body:partBody}).select('*').single();
   if(error)notify('Section could not be saved: '+error.message);
-  else{setParts(old=>[...old,data as Part].sort((a,b)=>a.sequence-b.sequence));try{localStorage.removeItem(`wordsmith:studio-new-draft:${userId}:${selected.id}`);}catch{}setPartTitle('');setPartBody('');setFocusMode(null);await supabase.from('studio_projects').update({updated_at:new Date().toISOString()}).eq('id',selected.id);notify((selected.kind==='poetry'?'Poem':selected.kind==='story_collection'?'Short story':'Section')+' saved to your collection.');}
+  else{setParts(old=>[...old,data as Part].sort((a,b)=>a.sequence-b.sequence));try{localStorage.removeItem(`wordsmith:studio-new-draft:${userId}:${selected.id}`);}catch{}setNewDraftStatus('Section saved to your WORDSMITH project.');setPartTitle('');setPartBody('');setFocusMode(null);await supabase.from('studio_projects').update({updated_at:new Date().toISOString()}).eq('id',selected.id);notify((selected.kind==='poetry'?'Poem':selected.kind==='story_collection'?'Short story':'Section')+' saved to your collection.');}
   setBusy(false);
  }
  function beginEdit(part:Part){
@@ -535,7 +544,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   {focusMode&&selected&&<div className="studio-focus-overlay" role="dialog" aria-modal="true" aria-label="Distraction-free writing mode">
    <header className="studio-focus-header"><div><span className="eyebrow">WORDSMITH · FOCUSED WRITING</span><strong>{selected.title}</strong><small>{focusMode==='edit'?'Revising '+(editing?.title||'section'):'New '+partLabel(selected.kind)+' · '+nextSequence}</small></div><div className="studio-focus-controls"><label>Typeface<select value={focusFont} onChange={e=>setFocusFont(e.target.value as 'serif'|'sans'|'mono')}><option value="serif">Literary serif</option><option value="sans">Clean sans</option><option value="mono">Monospace</option></select></label><label>Text size<select value={focusSize} onChange={e=>setFocusSize(e.target.value)}><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="22">22 px</option><option value="24">24 px</option></select></label><button className="quiet" onClick={()=>setFocusMode(null)}><X size={16}/> Exit focus</button></div></header>
    <div className="studio-focus-paper"><input className="studio-focus-title" value={focusMode==='edit'?editTitle:partTitle} onChange={e=>focusMode==='edit'?setEditTitle(e.target.value):setPartTitle(e.target.value)} placeholder={'Title of this '+partLabel(selected.kind)}/>{selected.kind==='film'?<ScreenplayEditor autoFocus value={focusMode==='edit'?editBody:partBody} onChange={value=>focusMode==='edit'?setEditBody(value):setPartBody(value)}/>:<textarea autoFocus className="studio-focus-text" value={focusMode==='edit'?editBody:partBody} onChange={e=>focusMode==='edit'?setEditBody(e.target.value):setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Let the lines take their shape…':'Begin writing. Your words are backed up on this device as you work…'} style={{fontFamily:focusFont==='serif'?"Georgia, 'Times New Roman', serif":focusFont==='sans'?"'DM Sans', Arial, sans-serif":"'Courier New', monospace",fontSize:focusSize+'px'}}/>}</div>
-   <footer className="studio-focus-footer"><span>{words(focusMode==='edit'?editBody:partBody).toLocaleString()} words · {(focusMode==='edit'?editBody:partBody).length.toLocaleString()} characters</span><span>{focusMode==='edit'?editDraftStatus:'New section draft is backed up on this device'}</span><button className="primary" disabled={busy||!(focusMode==='edit'?editBody:partBody).trim()} onClick={()=>void(focusMode==='edit'?saveEdit():addPart())}><Save size={15}/> {focusMode==='edit'?'Save revision':'Save '+partLabel(selected.kind)}</button></footer>
+   <footer className="studio-focus-footer"><span>{words(focusMode==='edit'?editBody:partBody).toLocaleString()} words · {(focusMode==='edit'?editBody:partBody).length.toLocaleString()} characters</span><span>{focusMode==='edit'?editDraftStatus:'{newDraftStatus}'}</span><button className="primary" disabled={busy||!(focusMode==='edit'?editBody:partBody).trim()} onClick={()=>void(focusMode==='edit'?saveEdit():addPart())}><Save size={15}/> {focusMode==='edit'?'Save revision':'Save '+partLabel(selected.kind)}</button></footer>
   </div>}
  </section>;
 }
