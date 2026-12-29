@@ -197,4 +197,13 @@ const communitySource = readFileSync('src/components/Community.tsx','utf8');
 assert.doesNotMatch(appNav, /portal==='dm'|navigatePortal\('dm'\)|unreadDmCount|pendingDmConversationId|DMRenderBoundary|community_messages|community_conversations|community_message_receipts|community_conversation_reads/, 'the main app contains no Direct Messages route, navigation, realtime or database client code');
 assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_messages|community_conversations|community_message_receipts|community_conversation_reads|Direct Messages/, 'the Community workspace contains no legacy private messaging components or queries');
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
+
+const creativeStudio = readFileSync('src/components/CreativeStudio.tsx','utf8');
+assert.match(creativeStudio,/const \[newDraftStatus,setNewDraftStatus\]=useState/, 'new-section editor tracks the actual device-backup state');
+assert.match(creativeStudio,/setNewDraftStatus\('Backing up on this device…'\)/, 'new-section editor reports backup in progress');
+assert.match(creativeStudio,/setNewDraftStatus\('Draft backed up on this device'\)/, 'new-section editor confirms a successful local backup only after storage succeeds');
+assert.match(creativeStudio,/setNewDraftStatus\('Device backup unavailable\. Save this section to WORDSMITH before leaving\.'\)/, 'new-section editor warns when device backup fails');
+assert.match(creativeStudio,/if\(!partTitle\.trim\(\)&&!partBody\.trim\(\)\)[\s\S]*?localStorage\.removeItem\(key\)/, 'clearing a new section removes its stale recovery copy');
+assert.match(creativeStudio,/setNewDraftStatus\('Section saved to your WORDSMITH project\.'\)/, 'successful server save clears the recovery state');
+
 console.log('Clean-slate Direct Messages removal contracts passed.');
