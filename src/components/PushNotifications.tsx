@@ -109,7 +109,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       <div>
         <strong>{state === 'denied' ? 'Notifications are turned off' : state === 'install' ? 'Install WORDSMITH to receive alerts' : 'Keep up with Wordsmith'}</strong>
         <p>{state === 'denied'
-          ? 'Your browser is blocking notifications. Open this site's settings, allow notifications and come back here.'
+          ? 'Your browser is blocking notifications. Open the notification settings for this site, allow them and come back here.'
           : state === 'install'
             ? 'On iPhone, add Wordsmith to your Home Screen and open it from that icon. You can then turn on notifications.'
             : error || 'Get an alert when someone messages you or a new work appears in the library.'}</p>
