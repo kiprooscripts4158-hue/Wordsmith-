@@ -2672,3 +2672,8 @@ body{background:var(--ws-night)}
  .dm-gate{min-height:calc(100dvh - 130px)}
 }
 @media(min-width:761px){.dm-sidebar{grid-column:1}.dm-chat{grid-column:2;grid-row:1}}
+
+
+/* Submission history retrieval failures must not look like empty timelines. */
+.submission-history-error{margin:12px 0;padding:12px 14px;border-left:3px solid #9b7445;background:#f2eee5;color:#5f5547;font:12px/1.65 'DM Sans',sans-serif}
+.site-shell.theme-dark .submission-history-error{background:#292b24;color:#e5d9c4;border-color:#c29a61}
