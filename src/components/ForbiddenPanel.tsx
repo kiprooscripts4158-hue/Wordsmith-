@@ -69,7 +69,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
    }
    setAnalytics([...aggregated.values()]);
    setActivity((h.data??[]) as ActivityRow[]);
-  }catch(error){notify(error instanceof Error?error.message:'The owner panel couldn't load. Try again.');}
+  }catch(error){notify(error instanceof Error?error.message:'The owner panel could not load. Try again.');}
   finally{setLoading(false);}
  },[notify]);
 
