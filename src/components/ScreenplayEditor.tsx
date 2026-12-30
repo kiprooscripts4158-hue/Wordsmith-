@@ -7,9 +7,9 @@ type ScreenplayEditorProps = { value:string; onChange:(value:string)=>void; auto
 
 const elementButtons:{kind:ElementKind;label:string;sample:string;icon:any}[] = [
  {kind:'scene',label:'Scene heading',sample:'INT. LOCATION - DAY',icon:Clapperboard},
- {kind:'action',label:'Action',sample:'Describe what the audience can see and hear.',icon:AlignLeft},
+ {kind:'action',label:'Action',sample:'Write what the audience can see and hear.',icon:AlignLeft},
  {kind:'character',label:'Character',sample:'CHARACTER NAME',icon:Type},
- {kind:'dialogue',label:'Dialogue',sample:'Dialogue goes here.',icon:MessageSquareText},
+ {kind:'dialogue',label:'Dialogue',sample:'Write the dialogue here.',icon:MessageSquareText},
  {kind:'parenthetical',label:'Parenthetical',sample:'(quietly)',icon:CornerDownLeft},
  {kind:'transition',label:'Transition',sample:'CUT TO:',icon:Heading}
 ];
@@ -123,7 +123,7 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
  }
  return <div className="screenplay-editor">
   <div className="screenplay-editor-top">
-   <div><span className="screenplay-live-dot"/> SCREENPLAY EDITOR <small>Structured elements · Courier 12 · page-aware drafting</small></div>
+   <div><span className="screenplay-live-dot"/> SCREENPLAY EDITOR <small>Scene headings, action, dialogue and transitions</small></div>
    <button type="button" className={pageView?'active':''} onClick={()=>setPageView(old=>!old)}>{pageView?<><PencilLine size={14}/> Edit script</>:<><Eye size={14}/> Page preview</>}</button>
   </div>
   <div className="screenplay-toolbar" aria-label="Insert screenplay element">
@@ -135,7 +135,7 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
     for(const block of blocks){const height=Math.max(1,block.text.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/68)),0));if(consumed>=pageIndex*55&&consumed<(pageIndex+1)*55)pageBlocks.push(block);consumed+=height;}
     return <div className="screenplay-page-preview" key={pageIndex}>
      {pageBlocks.map(block=><div key={block.id} className={'screenplay-line screenplay-line-'+block.kind}>{block.text||'\u00a0'}</div>)}
-     {!plain.trim()&&pageIndex===0&&<p className="screenplay-empty">Your screenplay page preview will appear here.</p>}
+     {!plain.trim()&&pageIndex===0&&<p className="screenplay-empty">Your script preview will appear here.</p>}
      <div className="screenplay-page-number">{pageIndex+1}.</div>
     </div>;
    })}
@@ -155,6 +155,6 @@ export default function ScreenplayEditor({value,onChange,autoFocus=false}:Screen
    <button type="button" className="screenplay-add-block" onClick={()=>insert('action')}><Plus size={14}/> Add next element</button>
   </div>}
   <div className="screenplay-editor-footer"><span>{stats.words.toLocaleString()} words</span><span>{stats.scenes} scenes</span><span>Approx. {stats.pages} screenplay page{stats.pages===1?'':'s'}</span><span>{stats.characters.toLocaleString()} characters</span></div>
-  <p className="screenplay-editor-hint">Enter creates the next screenplay element. Tab cycles the selected block type; Shift+Tab cycles backwards. Shift+Enter adds a line inside an element. Use the element selector to change any block.</p>
+  <p className="screenplay-editor-hint">Press Enter to add the next element. Use Tab to cycle through element types, or choose one from the selector. Shift+Enter adds a new line inside the current element.</p>
  </div>;
 }
