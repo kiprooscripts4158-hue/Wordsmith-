@@ -102,7 +102,7 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
     for(const r of reactionRows.filter(x=>x.post_id===row.id))counts[r.reaction]=(counts[r.reaction]||0)+1;
     return {...row,authorName:profile?.show_name===false?'Reader':profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
    }));
-  }catch(error){notify(error instanceof Error?error.message:'The feed didn't load. Please try again.');}
+  }catch(error){notify(error instanceof Error?error.message:'The feed could not load. Please try again.');}
   finally{setLoading(false);}
  },[tab,userId,isOwner,search,notify]);
 
@@ -159,7 +159,7 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
   const result=editingPost
    ?await supabase.from('community_posts').update({post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,updated_at:new Date().toISOString()}).eq('id',editingPost).eq('author_id',userId).select('id,status').single()
    :await supabase.from('community_posts').insert({author_id:userId,post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,status:'published'}).select('id,status').single();
-  if(result.error||!result.data)notify(editingPost?'We couldn't update your post: '+(result.error?.message||'The post is no longer editable.'):'We couldn't publish your post: '+(result.error?.message||'No post record was returned.'));
+  if(result.error||!result.data)notify(editingPost?'We could not update your post: '+(result.error?.message||'The post is no longer editable.'):'We could not publish your post: '+(result.error?.message||'No post record was returned.'));
   else{setBody('');setWorkId('');setOwnershipConfirmed(false);setEditingPost(null);setComposerOpen(false);changeTab(result.data.status==='pending'?'mine':isWorkshopRequest?'workshop':'for-you');notify(editingPost?'Your changes have been saved.':result.data.status==='pending'?'Your post is saved privately while the team reviews it.':isWorkshopRequest?'Your critique request is now in the Literary Workshop.':'Your post is up. The community can see it now.');}
   setBusy(false);
  }
