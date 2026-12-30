@@ -33,7 +33,7 @@ export default function ContinueReading({userId,notify,onOpenWork}:{userId:strin
   if(!supabase)return;
   try{
    const {error}=await supabase.from('reading_progress').delete().eq('user_id',userId).eq('work_id',item.work_id);
-   if(error)notify('Couldn't remove this reading history item: '+error.message);
+   if(error)notify('Could not remove this reading history item: '+error.message);
    else setItems(old=>old.filter(x=>x.work_id!==item.work_id));
   }catch(error){notify(error instanceof Error?error.message:'Reading history item could not be removed.');}
  }
