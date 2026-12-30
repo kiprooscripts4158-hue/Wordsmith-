@@ -37,11 +37,11 @@ export default function ReadingStreak({userId}:{userId:string}){
   return {current,best,weekMinutes:Math.floor(weekSeconds/60),calendar,activeDays:active.length};
  },[rows]);
  return <section className="reading-streak-panel" aria-label="Reading streak">
-  <div className="reading-streak-head"><div><span className="eyebrow">YOUR READING RHYTHM</span><h3><Flame size={20}/> Reading streak</h3><p>Build a habit with at least five focused minutes of reading each day.</p></div><button type="button" className="quiet" onClick={()=>void load()} disabled={loading} aria-label="Refresh reading streak"><RefreshCw size={15}/></button></div>
+  <div className="reading-streak-head"><div><span className="eyebrow">A LITTLE READING, OFTEN</span><h3><Flame size={20}/> Reading streak</h3><p>Five minutes with a book counts. Keep coming back when you can.</p></div><button type="button" className="quiet" onClick={()=>void load()} disabled={loading} aria-label="Refresh reading streak"><RefreshCw size={15}/></button></div>
   <div className="reading-streak-stats"><div><strong>{stats.current}</strong><span>Current streak</span></div><div><strong>{stats.best}</strong><span>Longest streak</span></div><div><strong>{stats.weekMinutes}</strong><span>Minutes this week</span></div></div>
   <div className="reading-streak-calendar" aria-label="Last 35 days of reading activity">{stats.calendar.map(day=><span key={day.key} className={(day.active?'active ':'')+(day.today?'today':'')} title={day.label+(day.active?' · goal reached':' · below daily goal')}/>)}</div>
-  <div className="reading-streak-foot"><span><CalendarDays size={14}/> {stats.activeDays} active days in the last year</span><span><Clock3 size={14}/> Daily goal: 5 min</span></div>
-  {loading&&<small className="reading-streak-status">Refreshing reading history…</small>}
+  <div className="reading-streak-foot"><span><CalendarDays size={14}/> {stats.activeDays} days you've read in the last year</span><span><Clock3 size={14}/> Daily goal: 5 min</span></div>
+  {loading&&<small className="reading-streak-status">Updating your reading history…</small>}
   {pending>0&&<small className="reading-streak-status"> {pending} reading session{pending===1?'':'s'} waiting to sync when online.</small>}
   {error&&<small className="reading-streak-status">{error}</small>}
  </section>;
