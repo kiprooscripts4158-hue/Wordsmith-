@@ -46,20 +46,20 @@ export default function AuthorProfile({authorName,userId,onClose,onOpenWork,onSi
  useEffect(()=>{const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape')onClose();};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[onClose]);
  return <div className="author-profile-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
   <section className="author-profile-panel" role="dialog" aria-modal="true" aria-labelledby="author-profile-title">
-   <header className="author-profile-toolbar"><button type="button" className="quiet" onClick={onClose}><ArrowLeft size={16}/> Back to reading</button><span>WORDSMITH · AUTHOR PAGE</span></header>
+   <header className="author-profile-toolbar"><button type="button" className="quiet" onClick={onClose}><ArrowLeft size={16}/> Back to reading</button><span>WRITER PROFILE</span></header>
    <div className="author-profile-hero">
     <div className="author-profile-avatar">{profile?.photo?<img src={profile.photo} alt={authorName}/>:<UserRound size={34}/>}</div>
-    <div className="author-profile-heading"><span className="eyebrow">CONTRIBUTOR</span><h2 id="author-profile-title">{profile?.name||authorName}</h2><p>{profile?.interests||'Writer · WORDSMITH contributor'}</p></div>
+    <div className="author-profile-heading"><span className="eyebrow">CONTRIBUTOR</span><h2 id="author-profile-title">{profile?.name||authorName}</h2><p>{profile?.interests||'Writer on Wordsmith'}</p></div>
     {profile&&userId!==profile.user_id&&<button type="button" className={following?'author-follow-button following':'author-follow-button'} onClick={()=>void toggleFollow()} disabled={busy}>{following?<UserCheck size={15}/>:<UserPlus size={15}/>} {following?'Following':'Follow writer'}</button>}
-    {!userId&&profile&&<button type="button" className="author-follow-button" onClick={onSignIn}><UserPlus size={15}/> Sign in to follow</button>}
+    {!userId&&profile&&<button type="button" className="author-follow-button" onClick={onSignIn}><UserPlus size={15}/> Sign in to follow this writer</button>}
    </div>
    {profile?.bio&&<p className="author-profile-bio">{profile.bio}</p>}
-   <div className="author-profile-section-head"><div><span className="eyebrow">THE BODY OF WORK</span><h3>Published writing</h3></div><span>{works.length} {works.length===1?'work':'works'}</span></div>
-   {loading?<p className="muted" role="status">Gathering the published bibliography…</p>:works.length?<div className="author-work-list">{works.map(work=><article className="author-work-item" key={work.work_id}>
+   <div className="author-profile-section-head"><div><span className="eyebrow">THEIR WRITING</span><h3>Published writing</h3></div><span>{works.length} {works.length===1?'work':'works'}</span></div>
+   {loading?<p className="muted" role="status">Looking for published work…</p>:works.length?<div className="author-work-list">{works.map(work=><article className="author-work-item" key={work.work_id}>
     <button type="button" className="author-work-cover" onClick={()=>onOpenWork(work)} aria-label={'Read '+work.title}>{work.cover?<img src={work.cover} alt=""/>:<BookOpen size={22}/>}</button>
     <div className="author-work-copy"><span>{work.category}</span><h4>{work.title}</h4>{work.summary&&<p>{work.summary}</p>}<small><CalendarDays size={12}/> Published {new Date(work.published_at).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}</small></div>
     <button type="button" className="author-work-open" onClick={()=>onOpenWork(work)}>Read <span>↗</span></button>
-   </article>)}</div>:<div className="author-profile-empty"><Feather size={24}/><h3>The next chapter is still coming.</h3><p>No published works by this author are currently listed in the public catalogue.</p></div>}
+   </article>)}</div>:<div className="author-profile-empty"><Feather size={24}/><h3>Nothing published here yet.</h3><p>This writer hasn't added any published work to the library yet.</p></div>}
   </section>
  </div>;
 }
