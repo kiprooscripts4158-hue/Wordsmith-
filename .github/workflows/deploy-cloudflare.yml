@@ -160,7 +160,7 @@ jobs:
           grep -q 'Reader account' /tmp/wordsmith-live-js.js || { echo "::error::The live Account dashboard is missing Reader identity."; exit 1; }
           grep -q 'wordsmithNavigation' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing its in-app browser history integration."; exit 1; }
           grep -q 'writing-publication-path' /tmp/wordsmith-live-js.js || { echo "::error::The live Write workspace is missing its integrated publishing pathway."; exit 1; }
-          grep -q 'A house for stories' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated About destination."; exit 1; }
+          grep -q 'A place for stories' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing the dedicated About destination."; exit 1; }
           grep -q 'wordsmith-theme-choice-version' /tmp/wordsmith-live-js.js || { echo "::error::The live app is missing first-visit Midnight Gold theme migration."; exit 1; }
           echo "Live Writing Studio, submissions, logout, navigation, Publish and About destinations verified across production JS assets."
           studio_asset="$(find dist/assets -maxdepth 1 -type f -name 'CreativeStudio-*.js' -printf '%f\n' | head -n 1)"

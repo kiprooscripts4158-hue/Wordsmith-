@@ -6,7 +6,7 @@ import QuoteWall from './QuoteWall';
 
 type Section='feed'|'discover'|'quotes';
 type Profile={user_id:string;name:string;bio:string;interests:string;photo:string;show_name:boolean};
-const displayName=(profile:Profile|undefined)=>!profile?'WORDSMITH member':profile.show_name===false?'Reader':profile.name||'WORDSMITH member';
+const displayName=(profile:Profile|undefined)=>!profile?'Wordsmith member':profile.show_name===false?'Reader':profile.name||'Wordsmith member';
 
 function CommunityDiscover({userId,notify,onlineMemberIds}:{userId:string;notify:(message:string)=>void;onlineMemberIds:string[]}){
  const [profiles,setProfiles]=useState<Profile[]>([]);
@@ -40,14 +40,14 @@ function CommunityDiscover({userId,notify,onlineMemberIds}:{userId:string;notify
   setBusy('');
  }
  return <section className="community-discover">
-  <div className="community-section-intro"><div><span className="eyebrow">THE PEOPLE BEHIND THE WORDS</span><h3>Find your circle</h3><p>Discover readers and writers, follow the voices you value, and start a private conversation.</p></div><span className="community-count">{profiles.length} members</span></div>
-  <label className="community-directory-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search names, biographies or interests"/></label>
+  <div className="community-section-intro"><div><span className="eyebrow">MEET OTHER MEMBERS</span><h3>Find your people</h3><p>Find readers and writers, follow people whose work you enjoy and get in touch.</p></div><span className="community-count">{profiles.length} members</span></div>
+  <label className="community-directory-search"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name or interest"/></label>
   {loading?<div className="community-loading"><span/><span/><span/></div>:visible.length?<div className="community-member-grid">{visible.map(member=><article className="community-member-card" key={member.user_id}>
    <div className="community-member-top">{member.photo?<img src={member.photo} alt=""/>:<span className="community-member-avatar">{displayName(member).slice(0,1).toUpperCase()}</span>}<div><b>{displayName(member)}</b><small className={onlineMemberIds.includes(member.user_id)?'community-presence online':'community-presence'}>{onlineMemberIds.includes(member.user_id)?'Online':'Offline'}</small></div></div>
    {member.bio&&<p>{member.bio}</p>}
    {member.interests&&<small className="community-member-interests">{member.interests}</small>}
    <div className="community-member-actions"><button className="quiet" onClick={()=>void toggleFollow(member)} disabled={busy===member.user_id}>{busy===member.user_id?'Saving…':following.includes(member.user_id)?'Following':'Follow'}</button></div>
-  </article>)}</div>:<div className="community-empty"><Users size={25}/><h3>{search?'No members match that search.':'Your circle is taking shape.'}</h3><p>{search?'Try another name or interest.':'New members with public profiles will appear here.'}</p></div>}
+  </article>)}</div>:<div className="community-empty"><Users size={25}/><h3>{search?'No members match that search.':'Your community is growing.'}</h3><p>{search?'Try another name or interest.':'Members who have made their profiles public will show up here.'}</p></div>}
  </section>;
 }
 
@@ -60,7 +60,7 @@ export default function Community({userId,isOwner,notify,onOpenWork,onlineMember
   <section id="community-workspace" className={'community-workspace community-workspace-'+section} aria-label={nav.find(item=>item.id===section)?.label||'Community feed'} key={section}>
    {section==='feed'&&<CommunityFeed userId={userId} isOwner={isOwner} notify={notify} onOpenWork={onOpenWork} initialTab="for-you"/>}
    {section==='discover'&&<CommunityDiscover userId={userId} notify={notify} onlineMemberIds={onlineMemberIds}/>}
-   {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Lines and passages readers have chosen to share from published works.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
+   {section==='quotes'&&<section className="community-shared-passages"><div className="community-section-intro"><div><span className="eyebrow">FROM THE READING ROOM</span><h3>Shared passages</h3><p>Passages readers have picked out and shared from their reading.</p></div></div><QuoteWall notify={notify} onOpenWork={onOpenWork}/></section>}
   </section>
  </section>;
 }

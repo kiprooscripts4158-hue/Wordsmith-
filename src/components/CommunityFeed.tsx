@@ -102,7 +102,7 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
     for(const r of reactionRows.filter(x=>x.post_id===row.id))counts[r.reaction]=(counts[r.reaction]||0)+1;
     return {...row,authorName:profile?.show_name===false?'Reader':profile?.name||'WORDSMITH member',authorPhoto:profile?.photo||'',workTitle:work?.title||'',workAuthor:work?.author||'',reactions:counts,myReaction:own?.reaction||'',saved:savedSet.has(row.id),following:followSet.has(row.author_id),commentCount:commentCounts.get(row.id)||0};
    }));
-  }catch(error){notify(error instanceof Error?error.message:'The community feed could not load.');}
+  }catch(error){notify(error instanceof Error?error.message:'The feed could not load. Please try again.');}
   finally{setLoading(false);}
  },[tab,userId,isOwner,search,notify]);
 
@@ -152,15 +152,15 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
  }
  async function publishPost(){
   if(!supabase)return;
-  if(body.trim().length<2||body.trim().length>5000)return notify('A community post must be between 2 and 5,000 characters.');
-  if(postType==='poem'&&!ownershipConfirmed)return notify('Confirm that this is your original poem or that you have permission to share it.');
+  if(body.trim().length<2||body.trim().length>5000)return notify('Posts need to be between 2 and 5,000 characters.');
+  if(postType==='poem'&&!ownershipConfirmed)return notify('Please confirm that you wrote this poem or have permission to share it.');
   const isWorkshopRequest=body.trim().startsWith('WORDSMITH WORKSHOP REQUEST ·');
   setBusy(true);
   const result=editingPost
    ?await supabase.from('community_posts').update({post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,updated_at:new Date().toISOString()}).eq('id',editingPost).eq('author_id',userId).select('id,status').single()
    :await supabase.from('community_posts').insert({author_id:userId,post_type:postType,body:body.trim(),work_id:workId||null,ownership_confirmed:ownershipConfirmed,status:'published'}).select('id,status').single();
-  if(result.error||!result.data)notify(editingPost?'Your post could not be updated: '+(result.error?.message||'The post is no longer editable.'):'Your post could not be published: '+(result.error?.message||'No post record was returned.'));
-  else{setBody('');setWorkId('');setOwnershipConfirmed(false);setEditingPost(null);setComposerOpen(false);changeTab(result.data.status==='pending'?'mine':isWorkshopRequest?'workshop':'for-you');notify(editingPost?'Your post has been updated.':result.data.status==='pending'?'Your post is saved privately while it is reviewed.':isWorkshopRequest?'Your critique request is now open in the Literary Workshop.':'Your post is now visible in the shared community feed.');}
+  if(result.error||!result.data)notify(editingPost?'We could not update your post: '+(result.error?.message||'The post is no longer editable.'):'We could not publish your post: '+(result.error?.message||'No post record was returned.'));
+  else{setBody('');setWorkId('');setOwnershipConfirmed(false);setEditingPost(null);setComposerOpen(false);changeTab(result.data.status==='pending'?'mine':isWorkshopRequest?'workshop':'for-you');notify(editingPost?'Your changes have been saved.':result.data.status==='pending'?'Your post is saved privately while the team reviews it.':isWorkshopRequest?'Your critique request is now in the Literary Workshop.':'Your post is up. The community can see it now.');}
   setBusy(false);
  }
  async function react(post:Post,reaction:string){
@@ -202,7 +202,7 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
   if(!supabase)return;
   const {error}=await supabase.from('community_reports').insert({post_id:post.id,reporter_id:userId,reason:reportReason,details:reportDetails.trim()});
   if(error)notify(error.code==='23505'?'You have already reported this post.':'Report could not be submitted: '+error.message);
-  else{notify('Report sent privately to the editorial team.');setReporting('');setReportDetails('');}
+  else{notify('Your report has been sent to the editorial team.');setReporting('');setReportDetails('');}
  }
  async function resolveReport(report:ReportRow,decision:'reviewed'|'dismissed'|'hide'){
   if(!supabase||!isOwner)return;
@@ -222,18 +222,18 @@ export default function CommunityFeed({userId,isOwner,notify,onOpenWork,initialT
 
  if(workshopView==='request')return <section className="community-room community-critique-page">
   <header className="community-critique-top"><button type="button" className="quiet" onClick={()=>{setWorkshopView('feed');setBody('');setWorkId('');setOwnershipConfirmed(false);}}><ArrowLeft size={15}/> Back to Community</button><span className="eyebrow">WORDSMITH LITERARY WORKSHOP</span></header>
-  <div className="community-critique-heading"><span className="eyebrow">A DEDICATED CRITIQUE SPACE</span><h2>Request a critique</h2><p>Give fellow readers and writers enough context to offer useful, focused feedback. Your request will appear in the Workshop, where members can respond directly.</p></div>
-  <div className="community-critique-guidance"><b>Before you submit</b><span>Requests are public to signed-in Community members. Share only excerpts you are comfortable making public, and never post someone else’s unpublished work without permission.</span></div>
+  <div className="community-critique-heading"><span className="eyebrow">A PLACE TO GET USEFUL FEEDBACK</span><h2>Request a critique</h2><p>Tell readers what you're working on and what kind of feedback would help. Your request will appear in the Workshop, where members can respond.</p></div>
+  <div className="community-critique-guidance"><b>Before you submit</b><span>Everyone signed in to the Community can see these requests. Only share an excerpt you're comfortable making public. Don't post another writer's unpublished work without their permission.</span></div>
   <div className="community-composer community-critique-composer">
    <div className="community-compose-title"><span className="eyebrow">YOUR CRITIQUE BRIEF</span><span>{wordCount.toLocaleString()} words · {body.length.toLocaleString()} characters</span></div>
    <div className="community-choice-block"><span className="community-choice-label">Link a published work (optional)</span><select value={workId} onChange={e=>setWorkId(e.target.value)}><option value="">No published work attached</option>{works.map(w=><option key={w.work_id} value={w.work_id}>{w.title} · {w.author}</option>)}</select></div>
-   <label className="community-critique-label" htmlFor="community-critique-body">Your request and excerpt</label>
-   <textarea id="community-critique-body" rows={15} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Work title, literary form, excerpt and the feedback you need…"/>
-   <div className="community-compose-bottom"><small>Be specific about what you want reviewed: structure, character, clarity, pacing, imagery or reader response.</small><button type="button" className="quiet" onClick={()=>{setWorkshopView('feed');setBody('');setWorkId('');}}>Cancel</button><button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/>{busy?'Submitting…':'Publish critique request'}</button></div>
+   <label className="community-critique-label" htmlFor="community-critique-body">Your question or excerpt</label>
+   <textarea id="community-critique-body" rows={15} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Tell us what the work is, share an excerpt if useful, and explain what you'd like readers to look at…"/>
+   <div className="community-compose-bottom"><small>What would help most: thoughts on the plot, characters, pacing, language, imagery or the overall reading experience?</small><button type="button" className="quiet" onClick={()=>{setWorkshopView('feed');setBody('');setWorkId('');}}>Cancel</button><button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={15}/>{busy?'Submitting…':'Post my request'}</button></div>
   </div>
  </section>;
  return <section className={tab==='quotes'?'community-room community-room-quotes':'community-room'}>
-  <section className="community-workshop-banner community-workshop-compact"><div><span className="eyebrow">WORKSHOP</span><h3>Need feedback?</h3></div><button className="primary" type="button" onClick={requestCritique}><PenLine size={15}/> Request critique</button></section>
+  <section className="community-workshop-banner community-workshop-compact"><div><span className="eyebrow">WORKSHOP</span><h3>Could use another pair of eyes?</h3></div><button className="primary" type="button" onClick={requestCritique}><PenLine size={15}/> Request critique</button></section>
   <div className="community-feed-heading community-feed-heading-compact"><div><h3>Feed</h3></div><button className="primary community-new-post" onClick={()=>setComposerOpen(value=>!value)}><Send size={14}/>{composerOpen?'Close':'Post'}</button></div>
   {composerOpen&&<div className="community-composer community-composer-quiet"><div className="community-compose-title"><span className="eyebrow">{editingPost?'EDIT POST':'NEW POST'}</span></div><div className="community-choice-block"><label className="community-choice-label" htmlFor="community-work-tag-select">Tag a work</label><select id="community-work-tag-select" value={workId} onChange={e=>setWorkId(e.target.value)}><option value="">No work tagged</option>{works.map(w=><option key={w.work_id} value={w.work_id}>{w.title} · {w.author}</option>)}</select></div><textarea rows={4} maxLength={5000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Enlighten us…"/>{postType==='poem'&&<label className="community-consent"><input type="checkbox" checked={ownershipConfirmed} onChange={e=>setOwnershipConfirmed(e.target.checked)}/> I confirm this is my original writing or I have permission to share it.</label>}<div className="community-compose-bottom">{editingPost&&<button className="quiet" onClick={()=>{setEditingPost(null);setBody('');setWorkId('');setOwnershipConfirmed(false);setComposerOpen(false);}}>Cancel</button>}<button className="primary" onClick={publishPost} disabled={busy||body.trim().length<2}><Send size={14}/>{busy?'Publishing…':editingPost?'Save':'Publish'}</button></div></div>}
   <div className="community-toolbar"><div className="community-feed-filters" role="group" aria-label="Feed filters"><button className={tab==='for-you'?'active':''} onClick={()=>changeTab('for-you')}>For you</button><button className={tab==='following'?'active':''} onClick={()=>changeTab('following')}>Following</button><button className={tab==='workshop'?'active':''} onClick={()=>changeTab('workshop')}>Workshop</button><label className="community-feed-more"><span className="sr-only">More feed views</span><select aria-label="More feed views" value={tab==='saved'||tab==='mine'||tab==='moderation'?tab:'more'} onChange={e=>{if(e.target.value!=='more')changeTab(e.target.value as Tab);}}><option value="more" disabled>More</option><option value="saved">Saved posts</option><option value="mine">My posts</option>{isOwner&&<option value="moderation">Review queue</option>}</select></label></div><label className="community-search"><Search size={14}/><input aria-label="Search conversations" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search the feed"/></label></div>

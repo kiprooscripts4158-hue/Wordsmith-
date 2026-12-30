@@ -62,23 +62,23 @@ export default function MyLibrary({userId,notify,onOpenWork,onOpenAuthor}:{userI
  return <div className="my-library-portal">
   <ContinueReading userId={userId} notify={notify} onOpenWork={onOpenWork}/>
   <section className="following-reading-feed">
-   <div className="following-feed-heading"><div><span className="eyebrow">YOUR READING NETWORK</span><h3>From writers you follow</h3><p>New published work from the writers you chose to keep up with.</p></div><span>{followedAuthors.length} {followedAuthors.length===1?'writer':'writers'}</span></div>
-   {followingLoading?<p className="muted" role="status">Checking the writers you follow…</p>:followedAuthors.length?<>
+   <div className="following-feed-heading"><div><span className="eyebrow">WRITERS YOU FOLLOW</span><h3>From writers you follow</h3><p>New work from writers you follow.</p></div><span>{followedAuthors.length} {followedAuthors.length===1?'writer':'writers'}</span></div>
+   {followingLoading?<p className="muted" role="status">Checking for new work…</p>:followedAuthors.length?<>
     <div className="following-author-strip">{followedAuthors.map(author=><button type="button" className="following-author-chip" key={author.user_id} onClick={()=>onOpenAuthor(author.name)}><span className="following-author-avatar">{author.photo?<img src={author.photo} alt=""/>:<UserRound size={17}/>}</span><span>{author.name}</span><b>↗</b></button>)}</div>
     {followingWorks.length?<div className="following-work-list">{followingWorks.map(work=><article className="following-work-card" key={work.work_id}>
      <button type="button" className="following-work-cover" onClick={()=>onOpenWork(work)} aria-label={'Read '+work.title}>{work.cover?<img src={work.cover} alt=""/>:<BookOpen size={22}/>}</button>
      <div className="following-work-copy"><span>{work.category}</span><h4>{work.title}</h4><p>by <button type="button" onClick={()=>onOpenAuthor(work.author)}>{work.author}</button></p>{work.summary&&<small>{work.summary}</small>}<div><CalendarDays size={12}/> Published {new Date(work.published_at).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}</div></div>
      <button type="button" className="following-work-open" onClick={()=>onOpenWork(work)}>Read <span>↗</span></button>
-    </article>)}</div>:<div className="following-feed-empty"><Feather size={21}/><p>The writers you follow have not published new work here yet. Their community posts are available in the Following feed.</p></div>}
-   </>:<div className="following-feed-empty"><Feather size={22}/><h4>Your reading network starts with a writer.</h4><p>Open a published work, select its author, then choose Follow writer. Their new publications will appear here.</p></div>}
+    </article>)}</div>:<div className="following-feed-empty"><Feather size={21}/><p>No new work from these writers just yet. You can still find their posts in the Following feed.</p></div>}
+   </>:<div className="following-feed-empty"><Feather size={22}/><h4>Start by following a writer.</h4><p>Open a work, tap the writer's name and choose Follow writer. New publications will appear here.</p></div>}
   </section>
   <section className="saved-library">
-   <div className="saved-library-heading"><div><span className="eyebrow">KEPT CLOSE</span><h3>Saved works</h3><p>Books and pieces you have bookmarked for later.</p></div><span className="saved-library-count">{saved.length} saved</span></div>
+   <div className="saved-library-heading"><div><span className="eyebrow">SAVED FOR LATER</span><h3>Saved works</h3><p>The work you've saved to come back to.</p></div><span className="saved-library-count">{saved.length} saved</span></div>
    {loading?<p className="muted" role="status">Gathering your saved works…</p>:saved.length?<div className="saved-library-list">{saved.map(work=><article className="saved-library-item" key={work.work_id}>
     <button className="saved-library-cover" onClick={()=>onOpenWork(work)} aria-label={'Read '+work.title}>{work.cover?<img src={work.cover} alt=""/>:<span><BookOpen size={24}/></span>}</button>
     <div className="saved-library-copy"><small>{work.category}</small><h4>{work.title}</h4><p>by {work.author}</p>{work.summary&&<span>{work.summary}</span>}<button className="saved-library-open" onClick={()=>onOpenWork(work)}>Open work <b>→</b></button></div>
     <button className="saved-library-remove" onClick={()=>remove(work)} aria-label={'Remove '+work.title+' from saved works'} title="Remove bookmark"><Trash2 size={15}/></button>
-   </article>)}</div>:<div className="empty saved-library-empty"><Bookmark size={25}/><h3>Your saved shelf is waiting.</h3><p>Bookmark a poem, story or play while reading and it will appear here.</p></div>}
+   </article>)}</div>:<div className="empty saved-library-empty"><Bookmark size={25}/><h3>Nothing saved just yet.</h3><p>Save a poem, story or play while you're reading and you'll find it here.</p></div>}
   </section>
  </div>;
 }
