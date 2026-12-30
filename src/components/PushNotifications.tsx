@@ -32,7 +32,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       const client = supabase;
       if (!client) {
         if (active) {
-          setError('WORDSMITH is temporarily unable to connect to its notification service.');
+          setError('Wordsmith can't reach the notification service right now.');
           setState('error');
         }
         return;
@@ -67,7 +67,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
     setError('');
     try {
       const client = supabase;
-      if (!client) throw new Error('WORDSMITH is temporarily unable to connect to its notification service.');
+      if (!client) throw new Error('Wordsmith can't reach the notification service right now.');
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         setState(permission === 'denied' ? 'denied' : 'prompt');
@@ -94,7 +94,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       if (saveError) throw saveError;
       setState('enabled');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Notifications could not be enabled on this device.');
+      setError(reason instanceof Error ? reason.message : 'We couldn't turn on notifications for this device.');
       setState('error');
     } finally {
       setBusy(false);
@@ -107,16 +107,16 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
     <div className="push-permission-copy">
       <span className="push-permission-icon"><Bell size={18}/></span>
       <div>
-        <strong>{state === 'denied' ? 'Notifications are blocked' : state === 'install' ? 'Install WORDSMITH to receive alerts' : 'Stay updated on WORDSMITH'}</strong>
+        <strong>{state === 'denied' ? 'Notifications are turned off' : state === 'install' ? 'Install WORDSMITH to receive alerts' : 'Keep up with Wordsmith'}</strong>
         <p>{state === 'denied'
-          ? 'Notifications were blocked in your browser. Open this site’s settings, change Notifications to Allow, then return here.'
+          ? 'Your browser is blocking notifications. Open this site's settings, allow notifications and come back here.'
           : state === 'install'
-            ? 'On iPhone, add WORDSMITH to your Home Screen and open it from the new icon. Then enable notifications.'
-            : error || 'Receive alerts when someone sends you a direct message or a new work is published.'}</p>
+            ? 'On iPhone, add Wordsmith to your Home Screen and open it from that icon. You can then turn on notifications.'
+            : error || 'Get an alert when someone messages you or a new work appears in the library.'}</p>
       </div>
     </div>
     <div className="push-permission-actions">
-      {state !== 'denied' && state !== 'install' && <button type="button" className="push-enable-button" onClick={() => void enable()} disabled={busy}>{busy ? 'Enabling…' : state === 'error' ? 'Try again' : 'Enable notifications'}</button>}
+      {state !== 'denied' && state !== 'install' && <button type="button" className="push-enable-button" onClick={() => void enable()} disabled={busy}>{busy ? 'Enabling…' : state === 'error' ? 'Try again' : 'Turn on notifications'}</button>}
       <button type="button" className="push-dismiss-button" onClick={() => setState('hidden')} aria-label="Dismiss notification invitation"><X size={16}/><span>Not now</span></button>
     </div>
   </aside>;
