@@ -32,7 +32,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       const client = supabase;
       if (!client) {
         if (active) {
-          setError('Wordsmith can't reach the notification service right now.');
+          setError('Wordsmith cannot reach the notification service right now.');
           setState('error');
         }
         return;
@@ -67,7 +67,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
     setError('');
     try {
       const client = supabase;
-      if (!client) throw new Error('Wordsmith can't reach the notification service right now.');
+      if (!client) throw new Error('Wordsmith cannot reach the notification service right now.');
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         setState(permission === 'denied' ? 'denied' : 'prompt');
@@ -94,7 +94,7 @@ export default function PushNotifications({ userId, isInstalled }: { userId: str
       if (saveError) throw saveError;
       setState('enabled');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'We couldn't turn on notifications for this device.');
+      setError(reason instanceof Error ? reason.message : 'We could not turn on notifications for this device.');
       setState('error');
     } finally {
       setBusy(false);
