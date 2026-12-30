@@ -77,7 +77,7 @@ export default function Messaging({userId,client,onSignIn}:Props){
    const {error:participantsError}=await client.from('dm_participants').insert(participants);
    if(participantsError){throw participantsError;}
    setShowCreate(false);setPicked([]);setGroupTitle('');setGroupDescription('');setPeopleSearch('');await loadInbox();setActive(conversationId);
-  }catch(e){setError(e instanceof Error?e.message:'We couldn't start that conversation. Try again.');}
+  }catch(e){setError(e instanceof Error?e.message:'We could not start that conversation. Try again.');}
   finally{setCreating(false);}
  };
  const sendMessage=async()=>{
