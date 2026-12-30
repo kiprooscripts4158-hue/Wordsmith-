@@ -37,7 +37,7 @@ export default function Messaging({userId,client,onSignIn}:Props){
    const profileMap=new Map((people??[]).map((p:any)=>[p.user_id,p]));
    const mapped=(convs??[]).map((c:any)=>({...c,people:(allMembers??[]).filter((m:any)=>m.conversation_id===c.id).map((m:any)=>profileMap.get(m.user_id)).filter(Boolean),last:(recent??[]).find((m:any)=>m.conversation_id===c.id)})) as Conversation[];
    setItems(mapped);
-  }catch(e){setError(e instanceof Error?e.message:'Your conversations couldn't be loaded. Try again.');}
+  }catch(e){setError(e instanceof Error?e.message:'Your conversations could not be loaded. Try again.');}
   finally{setLoading(false);}
  },[client,userId]);
  useEffect(()=>{void loadInbox();},[loadInbox]);
