@@ -197,4 +197,10 @@ const communitySource = readFileSync('src/components/Community.tsx','utf8');
 assert.doesNotMatch(appNav, /portal==='dm'|navigatePortal\('dm'\)|unreadDmCount|pendingDmConversationId|DMRenderBoundary|community_messages|community_conversations|community_message_receipts|community_conversation_reads/, 'the main app contains no Direct Messages route, navigation, realtime or database client code');
 assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_messages|community_conversations|community_message_receipts|community_conversation_reads|Direct Messages/, 'the Community workspace contains no legacy private messaging components or queries');
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
+const appSource = readFileSync('src/App.tsx','utf8');
+assert.match(appSource,/const \[submissionEventsError,setSubmissionEventsError\]=useState\(''\)/, 'submission history tracks retrieval failures separately from empty results');
+assert.match(appSource,/setSubmissionEventsError\('Submission history is temporarily unavailable\./, 'submission history failures retain an explicit recoverable state');
+assert.match(appSource,/submissionEventsError\?\s*<p className="submission-history-error" role="alert">/, 'writers are not told their history is empty when the history query failed');
+assert.match(appSource,/setSubmissionEventsError\(''\);\s*const \{data,error\}=await supabase\.from\('submission_events'\)/, 'a fresh history load clears the previous error before retrying');
+
 console.log('Clean-slate Direct Messages removal contracts passed.');
