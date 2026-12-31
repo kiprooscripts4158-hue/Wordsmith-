@@ -13,12 +13,12 @@ const html = readFileSync('index.html', 'utf8');
 const manifest = readFileSync('public/manifest.webmanifest', 'utf8');
 const offlineLibrary = readFileSync('src/lib/offlineLibrary.ts', 'utf8');
 const readingStreak = readFileSync('src/components/ReadingStreak.tsx', 'utf8');
-const activityMigration = readFileSync('supabase/migrations/20261226120000_reading_streaks_and_message_receipts.sql', 'utf8');
+const activityMigration = readFileSync('supabase/migrations/20261226075731_reading_streaks_and_message_receipts.sql', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 const publishedEditMigration = readFileSync('supabase/migrations/20261225032253_allow_authors_to_edit_published_works.sql', 'utf8');
 const revisionMigration = readFileSync('supabase/migrations/20261225032330_snapshot_every_published_content_revision.sql', 'utf8');
-const publishedDeleteMigration = readFileSync('supabase/migrations/20261231190000_allow_writers_to_delete_published_works.sql', 'utf8');
+const publishedDeleteMigration = readFileSync('supabase/migrations/20261231152458_allow_writers_to_delete_published_works.sql', 'utf8');
 
 const dashboardStart = app.indexOf('<section id="dashboard"');
 const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section className=\"destination-hub section\">");
