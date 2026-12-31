@@ -197,4 +197,11 @@ const communitySource = readFileSync('src/components/Community.tsx','utf8');
 assert.doesNotMatch(appNav, /portal==='dm'|navigatePortal\('dm'\)|unreadDmCount|pendingDmConversationId|DMRenderBoundary|community_messages|community_conversations|community_message_receipts|community_conversation_reads/, 'the main app contains no Direct Messages route, navigation, realtime or database client code');
 assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_messages|community_conversations|community_message_receipts|community_conversation_reads|Direct Messages/, 'the Community workspace contains no legacy private messaging components or queries');
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
+
+assert.match(communityStyles, /\.community-redesign\{\s*width:100%;\s*max-width:none;\s*margin:0;/, 'Community uses the full available page width instead of a narrow centered container');
+assert.match(communityStyles, /\.community-workspace \.community-feed,[\s\S]*?max-width:none;/, 'Feed and its primary controls are not constrained to a narrow column');
+assert.match(communityStyles, /\.community-workspace \.community-notification-list,[\s\S]*?max-width:none;/, 'notification lists use the full Community canvas');
+assert.match(communityStyles, /\.portal-messages \.dm-app\{width:100%;max-width:none\}/, 'Messages retains a full-width standalone portal');
+assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 190px\)/, 'Community destinations occupy the available viewport height');
+
 console.log('Clean-slate Direct Messages removal contracts passed.');

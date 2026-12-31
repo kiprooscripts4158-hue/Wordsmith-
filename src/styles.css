@@ -2672,3 +2672,42 @@ body{background:var(--ws-night)}
  .dm-gate{min-height:calc(100dvh - 130px)}
 }
 @media(min-width:761px){.dm-sidebar{grid-column:1}.dm-chat{grid-column:2;grid-row:1}}
+
+
+/* Full-page Community destinations: remove the narrow editorial column while
+   retaining deliberate reading gutters on small screens. */
+.community-redesign{
+ width:100%;
+ max-width:none;
+ margin:0;
+ padding:clamp(14px,2.2vw,32px) clamp(14px,3vw,48px) 48px;
+}
+.community-primary-tabs{width:100%;margin:0 0 24px}
+.community-workspace{
+ width:100%;
+ max-width:none;
+ min-width:0;
+ min-height:calc(100dvh - 190px);
+}
+.community-workspace .community-feed,
+.community-workspace .community-toolbar,
+.community-workspace .community-notification-list,
+.community-workspace .community-directory-search,
+.community-workspace .community-shared-passages{
+ width:100%;
+ max-width:none;
+ margin-left:0;
+ margin-right:0;
+}
+.community-workspace .community-member-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.community-workspace .community-section-intro{width:100%;max-width:none}
+.portal-messages .dm-app{width:100%;max-width:none}
+@media(max-width:760px){
+ .community-redesign{padding:12px 12px 32px}
+ .community-workspace{min-height:calc(100dvh - 170px)}
+ .community-workspace .community-member-grid{grid-template-columns:1fr}
+ .community-primary-tabs{margin-bottom:18px}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .community-workspace .community-member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
