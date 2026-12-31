@@ -5,6 +5,7 @@ const app = readFileSync('src/App.tsx', 'utf8');
 const component = readFileSync('src/components/LaunchEdition.tsx', 'utf8');
 const styles = readFileSync('src/launch-edition.css', 'utf8');
 const docs = readFileSync('docs/ISSUE-01-LAUNCH-PACK.md', 'utf8');
+const metadata = readFileSync('index.html', 'utf8');
 
 assert.match(app, /import LaunchEdition from '\.\/components\/LaunchEdition'/);
 assert.match(app, /portal==='home'&&<LaunchEdition onRead=/);
@@ -23,6 +24,7 @@ assert.match(component, /navigator\.clipboard/);
 assert.match(component, /shareNavigator\.share/);
 assert.doesNotMatch(component, /THE UNINVITED|THE COURTROOM|THE FIRST HEARING|FIRST CHALLENGE|PROSECUTION|DEFENCE|CASE 001|First Line Wars|Pen Duels|Rejected Shelf|Masked Week/i);
 assert.doesNotMatch(docs, /THE UNINVITED|THE COURTROOM|THE FIRST HEARING|FIRST CHALLENGE|PROSECUTION|DEFENCE|CASE 001|First Line Wars|Pen Duels|Rejected Shelf|Masked Week/i);
+assert.doesNotMatch(metadata, /The Uninvited|The Courtroom|First Hearing|First Challenge/i, 'unapproved launch copy is absent from social preview metadata');
 assert.match(styles, /overflow-x:clip/);
 assert.match(styles, /grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 assert.match(styles, /@media\(max-width:360px\)/);
