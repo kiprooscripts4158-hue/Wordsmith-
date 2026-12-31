@@ -221,6 +221,14 @@ assert.match(screenplayProduction,/from\('studio_project_assets'\)/, 'production
 assert.match(screenplayProduction,/role="alertdialog"/, 'production-item deletion uses a Wordsmith confirmation dialog');
 assert.doesNotMatch(screenplayProduction,/window\.confirm\(/, 'production-item deletion does not use browser-native confirmation');
 assert.match(screenplayProduction,/loadError/, 'production workspace retrieval failures have a visible recoverable state');
+assert.match(screenplayProduction,/singular:'story beat'/, 'production tools use correct singular labels instead of truncating plural labels');
+assert.doesNotMatch(screenplayProduction,/section\\.label\\.slice\\(0,-1\\)/, 'production form labels are not created by chopping the final letter');
+assert.match(deployWorkflow,/Custom-domain diagnostics are read-only/, 'custom-domain checks never mutate DNS');
+assert.doesNotMatch(deployWorkflow,/Creating the missing Cloudflare Pages CNAME|curl[^\\n]*-X POST[^\\n]*dns_records/, 'deployments do not silently create or change DNS records');
+const foreignKeyIndexMigration = readFileSync('supabase/migrations/20261231154651_add_missing_foreign_key_indexes.sql','utf8');
+assert.match(foreignKeyIndexMigration,/community_notifications_actor_id_idx/, 'production foreign-key index improvements are versioned in the repository');
+assert.match(foreignKeyIndexMigration,/studio_project_published_works_added_by_idx/, 'all nine missing foreign-key indexes are recorded');
+
 
 
 assert.match(appNav,/const \[submissionEventsError,setSubmissionEventsError\]=useState\(''\)/, 'submission history retrieval failures have a separate state');
