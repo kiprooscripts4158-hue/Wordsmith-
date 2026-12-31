@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
-    "verify:product": "node scripts/verify-product-contract.mjs",
+    "verify:product": "node scripts/verify-product-contract.mjs && node scripts/verify-new-year-greeting.mjs",
     "test:public-catalogue": "node scripts/test-public-catalogue-access.mjs"
   },
   "dependencies": {
