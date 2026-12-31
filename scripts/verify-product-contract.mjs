@@ -204,4 +204,11 @@ assert.match(communityStyles, /\.community-workspace \.community-notification-li
 assert.match(communityStyles, /\.portal-messages \.dm-app\{width:100%;max-width:none\}/, 'Messages retains a full-width standalone portal');
 assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 190px\)/, 'Community destinations occupy the available viewport height');
 
+const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
+assert.match(messagingSource, /dm-bulk-toolbar/, 'DM supports multi-select bulk actions');
+assert.match(messagingSource, /last_read_at/, 'DM read state uses each member\'s read timestamp');
+assert.match(messagingSource, /wordsmith-dm-preferences:/, 'pin, mute and archive preferences persist per member on this device');
+assert.match(messagingSource, /from\('dm_participants'\)\.delete\(\)/, 'delete removes only the current member from their inbox');
+assert.match(messagingSource, /filter==='archived'/, 'archived conversations have a dedicated filter');
+assert.match(messagingSource, /onTouchStart/, 'mobile users can long-press a conversation to select it');
 console.log('Clean-slate Direct Messages removal contracts passed.');
