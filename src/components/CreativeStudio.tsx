@@ -401,6 +401,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function restoreRevision(revision:Revision){
   if(!supabase||!selected)return;
+  const db=supabase;
   const part=parts.find(item=>item.id===revision.part_id);
   if(!part){notify('This section is no longer in the current project. Refresh the project and try again.');return;}
   setStudioConfirmation({
@@ -410,11 +411,11 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    onConfirm:async()=>{
     setBusy(true);
     try{
-     const {data,error}=await supabase.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
+     const {data,error}=await db.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
      if(error||!data){notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');return;}
      setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
      const partIds=parts.map(item=>item.id);
-     const {data:history,error:historyError}=partIds.length?await supabase.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
+     const {data:history,error:historyError}=partIds.length?await db.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
      if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
      else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
     }finally{setBusy(false);}
@@ -423,8 +424,9 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function deletePart(part:Part){
   if(!supabase)return;
+  const db=supabase;
   setStudioConfirmation({title:'Delete this section?',message:'“'+(part.title||'Untitled section')+'” will be removed from this project. This action cannot be undone.',confirmLabel:'Delete section',destructive:true,onConfirm:async()=>{
-   const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
+   const {error}=await db.from('studio_parts').delete().eq('id',part.id);
    if(error)notify('Could not delete section: '+error.message);
    else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
   }});
@@ -476,12 +478,13 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function deleteAsset(asset:ProjectAsset){
   if(!supabase)return;
+  const db=supabase;
   setStudioConfirmation({title:'Delete this project board entry?',message:'“'+asset.title+'” and its linked attachment will be removed from this private project board.',confirmLabel:'Delete entry',destructive:true,onConfirm:async()=>{
-   const {error}=await supabase.from('studio_project_assets').delete().eq('id',asset.id);
+   const {error}=await db.from('studio_project_assets').delete().eq('id',asset.id);
    if(error){notify('This board entry could not be deleted: '+error.message);return;}
    setAssets(old=>old.filter(item=>item.id!==asset.id));
    if(asset.attachment_path){
-    const {error:removeError}=await supabase.storage.from('manuscripts').remove([asset.attachment_path]);
+    const {error:removeError}=await db.storage.from('manuscripts').remove([asset.attachment_path]);
     if(removeError)notify('Board entry deleted, but its stored attachment could not be removed: '+removeError.message);
    }
   }});
@@ -500,8 +503,9 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function deletePrivate(item:PrivateRecord){
   if(!supabase)return;
+  const db=supabase;
   setStudioConfirmation({title:'Delete this private item?',message:'“'+item.title+'” will be permanently removed from your private writing desk.',confirmLabel:'Delete item',destructive:true,onConfirm:async()=>{
-   const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
+   const {error}=await db.from('studio').delete().eq('id',item.id).eq('user_id',userId);
    if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
   }});
  }
