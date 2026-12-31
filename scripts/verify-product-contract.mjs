@@ -201,29 +201,29 @@ assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_me
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
 const continueReading = readFileSync('src/components/ContinueReading.tsx','utf8');
 assert.match(continueReading,/role="progressbar"/, 'reading progress is exposed to assistive technology');
-assert.match(continueReading,/aria-valuenow=\\{Math\\.round\\(item\\.progress\\)\\}/, 'reading progress announces its current percentage');
+assert.match(continueReading,/aria-valuenow=\{Math\.round\(item\.progress\)\}/, 'reading progress announces its current percentage');
 assert.match(continueReading,/role="alert"/, 'reading history failures are announced accessibly');
 assert.match(continueReading,/Your saved progress has not been deleted/, 'a failed history request does not imply saved progress was erased');
-assert.match(continueReading,/onClick=\\{\\(\\)=>void load\\(\\)\\}/, 'readers can retry loading recent reading');
+assert.match(continueReading,/onClick=\{\(\)=>void load\(\)\}/, 'readers can retry loading recent reading');
 const creativeStudio = readFileSync('src/components/CreativeStudio.tsx','utf8');
-assert.match(creativeStudio,/const \\[newDraftStatus,setNewDraftStatus\\]=useState/, 'new-section editor tracks its actual local backup state');
-assert.match(creativeStudio,/setNewDraftStatus\\('Backing up on this device…'\\)/, 'new-section editor reports backup in progress');
+assert.match(creativeStudio,/const \[newDraftStatus,setNewDraftStatus\]=useState/, 'new-section editor tracks its actual local backup state');
+assert.match(creativeStudio,/setNewDraftStatus\('Backing up on this device…'\)/, 'new-section editor reports backup in progress');
 assert.match(creativeStudio,/Draft backed up on this device/, 'new-section editor confirms a successful device backup');
-assert.match(creativeStudio,/localStorage\\.removeItem\\(key\\)/, 'clearing the new-section editor removes stale recovery text');
-assert.match(creativeStudio,/focusMode==='edit'\\?editDraftStatus:newDraftStatus/, 'new-section backup status is visible while writing');
-assert.doesNotMatch(creativeStudio,/window\\.confirm\\(/, 'Studio recovery does not use browser-native confirmation prompts');
+assert.match(creativeStudio,/localStorage\.removeItem\(key\)/, 'clearing the new-section editor removes stale recovery text');
+assert.match(creativeStudio,/focusMode==='edit'\?editDraftStatus:newDraftStatus/, 'new-section backup status is visible while writing');
+assert.doesNotMatch(creativeStudio,/window\.confirm\(/, 'Studio recovery does not use browser-native confirmation prompts');
 const screenplayProduction = readFileSync('src/components/ScreenplayProductionWorkspace.tsx','utf8');
 assert.match(creativeStudio,/import ScreenplayProductionWorkspace from '\.\/ScreenplayProductionWorkspace'/, 'film projects load the dedicated screenplay production workspace');
 assert.match(creativeStudio,/<ScreenplayProductionWorkspace project=\{selected\}/, 'the production workspace is mounted only inside an active film project');
 assert.match(screenplayProduction,/from\('studio_project_assets'\)/, 'production records use the existing private project-assets table');
 assert.match(screenplayProduction,/role="alertdialog"/, 'production-item deletion uses a Wordsmith confirmation dialog');
-assert.doesNotMatch(screenplayProduction,/window\\.confirm\\(/, 'production-item deletion does not use browser-native confirmation');
+assert.doesNotMatch(screenplayProduction,/window\.confirm\(/, 'production-item deletion does not use browser-native confirmation');
 assert.match(screenplayProduction,/loadError/, 'production workspace retrieval failures have a visible recoverable state');
 
 
-assert.match(appNav,/const \\[submissionEventsError,setSubmissionEventsError\\]=useState\\(''\\)/, 'submission history retrieval failures have a separate state');
-assert.match(appNav,/submissionEventsError\\?\s*<p className="submission-history-error" role="alert">/, 'submission history failures are not shown as an empty timeline');
-assert.match(appNav,/setSubmissionEventsError\\('Submission history is temporarily unavailable\\./, 'submission history failures have a recoverable message');
+assert.match(appNav,/const \[submissionEventsError,setSubmissionEventsError\]=useState\(''\)/, 'submission history retrieval failures have a separate state');
+assert.match(appNav,/submissionEventsError\?\s*<p className="submission-history-error" role="alert">/, 'submission history failures are not shown as an empty timeline');
+assert.match(appNav,/setSubmissionEventsError\('Submission history is temporarily unavailable/, 'submission history failures have a recoverable message');
 
 
 assert.match(communityStyles, /\.community-redesign\{\s*width:100%;\s*max-width:none;\s*margin:0;/, 'Community uses the full available page width instead of a narrow centered container');
