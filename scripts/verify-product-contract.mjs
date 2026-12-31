@@ -270,6 +270,9 @@ assert.match(app,/hidden=\{portal!=='messages'\}/, 'the Messages workspace stays
 assert.match(messagingSource,/table:'dm_messages'/, 'unread conversation counts refresh from realtime message events');
 assert.match(messagingSource,/table:'dm_participants',filter:'user_id=eq.'\+userId/, 'unread conversation counts refresh when the member read timestamp changes');
 assert.match(messagingSource,/if\(active&&!hidden\)void loadMessages\(active\)/, 'hidden conversations are not silently marked as read');
+const dmRealtimeMigration = readFileSync('supabase/migrations/20261231160843_enable_realtime_for_dm_participants.sql','utf8');
+assert.match(dmRealtimeMigration,/ALTER PUBLICATION supabase_realtime ADD TABLE public\.dm_participants/, 'cross-device read receipt updates are published for the unread badge');
+
 
 assert.match(messagingSource,/role="alertdialog"/, 'inbox removal uses a Wordsmith-branded confirmation');
 assert.doesNotMatch(messagingSource,/window\.confirm\(/, 'inbox removal does not use browser-native confirmation');
