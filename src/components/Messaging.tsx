@@ -2,38 +2,62 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Check, CheckCheck, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X, Archive, Pin, BellOff, Trash2 } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void};
+type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void;onUnreadChange?:(count:number)=>void};
 type Profile={user_id:string;name:string;photo:string|null;bio?:string};
 type Work={work_id:string;title:string;author:string;category:string;cover:string|null;summary?:string};
 type Conversation={id:string;kind:'direct'|'group';title:string;description:string;created_by:string;book_work_id:string|null;updated_at:string;people:Profile[];myReadAt:string|null;last?:{body:string;created_at:string;sender_id:string;book_work_id:string|null}};
 type Message={id:string;conversation_id:string;sender_id:string;body:string;book_work_id:string|null;created_at:string;edited_at:string|null};
 const initials=(s:string)=>s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 const stamp=(v:string)=>{const d=new Date(v);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});};
-export default function Messaging({userId,client,onSignIn}:Props){
+export default function Messaging({userId,client,onSignIn,onUnreadChange}:Props){
  const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState<string|null>(null),[messages,setMessages]=useState<Message[]>([]);
  const [profiles,setProfiles]=useState<Profile[]>([]),[works,setWorks]=useState<Work[]>([]);
  const [draft,setDraft]=useState(''),[search,setSearch]=useState(''),[peopleSearch,setPeopleSearch]=useState(''),[bookSearch,setBookSearch]=useState('');
  const [picked,setPicked]=useState<Profile[]>([]),[pickedBook,setPickedBook]=useState<Work|null>(null);
  const [mode,setMode]=useState<'direct'|'group'>('direct'),[groupTitle,setGroupTitle]=useState(''),[groupDescription,setGroupDescription]=useState('');
  const [creating,setCreating]=useState(false),[loading,setLoading]=useState(true),[sending,setSending]=useState(false),[error,setError]=useState(''),[showCreate,setShowCreate]=useState(false),[showBook,setShowBook]=useState(false),[filter,setFilter]=useState<'all'|'groups'|'unread'|'archived'>('all');
+ const [deleteConfirmation,setDeleteConfirmation]=useState<{ids:string[];count:number}|null>(null),[deleteBusy,setDeleteBusy]=useState(false);
  const [selectedIds,setSelectedIds]=useState<string[]>([]),[openMenuId,setOpenMenuId]=useState<string|null>(null),[chatPrefs,setChatPrefs]=useState<Record<string,{pinned?:boolean;archived?:boolean;muted?:boolean}>>(()=>{try{const raw=localStorage.getItem('wordsmith-dm-preferences:'+userId);return raw?JSON.parse(raw):{};}catch{return {};}});
  useEffect(()=>{if(userId)try{localStorage.setItem('wordsmith-dm-preferences:'+userId,JSON.stringify(chatPrefs));}catch{}},[chatPrefs,userId]);
  const isUnread=(c:Conversation)=>!!(c.last&&c.last.sender_id!==userId&&(!c.myReadAt||new Date(c.last.created_at)>new Date(c.myReadAt)));
  const toggleSelected=(id:string)=>setSelectedIds(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
- const applyToSelection=async(action:'archive'|'pin'|'mute'|'read'|'unread'|'delete',targetIds=selectedIds)=>{const ids=[...targetIds];if(!ids.length)return;if(action==='delete'&&!window.confirm('Remove '+ids.length+' conversation'+(ids.length===1?'':'s')+' from your inbox? Messages remain available to other participants.'))return;
-  if(action==='delete'){if(!client||!userId)return;for(const id of ids){const {error:e}=await client.from('dm_participants').delete().eq('conversation_id',id).eq('user_id',userId);if(e){setError(e.message);return;}}setItems(old=>old.filter(c=>!ids.includes(c.id)));if(active&&ids.includes(active)){setActive(null);setMessages([]);}}
-  else if(action==='read'||action==='unread'){if(!client||!userId)return;const stampValue=action==='read'?new Date().toISOString():null;for(const id of ids){const {error:e}=await client.from('dm_participants').update({last_read_at:stampValue}).eq('conversation_id',id).eq('user_id',userId);if(e){setError(e.message);return;}}setItems(old=>old.map(c=>ids.includes(c.id)?{...c,myReadAt:stampValue}:c));}
-  else{const key=action==='archive'?'archived':action==='pin'?'pinned':'muted';setChatPrefs(old=>{const next={...old};ids.forEach(id=>{next[id]={...next[id],[key]:!ids.every(x=>old[x]?.[key])};});return next;});}setSelectedIds([]);
+ const applyToSelection=async(action:'archive'|'pin'|'mute'|'read'|'unread'|'delete',targetIds=selectedIds)=>{
+  const ids=[...targetIds];if(!ids.length)return;
+  if(action==='delete'){setDeleteConfirmation({ids,count:ids.length});return;}
+  if(action==='read'||action==='unread'){
+   if(!client||!userId)return;
+   const stampValue=action==='read'?new Date().toISOString():null;
+   for(const id of ids){const {error:e}=await client.from('dm_participants').update({last_read_at:stampValue}).eq('conversation_id',id).eq('user_id',userId);if(e){setError(e.message);return;}}
+   const updated=items.map(c=>ids.includes(c.id)?{...c,myReadAt:stampValue}:c);
+   setItems(updated);onUnreadChange?.(updated.filter(isUnread).length);
+  }else{
+   const key=action==='archive'?'archived':action==='pin'?'pinned':'muted';
+   setChatPrefs(old=>{const next={...old};ids.forEach(id=>{next[id]={...next[id],[key]:!ids.every(x=>old[x]?.[key])};});return next;});
+  }
+  setSelectedIds([]);
  };
+ async function confirmDeleteConversations(){
+  if(!client||!userId||!deleteConfirmation||deleteBusy)return;
+  const pending=deleteConfirmation;setDeleteBusy(true);
+  try{
+   for(const id of pending.ids){const {error:e}=await client.from('dm_participants').delete().eq('conversation_id',id).eq('user_id',userId);if(e)throw e;}
+   const remaining=items.filter(c=>!pending.ids.includes(c.id));
+   setItems(remaining);onUnreadChange?.(remaining.filter(isUnread).length);
+   if(active&&pending.ids.includes(active)){setActive(null);setMessages([]);}
+   setSelectedIds(old=>old.filter(id=>!pending.ids.includes(id)));
+   setDeleteConfirmation(null);
+  }catch(error){setError(error instanceof Error?error.message:'Could not remove conversations from your inbox.');}
+  finally{setDeleteBusy(false);}
+ }
  const selected=items.find(x=>x.id===active)??null;
  const loadInbox=useCallback(async()=>{
-  if(!client||!userId){setItems([]);setLoading(false);return;}
+  if(!client||!userId){setItems([]);onUnreadChange?.(0);setLoading(false);return;}
   setLoading(true);setError('');
   try{
    const {data:members,error:memberError}=await client.from('dm_participants').select('conversation_id').eq('user_id',userId);
    if(memberError)throw memberError;
    const ids=(members??[]).map((x:any)=>x.conversation_id);
-   if(!ids.length){setItems([]);setLoading(false);return;}
+   if(!ids.length){setItems([]);onUnreadChange?.(0);setLoading(false);return;}
    const [{data:convs,error:convError},{data:allMembers,error:peopleError},{data:recent,error:msgError}]=await Promise.all([
     client.from('dm_conversations').select('*').in('id',ids).order('updated_at',{ascending:false}),
     client.from('dm_participants').select('conversation_id,user_id,role,last_read_at').in('conversation_id',ids),
@@ -46,9 +70,10 @@ export default function Messaging({userId,client,onSignIn}:Props){
    const profileMap=new Map((people??[]).map((p:any)=>[p.user_id,p]));
    const mapped=(convs??[]).map((c:any)=>({...c,people:(allMembers??[]).filter((m:any)=>m.conversation_id===c.id).map((m:any)=>profileMap.get(m.user_id)).filter(Boolean),myReadAt:(allMembers??[]).find((m:any)=>m.conversation_id===c.id&&m.user_id===userId)?.last_read_at??null,last:(recent??[]).find((m:any)=>m.conversation_id===c.id)})) as Conversation[];
    setItems(mapped);
+   onUnreadChange?.(mapped.filter(isUnread).length);
   }catch(e){setError(e instanceof Error?e.message:'Your conversations could not be loaded. Try again.');}
   finally{setLoading(false);}
- },[client,userId]);
+ },[client,userId,onUnreadChange]);
  useEffect(()=>{void loadInbox();},[loadInbox]);
  useEffect(()=>{
   if(!client||!active)return;
@@ -59,8 +84,8 @@ export default function Messaging({userId,client,onSignIn}:Props){
   if(!client)return;
   const {data,error}=await client.from('dm_messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true}).limit(300);
   if(error){setError(error.message);return;}setMessages((data??[]) as Message[]);
-  if(userId)await client.from('dm_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',userId);
- },[client,userId]);
+  if(userId){await client.from('dm_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',userId);void loadInbox();}
+ },[client,userId,loadInbox]);
  useEffect(()=>{if(active)void loadMessages(active);else setMessages([]);},[active,loadMessages]);
  useEffect(()=>{
   if(!client||!peopleSearch.trim()||peopleSearch.trim().length<2){setProfiles([]);return;}
@@ -117,6 +142,7 @@ export default function Messaging({userId,client,onSignIn}:Props){
    </>:<div className="dm-welcome"><div className="dm-orbit"><MessageCircle size={30}/></div><span className="dm-kicker">THE COMMON ROOM, MADE PRIVATE</span><h2>Some conversations<br/><i>are worth having.</i></h2><p>Open a conversation, invite another reader or bring a few people together around a book.</p><button className="dm-primary" onClick={()=>{setMode('direct');setShowCreate(true);}}>New conversation <ArrowLeft size={15}/></button></div>}
   </section>
   {showCreate&&<div className="dm-modal-backdrop" onClick={()=>setShowCreate(false)}><section className="dm-create-modal" onClick={e=>e.stopPropagation()}><button className="dm-modal-close" onClick={()=>setShowCreate(false)}><X/></button><span className="dm-kicker">START A CONVERSATION</span><h2>{mode==='group'?'Create a reading group':'New conversation'}</h2><div className="dm-mode-switch"><button className={mode==='direct'?'on':''} onClick={()=>{setMode('direct');setPicked([]);}}>One to one</button><button className={mode==='group'?'on':''} onClick={()=>{setMode('group');setPicked([]);}}>Group chat</button></div>{mode==='group'&&<><label>Group name<input value={groupTitle} onChange={e=>setGroupTitle(e.target.value)} placeholder="e.g. The Novel Society"/></label><label>What is this group about?<textarea value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="A place to discuss books, ideas and stories…"/></label></>}<label>Find Wordsmith members<input value={peopleSearch} onChange={e=>setPeopleSearch(e.target.value)} placeholder="Search by member name"/></label><div className="dm-member-results">{profiles.map(p=><button key={p.user_id} onClick={()=>setPicked(old=>old.some(x=>x.user_id===p.user_id)?old.filter(x=>x.user_id!==p.user_id):mode==='direct'?[p]:[...old,p])}><span className="dm-avatar">{p.photo?<img src={p.photo} alt=""/>:initials(p.name)}</span><span><strong>{p.name}</strong><small>{p.bio||'Wordsmith member'}</small></span>{picked.some(x=>x.user_id===p.user_id)&&<Check size={17}/>}</button>)}</div>{picked.length>0&&<p className="dm-picked-count">{picked.length} member{picked.length===1?'':'s'} selected</p>}{error&&<p className="dm-error">{error}</p>}<button className="dm-primary dm-create-submit" onClick={()=>void createConversation()} disabled={creating||!picked.length||(mode==='group'&&!groupTitle.trim())}>{creating?'Creating…':mode==='group'?'Create group':'Start conversation'}</button></section></div>}
+  {deleteConfirmation&&<div className="wordsmith-confirm-backdrop" role="presentation"><section className="wordsmith-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="messages-delete-title" aria-describedby="messages-delete-description"><div className="wordsmith-confirm-brand"><span className="wordsmith-confirm-mark">W</span><span>WORDSMITH<small>PRIVATE MESSAGES</small></span></div><span className="wordsmith-confirm-kicker">PLEASE CONFIRM</span><h2 id="messages-delete-title">Remove these conversations?</h2><p id="messages-delete-description">{deleteConfirmation.count} conversation{deleteConfirmation.count===1?'':'s'} will be removed from your inbox only. Messages remain available to the other participants.</p><div className="wordsmith-confirm-actions"><button type="button" className="wordsmith-confirm-cancel" disabled={deleteBusy} onClick={()=>setDeleteConfirmation(null)}>Keep conversations</button><button type="button" className="wordsmith-confirm-delete" disabled={deleteBusy} onClick={()=>void confirmDeleteConversations()}>{deleteBusy?'Removing…':'Remove from inbox'}</button></div></section></div>}
   {error&&!showCreate&&<div className="dm-error-toast">{error}<button onClick={()=>setError('')}><X size={14}/></button></div>}
  </div>;
 }
