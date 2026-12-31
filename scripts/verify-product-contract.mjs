@@ -199,6 +199,16 @@ const communitySource = readFileSync('src/components/Community.tsx','utf8');
 assert.doesNotMatch(appNav, /portal==='dm'|navigatePortal\('dm'\)|unreadDmCount|pendingDmConversationId|DMRenderBoundary|community_messages|community_conversations|community_message_receipts|community_conversation_reads/, 'the main app contains no Direct Messages route, navigation, realtime or database client code');
 assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_messages|community_conversations|community_message_receipts|community_conversation_reads|Direct Messages/, 'the Community workspace contains no legacy private messaging components or queries');
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
+const continueReading = readFileSync('src/components/ContinueReading.tsx','utf8');
+assert.match(continueReading,/role="progressbar"/, 'reading progress is exposed to assistive technology');
+assert.match(continueReading,/aria-valuenow=\\{Math\\.round\\(item\\.progress\\)\\}/, 'reading progress announces its current percentage');
+assert.match(continueReading,/role="alert"/, 'reading history failures are announced accessibly');
+assert.match(continueReading,/Your saved progress has not been deleted/, 'a failed history request does not imply saved progress was erased');
+assert.match(continueReading,/onClick=\\{\\(\\)=>void load\\(\\)\\}/, 'readers can retry loading recent reading');
+assert.match(appNav,/const \\[submissionEventsError,setSubmissionEventsError\\]=useState\\(''\\)/, 'submission history retrieval failures have a separate state');
+assert.match(appNav,/submissionEventsError\\?\s*<p className="submission-history-error" role="alert">/, 'submission history failures are not shown as an empty timeline');
+assert.match(appNav,/setSubmissionEventsError\\('Submission history is temporarily unavailable\\./, 'submission history failures have a recoverable message');
+
 
 assert.match(communityStyles, /\.community-redesign\{\s*width:100%;\s*max-width:none;\s*margin:0;/, 'Community uses the full available page width instead of a narrow centered container');
 assert.match(communityStyles, /\.community-workspace \.community-feed,[\s\S]*?max-width:none;/, 'Feed and its primary controls are not constrained to a narrow column');
