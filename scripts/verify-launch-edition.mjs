@@ -10,7 +10,7 @@ assert.match(app, /import LaunchEdition from '\.\/components\/LaunchEdition'/);
 assert.match(app, /portal==='home'&&<LaunchEdition onRead=/);
 assert.match(app, /<NewYearGreeting\/><section id="library"/, 'New Year banner remains directly above the collection');
 assert.match(component, /There is no established writing industry in Africa right now/);
-assert.match(component, /We can build it ourselves,\\s*brick by brick/);
+assert.match(component, /We can build it ourselves,\s*brick by brick/);
 assert.match(component, /Ask yourselves: where will you take your pieces/);
 assert.match(component, /Join as a reader/);
 assert.match(component, /Publish as a writer/);
