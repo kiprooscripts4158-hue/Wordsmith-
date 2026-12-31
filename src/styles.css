@@ -2746,3 +2746,20 @@ body{background:var(--ws-night)}
 .wordsmith-confirm-primary{border:1px solid #b99a64;background:#b99a64;color:#171a15}
 .wordsmith-confirm-primary:hover{background:#d0b27a;border-color:#d0b27a}
 .wordsmith-confirm-mark{font:600 18px 'Playfair Display',serif;color:#e0c89e}
+
+
+/* Inline editorial work shelf: choices live on the page, never in a native popup. */
+.community-work-shelf-block{display:grid;grid-template-columns:1fr;gap:10px;align-items:start!important}
+.community-composer-quiet .community-work-shelf-block{grid-template-columns:1fr!important;gap:9px!important;margin:0 0 15px!important}
+.community-work-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;width:100%;max-height:320px;overflow-y:auto;padding:2px 3px 5px 1px;box-sizing:border-box}
+.community-work-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-width:0;min-height:100px;padding:14px 15px;border:1px solid var(--line,#ded7ca);border-radius:3px;background:var(--surface,#f8f6f0);color:var(--text,#34382f);text-align:left;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+.community-work-card:hover{border-color:#9a7950;transform:translateY(-1px)}
+.community-work-card.active{border-color:#9a7950;background:var(--surface-raised,#eee8dc);box-shadow:inset 3px 0 #b08b52}
+.community-work-card.active:after{content:'✓';position:absolute;right:12px;top:10px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#8a6b43;color:#fff;font-size:12px;font-weight:700}
+.community-work-card-kicker{font:700 8px/1.2 'DM Sans',sans-serif;letter-spacing:1.25px;color:var(--muted,#888);padding-right:24px}
+.community-work-card b{font:500 16px/1.35 'Playfair Display',Georgia,serif;overflow-wrap:anywhere;padding-right:20px}
+.community-work-card small{font:11px/1.4 'DM Sans',sans-serif;color:var(--muted,#888)}
+.community-work-shelf-block .community-choice-label{font-size:11px}
+:root[data-theme="dark"] .community-work-card{background:#22211e;border-color:#464137;color:#eee7d9}
+:root[data-theme="dark"] .community-work-card.active{background:#302b22;border-color:#b08b52}
+@media(max-width:560px){.community-work-shelf{grid-template-columns:1fr;max-height:300px;gap:8px}.community-work-card{min-height:78px;padding:12px 14px}.community-work-card b{font-size:15px}}
