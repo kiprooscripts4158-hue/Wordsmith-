@@ -2763,3 +2763,13 @@ body{background:var(--ws-night)}
 :root[data-theme="dark"] .community-work-card{background:#22211e;border-color:#464137;color:#eee7d9}
 :root[data-theme="dark"] .community-work-card.active{background:#302b22;border-color:#b08b52}
 @media(max-width:560px){.community-work-shelf{grid-template-columns:1fr;max-height:300px;gap:8px}.community-work-card{min-height:78px;padding:12px 14px}.community-work-card b{font-size:15px}}
+
+
+/* Final mobile navigation layout: one scrollable row, with Messages beside Read. */
+@media(max-width:760px){
+ .mobile-bottom-nav,.mobile-bottom-nav.owner{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:2px!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:7px 8px!important}
+ .mobile-bottom-nav::-webkit-scrollbar,.mobile-bottom-nav.owner::-webkit-scrollbar{display:none}
+ .mobile-bottom-nav>button,.mobile-bottom-nav.owner>button{position:relative;flex:0 0 auto!important;width:auto!important;min-width:58px!important;max-width:none!important;padding:4px 7px!important;font-size:9px!important;white-space:nowrap}
+ .mobile-bottom-nav>button span,.mobile-bottom-nav.owner>button span{font-size:9px!important;max-width:none!important}
+ .mobile-bottom-nav>button svg,.mobile-bottom-nav.owner>button svg{width:17px;height:17px}
+}
