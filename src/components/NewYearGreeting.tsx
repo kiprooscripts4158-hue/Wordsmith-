@@ -21,14 +21,20 @@ export default function NewYearGreeting() {
     refresh();
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener('visibilitychange', refresh);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
-      document.body.style.overflow = previousOverflow;
     };
   }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [visible]);
 
   if (!visible) return null;
 
@@ -49,7 +55,7 @@ export default function NewYearGreeting() {
           <p className="new-year-greeting__signoff">With gratitude, <strong>Wordsmith</strong></p>
         </div>
       </div>
-      <div className="new-year-greeting__footer" aria-hidden="true">✧ &nbsp; EX NIHILO, NIHIL FIT &nbsp; ✧</div>
+      <div className="new-year-greeting__footer" aria-hidden="true">✧ &nbsp; ✦ &nbsp; ✺ &nbsp; ✦ &nbsp; ✧</div>
     </section>
   );
 }
