@@ -36,12 +36,8 @@ const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation
 assert.ok(mobileNav.indexOf('<span>Read</span>')<mobileNav.indexOf('<span>Messages</span>')&&mobileNav.indexOf('<span>Messages</span>')<mobileNav.indexOf('<span>Community</span>'), 'Messages sits immediately after Read and before other primary portals');
 assert.ok(mobileNav.includes('<span>Editorial</span>')&&mobileNav.includes('<span>Beta</span>'), 'Editorial and Beta are visible in the mobile navigation row');
 assert.match(mobileNav,/unreadMessageCount>0/, 'Messages shows the unread-conversation badge in the mobile navigation');
-const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
 assert.match(appNav,/const \[unreadMessageCount,setUnreadMessageCount\]=useState\(0\)/, 'the app owns a separate unread conversation count for Messages');
-assert.match(messagingSource,/onUnreadChange\?\.\(mapped\.filter\(isUnread\)\.length\)/, 'Messages reports unread conversations from each member read timestamp');
 assert.match(appNav,/onUnreadChange=\{setUnreadMessageCount\}/, 'the unread conversation count is wired to the mobile navigation');
-assert.match(messagingSource,/role="alertdialog"/, 'inbox removal uses a Wordsmith-branded confirmation');
-assert.doesNotMatch(messagingSource,/window\.confirm\(/, 'inbox removal does not use browser-native confirmation');
 
 
 assert.match(finalMobileNavRule,/flex-wrap:nowrap!important/, 'mobile navigation stays on one row');
@@ -257,6 +253,9 @@ assert.match(communityStyles, /\.portal-messages \.dm-app\{width:100%;max-width:
 assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 190px\)/, 'Community destinations occupy the available viewport height');
 
 const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
+assert.match(messagingSource,/onUnreadChange\?\.\(mapped\.filter\(isUnread\)\.length\)/, 'Messages reports unread conversations from each member read timestamp');
+assert.match(messagingSource,/role="alertdialog"/, 'inbox removal uses a Wordsmith-branded confirmation');
+assert.doesNotMatch(messagingSource,/window\.confirm\(/, 'inbox removal does not use browser-native confirmation');
 assert.match(messagingSource, /dm-bulk-toolbar/, 'DM supports multi-select bulk actions');
 assert.match(messagingSource, /last_read_at/, 'DM read state uses each member\'s read timestamp');
 assert.match(messagingSource, /wordsmith-dm-preferences:/, 'pin, mute and archive preferences persist per member on this device');
