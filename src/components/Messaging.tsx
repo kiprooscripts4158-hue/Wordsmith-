@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Check, CheckCheck, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X, Archive, Pin, BellOff, Trash2 } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void;onUnreadChange?:(count:number)=>void};
+type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void;onUnreadChange?:(count:number)=>void;hidden?:boolean};
 type Profile={user_id:string;name:string;photo:string|null;bio?:string};
 type Work={work_id:string;title:string;author:string;category:string;cover:string|null;summary?:string};
 type Conversation={id:string;kind:'direct'|'group';title:string;description:string;created_by:string;book_work_id:string|null;updated_at:string;people:Profile[];myReadAt:string|null;last?:{body:string;created_at:string;sender_id:string;book_work_id:string|null}};
 type Message={id:string;conversation_id:string;sender_id:string;body:string;book_work_id:string|null;created_at:string;edited_at:string|null};
 const initials=(s:string)=>s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 const stamp=(v:string)=>{const d=new Date(v);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});};
-export default function Messaging({userId,client,onSignIn,onUnreadChange}:Props){
+export default function Messaging({userId,client,onSignIn,onUnreadChange,hidden=false}:Props){
  const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState<string|null>(null),[messages,setMessages]=useState<Message[]>([]);
  const [profiles,setProfiles]=useState<Profile[]>([]),[works,setWorks]=useState<Work[]>([]);
  const [draft,setDraft]=useState(''),[search,setSearch]=useState(''),[peopleSearch,setPeopleSearch]=useState(''),[bookSearch,setBookSearch]=useState('');
@@ -76,17 +76,25 @@ export default function Messaging({userId,client,onSignIn,onUnreadChange}:Props)
  },[client,userId,onUnreadChange]);
  useEffect(()=>{void loadInbox();},[loadInbox]);
  useEffect(()=>{
-  if(!client||!active)return;
+  if(!client||!userId)return;
+  const channel=client.channel('wordsmith-inbox-'+userId)
+   .on('postgres_changes',{event:'*',schema:'public',table:'dm_messages'},()=>{void loadInbox();})
+   .on('postgres_changes',{event:'*',schema:'public',table:'dm_participants',filter:'user_id=eq.'+userId},()=>{void loadInbox();})
+   .subscribe();
+  return()=>{void client.removeChannel(channel);};
+ },[client,userId,loadInbox]);
+ useEffect(()=>{
+  if(!client||!active||hidden)return;
   const channel=client.channel('wordsmith-chat-'+active).on('postgres_changes',{event:'*',schema:'public',table:'dm_messages',filter:'conversation_id=eq.'+active},()=>{void loadMessages(active);void loadInbox();}).subscribe();
   return()=>{void client.removeChannel(channel);};
- },[client,active,loadInbox]);
+ },[client,active,loadInbox,hidden]);
  const loadMessages=useCallback(async(id:string)=>{
   if(!client)return;
   const {data,error}=await client.from('dm_messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true}).limit(300);
   if(error){setError(error.message);return;}setMessages((data??[]) as Message[]);
   if(userId){await client.from('dm_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',userId);void loadInbox();}
  },[client,userId,loadInbox]);
- useEffect(()=>{if(active)void loadMessages(active);else setMessages([]);},[active,loadMessages]);
+ useEffect(()=>{if(active&&!hidden)void loadMessages(active);else setMessages([]);},[active,loadMessages,hidden]);
  useEffect(()=>{
   if(!client||!peopleSearch.trim()||peopleSearch.trim().length<2){setProfiles([]);return;}
   let live=true;const timer=window.setTimeout(async()=>{const {data}=await client.from('profiles').select('user_id,name,photo,bio').ilike('name','%'+peopleSearch.trim()+'%').neq('user_id',userId??'').limit(12);if(live)setProfiles((data??[]) as Profile[]);},250);
@@ -122,8 +130,8 @@ export default function Messaging({userId,client,onSignIn,onUnreadChange}:Props)
   if(sendError)setError(sendError.message);else{setMessages(old=>[...old,data as Message]);setDraft('');setPickedBook(null);await client.from('dm_conversations').update({updated_at:new Date().toISOString()}).eq('id',active);await loadInbox();}
   setSending(false);
  };
- if(!userId)return <section className="dm-gate"><div className="dm-gate-mark"><MessageCircle size={28}/></div><span className="dm-kicker">WORDSMITH · PRIVATE MESSAGES</span><h1>A good conversation<br/><i>starts somewhere.</i></h1><p>Sign in to talk with other writers and readers, start a group or share a book.</p><button className="dm-primary" onClick={onSignIn}>Sign in to continue</button></section>;
- return <div className="dm-app">
+ if(!userId)return <section className={'dm-gate '+(hidden?'dm-app-hidden':'')}><div className="dm-gate-mark"><MessageCircle size={28}/></div><span className="dm-kicker">WORDSMITH · PRIVATE MESSAGES</span><h1>A good conversation<br/><i>starts somewhere.</i></h1><p>Sign in to talk with other writers and readers, start a group or share a book.</p><button className="dm-primary" onClick={onSignIn}>Sign in to continue</button></section>;
+ return <div className={'dm-app '+(hidden?'dm-app-hidden':'')}>
   <aside className={'dm-sidebar '+(active?'dm-mobile-hide':'')}>
    <header className="dm-side-head"><div><span className="dm-kicker">WORDSMITH</span><h1>Messages</h1></div><button className="dm-icon-btn" onClick={()=>{setMode('direct');setPicked([]);setShowCreate(true);}} aria-label="New conversation"><Plus/></button></header>
    <div className="dm-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a conversation"/></div>
