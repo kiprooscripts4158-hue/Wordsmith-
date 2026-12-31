@@ -188,7 +188,7 @@ const communityStyles = readFileSync('src/styles.css', 'utf8');
 assert.match(communityFeedContract, /placeholder="Enlighten us…"/, 'community composer uses the concise Enlighten us prompt');
 assert.match(communityFeedContract, /community-work-shelf/, 'published works are presented as an inline editorial shelf, not a dropdown');
 assert.match(communityFeedContract, /community-work-card/, 'each published work is an individually selectable page card');
-assert.doesNotMatch(communityFeedContract, /<select[^>]*community-work-tag-select|<select value=\\{workId\\}/, 'work selection contains no native popup picker');
+assert.doesNotMatch(communityFeedContract, /<select[^>]*community-work-tag-select|<select value=\{workId\}/, 'work selection contains no native popup picker');
 assert.doesNotMatch(communityFeedContract, /What is on your mind\?/, 'old verbose composer prompt is removed');
 assert.match(communityFeedContract, /react\(post,'love'\)/, 'community reactions use a single love action');
 assert.match(communityFeedContract, /community-like/, 'liked posts receive the red-heart active state');
