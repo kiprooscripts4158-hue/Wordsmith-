@@ -13,6 +13,7 @@ type Revision = { id:number; part_id:string; editor_id:string; title:string; bod
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
 type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
+type StudioConfirmation = {title:string;message:string;confirmLabel:string;destructive?:boolean;onConfirm:()=>Promise<void>|void};
 
 function words(value:string){return value.trim()?value.trim().split(/\s+/).length:0;}
 async function extractPdfManuscript(file:File,preserveVerse:boolean):Promise<string>{
@@ -144,6 +145,8 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [partBody,setPartBody]=useState('');
  const [newDraftStatus,setNewDraftStatus]=useState('No unsaved section draft yet.');
  const [newDraftReadyFor,setNewDraftReadyFor]=useState('');
+ const [studioConfirmation,setStudioConfirmation]=useState<StudioConfirmation|null>(null);
+ const [studioConfirmationBusy,setStudioConfirmationBusy]=useState(false);
  const [partGenre,setPartGenre]=useState('Poetry');
  const [importingPart,setImportingPart]=useState(false);
  const [editing,setEditing]=useState<Part|null>(null);
@@ -321,16 +324,11 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setBusy(false);
  }
 
- async function importPartFile(event:React.ChangeEvent<HTMLInputElement>,target:'new'|'edit'){
-  const file=event.target.files?.[0];if(!file)return;
-  const lower=file.name.toLowerCase();
-  const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx'),isTxt=lower.endsWith('.txt');
-  if(!isPdf&&!isDocx&&!isTxt){notify('Choose a PDF, DOCX or TXT manuscript.');event.target.value='';return;}
-  if(file.size>25*1024*1024){notify('Choose a manuscript file under 25 MB.');event.target.value='';return;}
-  const current=target==='edit'?editBody:partBody;
-  if(current.trim()&&!window.confirm('Replace the text currently in this editor with the imported manuscript? Your saved version will remain unchanged until you save this edit.')){event.target.value='';return;}
+ async function processImportedFile(file:File,target:'new'|'edit',input:HTMLInputElement){
   setImportingPart(true);
   try{
+   const lower=file.name.toLowerCase();
+   const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx');
    const preserveVerse=selected?.kind==='poetry';
    let text='';
    if(isPdf)text=await extractPdfManuscript(file,preserveVerse);
@@ -338,12 +336,31 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     const mammoth=await import('mammoth');
     const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
     text=docxHtmlToText(result.value,preserveVerse);
-   }else text=(await file.text()).replace(/\r\n?/g,'\n').replace(/\u0000/g,'');
+   }else text=(await file.text()).replace(/\\r\\n?/g,'\\n').replace(/\\u0000/g,'');
    if(!text.trim())throw new Error('No readable text was found. Scanned PDFs need OCR before they can be imported.');
    if(target==='edit')setEditBody(text);else setPartBody(text);
    notify((preserveVerse?'Poem':'Story')+' imported. '+(preserveVerse?'Verse line breaks and stanza spacing were retained where present.':'The text has been arranged as clean paragraphs, independent of the PDF page design.')+' Review it before saving.');
   }catch(error){notify(error instanceof Error?'Import failed: '+error.message:'Import failed.');}
-  finally{setImportingPart(false);event.target.value='';}
+  finally{setImportingPart(false);input.value='';}
+ }
+ async function importPartFile(event:React.ChangeEvent<HTMLInputElement>,target:'new'|'edit'){
+  const input=event.currentTarget;
+  const file=input.files?.[0];if(!file)return;
+  const lower=file.name.toLowerCase();
+  const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx'),isTxt=lower.endsWith('.txt');
+  if(!isPdf&&!isDocx&&!isTxt){notify('Choose a PDF, DOCX or TXT manuscript.');input.value='';return;}
+  if(file.size>25*1024*1024){notify('Choose a manuscript file under 25 MB.');input.value='';return;}
+  const current=target==='edit'?editBody:partBody;
+  if(current.trim()){
+   setStudioConfirmation({
+    title:'Replace the text in this editor?',
+    message:'The imported manuscript will replace the text currently in this editor. Your saved version remains unchanged until you save this edit.',
+    confirmLabel:'Replace text',
+    onConfirm:()=>processImportedFile(file,target,input)
+   });
+   return;
+  }
+  await processImportedFile(file,target,input);
  }
  async function addPart(){
   if(!supabase||!selected)return;
@@ -384,26 +401,31 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   if(!supabase||!selected)return;
   const part=parts.find(item=>item.id===revision.part_id);
   if(!part){notify('This section is no longer in the current project. Refresh the project and try again.');return;}
-  if(!window.confirm('Restore this earlier version? The current version will first be saved in revision history.'))return;
-  setBusy(true);
-  const {data,error}=await supabase.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
-  if(error||!data){
-   notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');
-   setBusy(false);
-   return;
-  }
-  setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
-  const partIds=parts.map(item=>item.id);
-  const {data:history,error:historyError}=partIds.length?await supabase.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
-  if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
-  else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
-  setBusy(false);
+  setStudioConfirmation({
+   title:'Restore this earlier version?',
+   message:'The current version will first be saved in revision history. The selected earlier version will then become the current text.',
+   confirmLabel:'Restore version',
+   onConfirm:async()=>{
+    setBusy(true);
+    try{
+     const {data,error}=await supabase.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
+     if(error||!data){notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');return;}
+     setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
+     const partIds=parts.map(item=>item.id);
+     const {data:history,error:historyError}=partIds.length?await supabase.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
+     if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
+     else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
+    }finally{setBusy(false);}
+   }
+  });
  }
  async function deletePart(part:Part){
-  if(!supabase||!window.confirm('Delete this chapter or scene?'))return;
-  const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
-  if(error)notify('Could not delete section: '+error.message);
-  else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
+  if(!supabase)return;
+  setStudioConfirmation({title:'Delete this section?',message:'“'+(part.title||'Untitled section')+'” will be removed from this project. This action cannot be undone.',confirmLabel:'Delete section',destructive:true,onConfirm:async()=>{
+   const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
+   if(error)notify('Could not delete section: '+error.message);
+   else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
+  }});
  }
  async function saveAsset(){
   if(!supabase||!selected||assetFileBusy)return;
@@ -451,14 +473,16 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   finally{setAssetFileBusy(false);}
  }
  async function deleteAsset(asset:ProjectAsset){
-  if(!supabase||!window.confirm('Delete this project board entry?'))return;
-  const {error}=await supabase.from('studio_project_assets').delete().eq('id',asset.id);
-  if(error){notify('This board entry could not be deleted: '+error.message);return;}
-  setAssets(old=>old.filter(item=>item.id!==asset.id));
-  if(asset.attachment_path){
-   const {error:removeError}=await supabase.storage.from('manuscripts').remove([asset.attachment_path]);
-   if(removeError)notify('Board entry deleted, but its stored attachment could not be removed: '+removeError.message);
-  }
+  if(!supabase)return;
+  setStudioConfirmation({title:'Delete this project board entry?',message:'“'+asset.title+'” and its linked attachment will be removed from this private project board.',confirmLabel:'Delete entry',destructive:true,onConfirm:async()=>{
+   const {error}=await supabase.from('studio_project_assets').delete().eq('id',asset.id);
+   if(error){notify('This board entry could not be deleted: '+error.message);return;}
+   setAssets(old=>old.filter(item=>item.id!==asset.id));
+   if(asset.attachment_path){
+    const {error:removeError}=await supabase.storage.from('manuscripts').remove([asset.attachment_path]);
+    if(removeError)notify('Board entry deleted, but its stored attachment could not be removed: '+removeError.message);
+   }
+  }});
  }
  async function addComment(){
   if(!supabase||!selected||!comment.trim())return;
@@ -473,9 +497,11 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   else{setPrivateRecords(old=>[data as PrivateRecord,...old]);setPrivateTitle('');setPrivateBody('');notify('Saved privately to your writing desk.');}
  }
  async function deletePrivate(item:PrivateRecord){
-  if(!supabase||!window.confirm('Delete this private item?'))return;
-  const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
-  if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
+  if(!supabase)return;
+  setStudioConfirmation({title:'Delete this private item?',message:'“'+item.title+'” will be permanently removed from your private writing desk.',confirmLabel:'Delete item',destructive:true,onConfirm:async()=>{
+   const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
+   if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
+  }});
  }
  async function exportProjectDocx(){
   if(!selected||!parts.length||exportingDocx)return;
@@ -512,6 +538,15 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   if(!selected)return;
   const text=[selected.title,selected.description,...parts.map(p=>(partLabel(selected.kind).toUpperCase()+' ')+p.sequence+'\n'+p.title+'\n\n'+p.body)].filter(Boolean).join('\n\n');
   downloadText(selected.title+'-manuscript',text);
+ }
+
+ async function runStudioConfirmation(){
+  if(!studioConfirmation||studioConfirmationBusy)return;
+  const pending=studioConfirmation;
+  setStudioConfirmationBusy(true);
+  try{await pending.onConfirm();}
+  catch(error){notify(error instanceof Error?'That action could not be completed: '+error.message:'That action could not be completed.');}
+  finally{setStudioConfirmationBusy(false);setStudioConfirmation(null);}
  }
 
  return <section className="creative-studio">
@@ -555,6 +590,15 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    <header className="studio-focus-header"><div><span className="eyebrow">WORDSMITH · FOCUSED WRITING</span><strong>{selected.title}</strong><small>{focusMode==='edit'?'Revising '+(editing?.title||'section'):'New '+partLabel(selected.kind)+' · '+nextSequence}</small></div><div className="studio-focus-controls"><label>Typeface<select value={focusFont} onChange={e=>setFocusFont(e.target.value as 'serif'|'sans'|'mono')}><option value="serif">Literary serif</option><option value="sans">Clean sans</option><option value="mono">Monospace</option></select></label><label>Text size<select value={focusSize} onChange={e=>setFocusSize(e.target.value)}><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="22">22 px</option><option value="24">24 px</option></select></label><button className="quiet" onClick={()=>setFocusMode(null)}><X size={16}/> Exit focus</button></div></header>
    <div className="studio-focus-paper"><input className="studio-focus-title" value={focusMode==='edit'?editTitle:partTitle} onChange={e=>focusMode==='edit'?setEditTitle(e.target.value):setPartTitle(e.target.value)} placeholder={'Title of this '+partLabel(selected.kind)}/>{selected.kind==='film'?<ScreenplayEditor autoFocus value={focusMode==='edit'?editBody:partBody} onChange={value=>focusMode==='edit'?setEditBody(value):setPartBody(value)}/>:<textarea autoFocus className="studio-focus-text" value={focusMode==='edit'?editBody:partBody} onChange={e=>focusMode==='edit'?setEditBody(e.target.value):setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Start with a line…':'Start writing. Your draft is saved on this device as you go…'} style={{fontFamily:focusFont==='serif'?"Georgia, 'Times New Roman', serif":focusFont==='sans'?"'DM Sans', Arial, sans-serif":"'Courier New', monospace",fontSize:focusSize+'px'}}/>}</div>
    <footer className="studio-focus-footer"><span>{words(focusMode==='edit'?editBody:partBody).toLocaleString()} words · {(focusMode==='edit'?editBody:partBody).length.toLocaleString()} characters</span><span>{focusMode==='edit'?editDraftStatus:newDraftStatus}</span><button className="primary" disabled={busy||!(focusMode==='edit'?editBody:partBody).trim()} onClick={()=>void(focusMode==='edit'?saveEdit():addPart())}><Save size={15}/> {focusMode==='edit'?'Save revision':'Save '+partLabel(selected.kind)}</button></footer>
+  </div>}
+  {studioConfirmation&&<div className="wordsmith-confirm-backdrop" role="presentation">
+   <section className="wordsmith-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="studio-confirm-title" aria-describedby="studio-confirm-description">
+    <div className="wordsmith-confirm-brand"><span className="wordsmith-confirm-mark">W</span><span>WORDSMITH<small>YOUR WRITING DESK</small></span></div>
+    <span className="wordsmith-confirm-kicker">PLEASE CONFIRM</span>
+    <h2 id="studio-confirm-title">{studioConfirmation.title}</h2>
+    <p id="studio-confirm-description">{studioConfirmation.message}</p>
+    <div className="wordsmith-confirm-actions"><button type="button" className="wordsmith-confirm-cancel" onClick={()=>setStudioConfirmation(null)} disabled={studioConfirmationBusy}>Cancel</button><button type="button" className={studioConfirmation.destructive?'wordsmith-confirm-delete':'wordsmith-confirm-primary'} onClick={()=>void runStudioConfirmation()} disabled={studioConfirmationBusy}>{studioConfirmationBusy?'Working…':studioConfirmation.confirmLabel}</button></div>
+   </section>
   </div>}
  </section>;
 }
