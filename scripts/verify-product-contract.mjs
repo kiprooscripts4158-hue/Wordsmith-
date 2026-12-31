@@ -33,6 +33,12 @@ const mobileNavEnd = app.indexOf('</nav>', mobileNavStart);
 const mobileNav = mobileNavStart>=0&&mobileNavEnd>mobileNavStart?app.slice(mobileNavStart,mobileNavEnd):'';
 
 const finalMobileNavRule = css.slice(css.lastIndexOf('/* Final mobile navigation layout:'));
+assert.ok(mobileNav.indexOf('<span>Read</span>')<mobileNav.indexOf('<span>Messages</span>')&&mobileNav.indexOf('<span>Messages</span>')<mobileNav.indexOf('<span>Community</span>'), 'Messages sits immediately after Read and before other primary portals');
+assert.ok(mobileNav.includes('<span>Editorial</span>')&&mobileNav.includes('<span>Beta</span>'), 'Editorial and Beta are visible in the mobile navigation row');
+assert.match(mobileNav,/unreadDmCount>0/, 'Messages shows the unread-conversation badge in the mobile navigation');
+assert.match(finalMobileNavRule,/flex-wrap:nowrap!important/, 'mobile navigation stays on one row');
+assert.match(finalMobileNavRule,/overflow-x:auto!important/, 'all destinations remain reachable through horizontal scrolling on narrow screens');
+
 
 const checks = [
   ['Production deployments are serialized and live smoke tests verify the Library-specific maintenance notice and owner diagnostics', deployWorkflow.includes('group: wordsmith-production-deploy') && deployWorkflow.includes('cancel-in-progress: true') && deployWorkflow.includes('The Library-specific maintenance notice is missing from the live production bundle.') && deployWorkflow.includes('Owner-only diagnostics are missing from the live production bundle.')],
