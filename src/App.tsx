@@ -726,19 +726,22 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
  const publish=async(w:Work)=>{if(!supabase)return;if(w.status!=='approved'){setNotice('Only an approved manuscript can be published.');return;}setBusy(true);const {error}=await supabase.rpc('publish_work',{p_id:w.id,p_version:w.version});if(error){setNotice('Publication failed: '+error.message);}else{await loadDashboard();await loadCatalogue();const {data:current,error:statusError}=await supabase.from('works').select('status').eq('id',w.id).maybeSingle();if(statusError||current?.status!=='published'){setNotice('The catalogue operation returned, but the manuscript is not yet marked Published. Please refresh and retry; no success status has been assumed.');}else{setNotice('Published. Your work is now in the public library.');}}setBusy(false);};
  const deleteManuscript=async(work:Work)=>{
   if(!supabase||!uid||busy)return;
-  if(work.status==='published'){setNotice('Published editions cannot be deleted from the manuscript desk. Contact editorial support for a withdrawal request.');return;}
-  const confirmed=window.confirm('Permanently delete “'+work.title+'”? This removes the manuscript, its revision history and submission passport, plus any linked Beta Reading rounds, invitations, comments, feedback and progress. Published editions cannot be deleted here. This cannot be undone.');
+  const isPublished=work.status==='published';
+  const confirmed=window.confirm(isPublished
+   ?'Permanently delete “'+work.title+'” from Wordsmith? This removes its public edition and reading-page comments, bookmarks, annotations and progress, along with its manuscript and submission history. Community posts and messages that mentioned it remain, but their work link is cleared. This cannot be undone.'
+   :'Permanently delete “'+work.title+'”? This removes the manuscript, its revision history and submission passport, plus any linked Beta Reading rounds, invitations, comments, feedback and progress. This cannot be undone.');
   if(!confirmed)return;
-  setBusy(true);setNotice('Deleting manuscript and linked review records…');
-  const {data,error}=await supabase.from('works').delete().eq('id',work.id).eq('writer_id',uid).neq('status','published').select('id').maybeSingle();
-  if(error){setNotice('The manuscript could not be deleted: '+error.message);setBusy(false);return;}
-  if(!data){setNotice('No manuscript was deleted. It may already be published or may no longer belong to this account. Refresh your records and try again.');setBusy(false);return;}
+  setBusy(true);setNotice(isPublished?'Removing the published edition and linked reader records…':'Deleting manuscript and linked review records…');
+  const {data,error}=await supabase.from('works').delete().eq('id',work.id).eq('writer_id',uid).select('id').maybeSingle();
+  if(error){setNotice('The work could not be deleted: '+error.message);setBusy(false);return;}
+  if(!data){setNotice('Nothing was deleted. This work may no longer belong to this account. Refresh your records and try again.');setBusy(false);return;}
   setMine(current=>current.filter(item=>item.id!==work.id));
   setSubmissionEvents(current=>current.filter(event=>event.work_id!==work.id));
   setAdminWorks(current=>current.filter(item=>item.id!==work.id));
   if(editorId===work.id){setEditor(null);setEditorId(null);}
-  setNotice('Manuscript deleted. Its submission history, revisions and linked Beta Reading rounds and reader feedback were also removed. Published editions remain protected.');
+  setNotice(isPublished?'Published work deleted. It has been removed from the public library, and linked reader records were cleared.':'Manuscript deleted. Its submission history, revisions and linked Beta Reading records were also removed.');
   await loadDashboard();
+  await loadCatalogue();
   setBusy(false);
  };
  const downloadSubmissionPassport=(work:Work)=>{
@@ -965,7 +968,7 @@ const [selectedAuthor,setSelectedAuthor]=useState('');const [comments,setComment
         {events.length?<ol className="submission-timeline">{events.map(event=><li key={event.id}><div><strong>{event.event_type==='submitted'?'Manuscript submitted':event.event_type==='feedback'?'Editorial feedback':event.to_status?'Status changed to '+submissionLabel(event.to_status):'Submission updated'}</strong><small>{new Date(event.created_at).toLocaleString()}</small></div>{event.message&&<p>{event.message}</p>}</li>)}</ol>:<p className="muted">No event history has been recorded for this manuscript yet. Future submission changes will appear here.</p>}
         <button className="quiet submission-download" onClick={()=>downloadSubmissionPassport(w)}><Download size={14}/> Download submission passport</button>
        </details>
-      </div><div className="submission-work-actions"><button className="quiet submission-edit" onClick={()=>openEdit(w)}><PenLine size={15}/> {w.status==='published'?'Edit published work':'Edit'}</button>{w.status!=='published'&&<button type="button" className="danger-button submission-delete" onClick={()=>void deleteManuscript(w)} disabled={busy}><Trash2 size={14}/> Delete manuscript</button>}</div></article>;
+      </div><div className="submission-work-actions"><button className="quiet submission-edit" onClick={()=>openEdit(w)}><PenLine size={15}/> {w.status==='published'?'Edit published work':'Edit'}</button><button type="button" className="danger-button submission-delete" onClick={()=>void deleteManuscript(w)} disabled={busy}><Trash2 size={14}/> {w.status==='published'?'Delete published work':'Delete manuscript'}</button></div></article>;
      })}</div>:mine.length?<div className="empty"><FileText size={26}/><h3>{portal==='studio'&&writeView==='submissions'?'No submissions yet.':'No matching manuscripts.'}</h3><p>{portal==='studio'&&writeView==='submissions'?'Your private drafts will not appear here. Use Submit a manuscript when your work is ready for editorial review.':'Try another status or search term.'}</p><button className="quiet" onClick={()=>{setSubmissionFilter('all');setSubmissionSearch('');}}>Clear filters</button></div>:<div className="empty"><PenLine size={26}/><h3>Your desk is clear.</h3><p>Create your first manuscript from the Write section.</p></div>}
     </div>}
     {tab==='security'&&<div className="account-security"><div className="account-security-card"><div className="account-security-icon"><ShieldCheck size={20}/></div><div><h3>Sign-in details</h3><p>Your Wordsmith account is connected to this email address.</p><strong>{user}</strong></div></div><div className="account-security-card"><div className="account-security-icon"><KeyRound size={20}/></div><div><h3>Password</h3><p>We will send a secure password-reset link to your account email.</p><button className="quiet" onClick={()=>void resetPassword(user??'')} disabled={busy}>Send password reset link</button></div></div><div className="account-security-card"><div className="account-security-icon"><Download size={20}/></div><div><h3>Your personal data</h3><p>Download a copy of your manuscripts, profile and available account activity.</p><button className="quiet" onClick={exportMyData} disabled={exporting||busy}>{exporting?'Preparing export…':'Export my data'}</button></div></div><div className="account-security-card account-signout-card"><div><h3>Sign out of Wordsmith</h3><p>This device will no longer be signed in to your account.</p></div><button className="danger-button" onClick={()=>void logout()} disabled={busy}><LogOut size={15}/> Sign out</button></div></div>}
