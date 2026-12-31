@@ -2773,3 +2773,5 @@ body{background:var(--ws-night)}
  .mobile-bottom-nav>button span,.mobile-bottom-nav.owner>button span{font-size:9px!important;max-width:none!important}
  .mobile-bottom-nav>button svg,.mobile-bottom-nav.owner>button svg{width:17px;height:17px}
 }
+
+.dm-app-hidden{display:none!important}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, BarChart3, Megaphone, Plus, ShieldAlert, Trash2, Users, BookOpen, CalendarDays } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import WordsmithConfirmDialog from './WordsmithConfirmDialog';
 
 type Campaign={id:string;title:string;objective:string;status:'draft'|'active'|'paused'|'completed';starts_at:string|null;ends_at:string|null;featured_work_id:string|null;created_at:string};
 type Persona={id:string;display_name:string;bio:string;avatar_url:string;persona_type:string;disclosure_label:string;active:boolean;created_at:string};
@@ -21,6 +22,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
  const [activity,setActivity]=useState<ActivityRow[]>([]);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState('');
+ const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;onConfirm:()=>Promise<void>}|null>(null),[confirmationBusy,setConfirmationBusy]=useState(false);
  const [campaignTitle,setCampaignTitle]=useState('');
  const [campaignObjective,setCampaignObjective]=useState('');
  const [campaignStatus,setCampaignStatus]=useState<'draft'|'active'>('draft');
@@ -123,17 +125,24 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
   const {error}=await supabase.from('promotion_posts').update({published:!item.published}).eq('id',item.id);
   if(error)notify('Post status could not be changed: '+error.message);else await load();setBusy('');
  }
- async function removePost(item:Post){
-  if(!supabase||!window.confirm('Delete this promotional post? Its associated analytics will also be removed.'))return;
-  setBusy(item.id);const {error}=await supabase.from('promotion_posts').delete().eq('id',item.id);
-  if(error)notify('Post could not be deleted: '+error.message);else await load();setBusy('');
+ function removePost(item:Post){
+  if(!supabase)return;const db=supabase;
+  setConfirmation({title:'Delete this promotional post?',message:'“'+item.headline+'” and its associated analytics will be removed.',confirmLabel:'Delete post',onConfirm:async()=>{
+   setBusy(item.id);
+   try{const {error}=await db.from('promotion_posts').delete().eq('id',item.id);if(error)notify('Post could not be deleted: '+error.message);else await load();}
+   finally{setBusy('');}
+  }});
  }
- async function removePersona(item:Persona){
-  if(!supabase||!window.confirm('Delete this persona? Personas attached to posts cannot be deleted until those posts are removed.'))return;
-  setBusy(item.id);const {error}=await supabase.from('promotional_personas').delete().eq('id',item.id);
-  if(error)notify('Persona could not be deleted: '+error.message);else await load();setBusy('');
+ function removePersona(item:Persona){
+  if(!supabase)return;const db=supabase;
+  setConfirmation({title:'Delete this promotional persona?',message:'“'+item.display_name+'” will be removed. Personas attached to posts cannot be deleted until those posts are removed.',confirmLabel:'Delete persona',onConfirm:async()=>{
+   setBusy(item.id);
+   try{const {error}=await db.from('promotional_personas').delete().eq('id',item.id);if(error)notify('Persona could not be deleted: '+error.message);else await load();}
+   finally{setBusy('');}
+  }});
  }
 
+ async function runConfirmation(){if(!confirmation||confirmationBusy)return;const pending=confirmation;setConfirmationBusy(true);try{await pending.onConfirm();}catch(error){notify(error instanceof Error?error.message:'That action could not be completed.');}finally{setConfirmationBusy(false);setConfirmation(null);}}
  const tabs:[PanelTab,string,typeof Megaphone][]=[['campaigns','Campaigns',Megaphone],['personas','Personas',Users],['posts','Promotional posts',BookOpen],['analytics','Analytics',BarChart3],['activity','Activity log',Activity]];
  if(loading)return <section className="forbidden-panel"><p>Opening the private control room…</p></section>;
 
@@ -151,5 +160,6 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
   {tab==='analytics'&&<div className="forbidden-analytics"><div className="forbidden-metrics"><article><small>Tracked views</small><b>{totals.views.toLocaleString()}</b></article><article><small>Tracked clicks</small><b>{totals.clicks.toLocaleString()}</b></article><article><small>Active campaigns</small><b>{campaigns.filter(item=>item.status==='active').length}</b></article><article><small>Live personas</small><b>{personas.filter(item=>item.active).length}</b></article></div><div className="forbidden-list-heading"><h3>Performance by post</h3><span>SESSION-DE-DUPLICATED EVENTS</span></div>{posts.map(item=><article className="forbidden-analytics-row" key={item.id}><div><b>{item.headline}</b><small>{personaMap.get(item.persona_id)} · {campaignMap.get(item.campaign_id)}</small></div><span>{stats.get(item.id)?.views??0} views</span><span>{stats.get(item.id)?.clicks??0} clicks</span></article>)}{!posts.length&&<p className="forbidden-empty">Analytics will appear after the first promotional post.</p>}<p className="forbidden-hint">Counts are aggregate, session-deduplicated events. WORDSMITH does not store account IDs or IP addresses in this analytics stream.</p></div>}
 
   {tab==='activity'&&<div className="forbidden-list-panel forbidden-activity"><div className="forbidden-list-heading"><h3>Administrative activity</h3><span>LAST 100 EVENTS</span></div>{activity.length?activity.map(item=><article className="forbidden-activity-row" key={item.id}><span><CalendarDays size={14}/></span><div><b>{item.summary}</b><small>{item.entity_type} · {new Date(item.created_at).toLocaleString()}</small></div><small>{item.action}</small></article>):<p className="forbidden-empty">No activity recorded yet.</p>}</div>}
+  {confirmation&&<WordsmithConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} destructive busy={confirmationBusy} onCancel={()=>setConfirmation(null)} onConfirm={()=>void runConfirmation()}/>}
  </section>;
 }
