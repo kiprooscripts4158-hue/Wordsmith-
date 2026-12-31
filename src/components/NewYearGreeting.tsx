@@ -12,6 +12,7 @@ function localDateKey(date: Date) {
 
 export default function NewYearGreeting() {
   const [visible, setVisible] = useState(false);
+  const [explored, setExplored] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
@@ -28,34 +29,50 @@ export default function NewYearGreeting() {
   }, []);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || explored) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [visible]);
+  }, [visible, explored]);
 
   if (!visible) return null;
 
   return (
-    <section className="new-year-greeting" role="dialog" aria-modal="true" aria-label="Wordsmith Happy New Year 2027 message">
-      <div className="new-year-greeting__stars" aria-hidden="true">✦　✧　✺　✧　✦</div>
-      <div className="new-year-greeting__frame">
-        <div className="new-year-greeting__masthead">
-          <span>✦ WORDSMITH · 2027 ✦</span>
-          <span>A NOTE TO OUR READERS AND WRITERS</span>
+    <>
+      {!explored && (
+        <section className="new-year-greeting" role="dialog" aria-modal="true" aria-label="Wordsmith Happy New Year 2027 welcome">
+          <div className="new-year-greeting__stars" aria-hidden="true">✦　✧　✺　✧　✦</div>
+          <div className="new-year-greeting__frame">
+            <div className="new-year-greeting__masthead">
+              <span>✦ WORDSMITH · 2027 ✦</span>
+              <span>A LITERARY HOME FOR READERS AND WRITERS</span>
+            </div>
+            <div className="new-year-greeting__content">
+              <p className="new-year-greeting__kicker">A NEW CHAPTER BEGINS</p>
+              <h1>Happy New Year <em>2027</em></h1>
+              <p className="new-year-greeting__invitation">Readers, join Wordsmith to discover new voices, explore literature, share interpretations and take part in thoughtful conversations.</p>
+              <p className="new-year-greeting__invitation">Writers, bring your poems, stories, plays, screenplays and ideas. Give your work a place to meet readers, find conversation and grow.</p>
+              <p className="new-year-greeting__identity">Wordsmith is Kiprotich Aron's Digispace, built for the love of literature.</p>
+              <p className="new-year-greeting__mantra"><em>Ex nihilo, nihil fit.</em> It is my mantra: nothing comes from nothing. What we build begins with what we create.</p>
+            </div>
+            <div className="new-year-greeting__action">
+              <button type="button" onClick={() => setExplored(true)}>Explore Wordsmith <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+          <div className="new-year-greeting__footer" aria-hidden="true">✧ &nbsp; ✦ &nbsp; ✺ &nbsp; ✦ &nbsp; ✧</div>
+        </section>
+      )}
+      <aside className="new-year-banner" aria-label="A New Year invitation to join Wordsmith">
+        <div className="new-year-banner__ornament" aria-hidden="true">✦</div>
+        <div className="new-year-banner__copy">
+          <p className="new-year-banner__eyebrow">WORDSMITH · 2027</p>
+          <h2>A place for readers. A home for writers.</h2>
+          <p>Readers, join us to discover new voices and share your thoughts. Writers, bring your poems, stories, plays, screenplays and ideas. Wordsmith is Kiprotich Aron's Digispace, built for the love of literature. <em>Ex nihilo, nihil fit</em> is my mantra.</p>
         </div>
-        <div className="new-year-greeting__content">
-          <p className="new-year-greeting__kicker">A NEW CHAPTER BEGINS</p>
-          <h1>Happy New Year <em>2027</em></h1>
-          <p className="new-year-greeting__intro">To everyone who has read a page, shared a thought, published a line, offered encouragement, or simply taken a moment to explore Wordsmith: thank you. Your presence gives this growing literary house its meaning. A platform is only a place until people bring their stories, questions, imagination and generosity into it. You have helped make this more than a collection of pages. Thank you for being part of the beginning. We look forward to building, reading and writing alongside you throughout 2027.</p>
-          <p className="new-year-greeting__readers">May you meet words that stay with you, discover writers whose work changes the way you see something, and find readers who understand what you were trying to say. May our conversations be thoughtful, our criticism useful, our collaborations generous, and our differences handled with respect. To every reader: keep asking questions, sharing interpretations and giving good work the attention it deserves.</p>
-          <p className="new-year-greeting__writers">As we step into a new year, may you find the courage to begin the work you have been postponing, the discipline to keep shaping it, and the patience to finish what matters. To every writer: keep making room for the story only you can tell. To those still finding their place, there is room to learn, experiment and grow here. Wordsmith is still being built, and there is much to improve, but our purpose remains clear: to give literature a home, to make more room for African stories, and to help meaningful work travel from the page to the people who need to encounter it.</p>
-          <p className="new-year-greeting__signoff">With gratitude, <strong>Wordsmith</strong></p>
-        </div>
-      </div>
-      <div className="new-year-greeting__footer" aria-hidden="true">✧ &nbsp; ✦ &nbsp; ✺ &nbsp; ✦ &nbsp; ✧</div>
-    </section>
+        <div className="new-year-banner__ornament" aria-hidden="true">✧</div>
+      </aside>
+    </>
   );
 }
