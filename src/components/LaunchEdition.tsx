@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowRight, BookOpen, Feather, Scale, Share2, Timer, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, Scale, Share2, Timer, Users } from 'lucide-react';
 
 type Props = {
   onRead: () => void;
