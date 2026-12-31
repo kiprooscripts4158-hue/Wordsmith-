@@ -12,8 +12,8 @@
     "browser"
   ],
   "orientation": "any",
-  "background_color": "#f5f1e8",
-  "theme_color": "#30392e",
+  "background_color": "#11120f",
+  "theme_color": "#11120f",
   "categories": [
     "books",
     "education",
