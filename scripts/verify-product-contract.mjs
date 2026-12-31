@@ -13,12 +13,12 @@ const html = readFileSync('index.html', 'utf8');
 const manifest = readFileSync('public/manifest.webmanifest', 'utf8');
 const offlineLibrary = readFileSync('src/lib/offlineLibrary.ts', 'utf8');
 const readingStreak = readFileSync('src/components/ReadingStreak.tsx', 'utf8');
-const activityMigration = readFileSync('supabase/migrations/20261226120000_reading_streaks_and_message_receipts.sql', 'utf8');
+const activityMigration = readFileSync('supabase/migrations/20261226075731_reading_streaks_and_message_receipts.sql', 'utf8');
 const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 const publishedEditMigration = readFileSync('supabase/migrations/20261225032253_allow_authors_to_edit_published_works.sql', 'utf8');
 const revisionMigration = readFileSync('supabase/migrations/20261225032330_snapshot_every_published_content_revision.sql', 'utf8');
-const publishedDeleteMigration = readFileSync('supabase/migrations/20261231190000_allow_writers_to_delete_published_works.sql', 'utf8');
+const publishedDeleteMigration = readFileSync('supabase/migrations/20261231152458_allow_writers_to_delete_published_works.sql', 'utf8');
 
 const dashboardStart = app.indexOf('<section id="dashboard"');
 const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section className=\"destination-hub section\">");
@@ -186,7 +186,9 @@ const communityFeedContract = readFileSync('src/components/CommunityFeed.tsx', '
 const communityContract = readFileSync('src/components/Community.tsx', 'utf8');
 const communityStyles = readFileSync('src/styles.css', 'utf8');
 assert.match(communityFeedContract, /placeholder="Enlighten us…"/, 'community composer uses the concise Enlighten us prompt');
-assert.match(communityFeedContract, /community-work-tag-select/, 'community composer lets members tag a published work');
+assert.match(communityFeedContract, /community-work-shelf/, 'published works are presented as an inline editorial shelf, not a dropdown');
+assert.match(communityFeedContract, /community-work-card/, 'each published work is an individually selectable page card');
+assert.doesNotMatch(communityFeedContract, /<select[^>]*community-work-tag-select|<select value=\{workId\}/, 'work selection contains no native popup picker');
 assert.doesNotMatch(communityFeedContract, /What is on your mind\?/, 'old verbose composer prompt is removed');
 assert.match(communityFeedContract, /react\(post,'love'\)/, 'community reactions use a single love action');
 assert.match(communityFeedContract, /community-like/, 'liked posts receive the red-heart active state');
@@ -199,6 +201,40 @@ const communitySource = readFileSync('src/components/Community.tsx','utf8');
 assert.doesNotMatch(appNav, /portal==='dm'|navigatePortal\('dm'\)|unreadDmCount|pendingDmConversationId|DMRenderBoundary|community_messages|community_conversations|community_message_receipts|community_conversation_reads/, 'the main app contains no Direct Messages route, navigation, realtime or database client code');
 assert.doesNotMatch(communitySource, /CommunityInbox|DMMemberFinder|community_messages|community_conversations|community_message_receipts|community_conversation_reads|Direct Messages/, 'the Community workspace contains no legacy private messaging components or queries');
 assert.doesNotMatch(appNav, /<span>DM<\/span>|>DM\{/, 'desktop and mobile navigation no longer expose a DM destination');
+const continueReading = readFileSync('src/components/ContinueReading.tsx','utf8');
+assert.match(continueReading,/role="progressbar"/, 'reading progress is exposed to assistive technology');
+assert.match(continueReading,/aria-valuenow=\{Math\.round\(item\.progress\)\}/, 'reading progress announces its current percentage');
+assert.match(continueReading,/role="alert"/, 'reading history failures are announced accessibly');
+assert.match(continueReading,/Your saved progress has not been deleted/, 'a failed history request does not imply saved progress was erased');
+assert.match(continueReading,/onClick=\{\(\)=>void load\(\)\}/, 'readers can retry loading recent reading');
+const creativeStudio = readFileSync('src/components/CreativeStudio.tsx','utf8');
+assert.match(creativeStudio,/const \[newDraftStatus,setNewDraftStatus\]=useState/, 'new-section editor tracks its actual local backup state');
+assert.match(creativeStudio,/setNewDraftStatus\('Backing up on this device…'\)/, 'new-section editor reports backup in progress');
+assert.match(creativeStudio,/Draft backed up on this device/, 'new-section editor confirms a successful device backup');
+assert.match(creativeStudio,/localStorage\.removeItem\(key\)/, 'clearing the new-section editor removes stale recovery text');
+assert.match(creativeStudio,/focusMode==='edit'\?editDraftStatus:newDraftStatus/, 'new-section backup status is visible while writing');
+assert.doesNotMatch(creativeStudio,/window\.confirm\(/, 'Studio recovery does not use browser-native confirmation prompts');
+const screenplayProduction = readFileSync('src/components/ScreenplayProductionWorkspace.tsx','utf8');
+assert.match(creativeStudio,/import ScreenplayProductionWorkspace from '\.\/ScreenplayProductionWorkspace'/, 'film projects load the dedicated screenplay production workspace');
+assert.match(creativeStudio,/<ScreenplayProductionWorkspace project=\{selected\}/, 'the production workspace is mounted only inside an active film project');
+assert.match(screenplayProduction,/from\('studio_project_assets'\)/, 'production records use the existing private project-assets table');
+assert.match(screenplayProduction,/role="alertdialog"/, 'production-item deletion uses a Wordsmith confirmation dialog');
+assert.doesNotMatch(screenplayProduction,/window\.confirm\(/, 'production-item deletion does not use browser-native confirmation');
+assert.match(screenplayProduction,/loadError/, 'production workspace retrieval failures have a visible recoverable state');
+assert.match(screenplayProduction,/singular:'story beat'/, 'production tools use correct singular labels instead of truncating plural labels');
+assert.doesNotMatch(screenplayProduction,/section\.label\.slice\(0,-1\)/, 'production form labels are not created by chopping the final letter');
+assert.match(deployWorkflow,/Custom-domain diagnostics are read-only/, 'custom-domain checks never mutate DNS');
+assert.doesNotMatch(deployWorkflow,/Creating the missing Cloudflare Pages CNAME|curl[^\n]*-X POST[^\n]*dns_records/, 'deployments do not silently create or change DNS records');
+const foreignKeyIndexMigration = readFileSync('supabase/migrations/20261231154651_add_missing_foreign_key_indexes.sql','utf8');
+assert.match(foreignKeyIndexMigration,/community_notifications_actor_id_idx/, 'production foreign-key index improvements are versioned in the repository');
+assert.match(foreignKeyIndexMigration,/studio_project_published_works_added_by_idx/, 'all nine missing foreign-key indexes are recorded');
+
+
+
+assert.match(appNav,/const \[submissionEventsError,setSubmissionEventsError\]=useState\(''\)/, 'submission history retrieval failures have a separate state');
+assert.match(appNav,/submissionEventsError\?\s*<p className="submission-history-error" role="alert">/, 'submission history failures are not shown as an empty timeline');
+assert.match(appNav,/setSubmissionEventsError\('Submission history is temporarily unavailable/, 'submission history failures have a recoverable message');
+
 
 assert.match(communityStyles, /\.community-redesign\{\s*width:100%;\s*max-width:none;\s*margin:0;/, 'Community uses the full available page width instead of a narrow centered container');
 assert.match(communityStyles, /\.community-workspace \.community-feed,[\s\S]*?max-width:none;/, 'Feed and its primary controls are not constrained to a narrow column');

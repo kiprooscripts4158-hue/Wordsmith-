@@ -3,6 +3,7 @@ import { BookOpen, Clapperboard, Plus, Save, Download, Pencil, Trash2, MessageSq
 import { supabase } from '../lib/supabase';
 import PublishedWorkCollection from './PublishedWorkCollection';
 import ScreenplayEditor from './ScreenplayEditor';
+import ScreenplayProductionWorkspace from './ScreenplayProductionWorkspace';
 import { AlignmentType, Document, HeadingLevel, PageBreak, Packer, Paragraph, TextRun } from 'docx';
 
 type Project = { id:string; owner_id:string; kind:'poetry'|'story'|'story_collection'|'play'|'film'; title:string; description:string; genre:string; target_parts:number; cover:string; created_at:string; updated_at:string };
@@ -13,6 +14,7 @@ type Revision = { id:number; part_id:string; editor_id:string; title:string; bod
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
 type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
+type StudioConfirmation = {title:string;message:string;confirmLabel:string;destructive?:boolean;onConfirm:()=>Promise<void>|void;onCancel?:()=>void};
 
 function words(value:string){return value.trim()?value.trim().split(/\s+/).length:0;}
 async function extractPdfManuscript(file:File,preserveVerse:boolean):Promise<string>{
@@ -142,6 +144,10 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  const [target,setTarget]=useState('30');
  const [partTitle,setPartTitle]=useState('');
  const [partBody,setPartBody]=useState('');
+ const [newDraftStatus,setNewDraftStatus]=useState('No unsaved section draft yet.');
+ const [newDraftReadyFor,setNewDraftReadyFor]=useState('');
+ const [studioConfirmation,setStudioConfirmation]=useState<StudioConfirmation|null>(null);
+ const [studioConfirmationBusy,setStudioConfirmationBusy]=useState(false);
  const [partGenre,setPartGenre]=useState('Poetry');
  const [importingPart,setImportingPart]=useState(false);
  const [editing,setEditing]=useState<Part|null>(null);
@@ -209,28 +215,45 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  useEffect(()=>{
   if(!selected)return;
   const key=`wordsmith:studio-new-draft:${userId}:${selected.id}`;
+  setNewDraftReadyFor('');
+  setNewDraftStatus('Checking this device for an unsaved section…');
+  setPartTitle('');
+  setPartBody('');
   try{
    const raw=localStorage.getItem(key);
-   if(!raw)return;
-   const draft=JSON.parse(raw);
-   if(typeof draft?.body==='string'&&draft.body.trim()&&draft.savedAt>Date.now()-1000*60*60*24*30){
-    if(window.confirm('A newer unsaved section draft was found on this device. Restore it to the new-section editor?')){
+   if(!raw){setNewDraftStatus('No unsaved section draft yet.');}
+   else{
+    const draft=JSON.parse(raw);
+    if(typeof draft?.body==='string'&&draft.body.trim()&&draft.savedAt>Date.now()-1000*60*60*24*30){
      setPartTitle(typeof draft.title==='string'?draft.title:'');
      setPartBody(draft.body);
      if(typeof draft.genre==='string')setPartGenre(draft.genre);
+     setNewDraftStatus('Recovered from this device. Save to WORDSMITH to keep this section in your project.');
+    }else{
+     localStorage.removeItem(key);
+     setNewDraftStatus('The previous local draft had expired and was cleared.');
     }
    }
-  }catch{notify('The local section backup could not be read. Your saved manuscript is unchanged.');}
+  }catch{
+   setNewDraftStatus('Local recovery could not be read. Your saved manuscript is unchanged.');
+   notify('The local section backup could not be read. Your saved manuscript is unchanged.');
+  }finally{setNewDraftReadyFor(selected.id);}
  },[selected?.id,userId]);
  useEffect(()=>{
-  if(!selected||(!partTitle.trim()&&!partBody.trim()))return;
+  if(!selected||newDraftReadyFor!==selected.id)return;
   const key=`wordsmith:studio-new-draft:${userId}:${selected.id}`;
+  if(!partTitle.trim()&&!partBody.trim()){
+   try{localStorage.removeItem(key);setNewDraftStatus('No unsaved section draft yet.');}
+   catch{setNewDraftStatus('Could not clear the local draft from this device.');}
+   return;
+  }
+  setNewDraftStatus('Backing up on this device…');
   const timer=window.setTimeout(()=>{
-   try{localStorage.setItem(key,JSON.stringify({title:partTitle,body:partBody,genre:partGenre,savedAt:Date.now()}));}
-   catch{notify('Device backup is unavailable. Save this section to WORDSMITH before leaving.');}
+   try{localStorage.setItem(key,JSON.stringify({title:partTitle,body:partBody,genre:partGenre,savedAt:Date.now()}));setNewDraftStatus('Draft backed up on this device');}
+   catch{setNewDraftStatus('Device backup unavailable. Save this section to WORDSMITH before leaving.');}
   },800);
   return()=>window.clearTimeout(timer);
- },[selected?.id,partTitle,partBody,partGenre,userId]);
+ },[selected?.id,partTitle,partBody,partGenre,userId,newDraftReadyFor]);
  useEffect(()=>{if(selected?.kind==='poetry')setPartGenre('Poetry');else if(selected?.kind==='story_collection')setPartGenre('Short story');},[selected?.kind]);
  useEffect(()=>{
   if(!editing)return;
@@ -302,16 +325,11 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   setBusy(false);
  }
 
- async function importPartFile(event:React.ChangeEvent<HTMLInputElement>,target:'new'|'edit'){
-  const file=event.target.files?.[0];if(!file)return;
-  const lower=file.name.toLowerCase();
-  const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx'),isTxt=lower.endsWith('.txt');
-  if(!isPdf&&!isDocx&&!isTxt){notify('Choose a PDF, DOCX or TXT manuscript.');event.target.value='';return;}
-  if(file.size>25*1024*1024){notify('Choose a manuscript file under 25 MB.');event.target.value='';return;}
-  const current=target==='edit'?editBody:partBody;
-  if(current.trim()&&!window.confirm('Replace the text currently in this editor with the imported manuscript? Your saved version will remain unchanged until you save this edit.')){event.target.value='';return;}
+ async function processImportedFile(file:File,target:'new'|'edit',input:HTMLInputElement){
   setImportingPart(true);
   try{
+   const lower=file.name.toLowerCase();
+   const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx');
    const preserveVerse=selected?.kind==='poetry';
    let text='';
    if(isPdf)text=await extractPdfManuscript(file,preserveVerse);
@@ -319,12 +337,32 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     const mammoth=await import('mammoth');
     const result=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
     text=docxHtmlToText(result.value,preserveVerse);
-   }else text=(await file.text()).replace(/\r\n?/g,'\n').replace(/\u0000/g,'');
+   }else text=(await file.text()).replace(/\\r\\n?/g,'\\n').replace(/\\u0000/g,'');
    if(!text.trim())throw new Error('No readable text was found. Scanned PDFs need OCR before they can be imported.');
    if(target==='edit')setEditBody(text);else setPartBody(text);
    notify((preserveVerse?'Poem':'Story')+' imported. '+(preserveVerse?'Verse line breaks and stanza spacing were retained where present.':'The text has been arranged as clean paragraphs, independent of the PDF page design.')+' Review it before saving.');
   }catch(error){notify(error instanceof Error?'Import failed: '+error.message:'Import failed.');}
-  finally{setImportingPart(false);event.target.value='';}
+  finally{setImportingPart(false);input.value='';}
+ }
+ async function importPartFile(event:React.ChangeEvent<HTMLInputElement>,target:'new'|'edit'){
+  const input=event.currentTarget;
+  const file=input.files?.[0];if(!file)return;
+  const lower=file.name.toLowerCase();
+  const isPdf=lower.endsWith('.pdf'),isDocx=lower.endsWith('.docx'),isTxt=lower.endsWith('.txt');
+  if(!isPdf&&!isDocx&&!isTxt){notify('Choose a PDF, DOCX or TXT manuscript.');input.value='';return;}
+  if(file.size>25*1024*1024){notify('Choose a manuscript file under 25 MB.');input.value='';return;}
+  const current=target==='edit'?editBody:partBody;
+  if(current.trim()){
+   setStudioConfirmation({
+    title:'Replace the text in this editor?',
+    message:'The imported manuscript will replace the text currently in this editor. Your saved version remains unchanged until you save this edit.',
+    confirmLabel:'Replace text',
+    onConfirm:()=>processImportedFile(file,target,input),
+    onCancel:()=>{input.value='';}
+   });
+   return;
+  }
+  await processImportedFile(file,target,input);
  }
  async function addPart(){
   if(!supabase||!selected)return;
@@ -342,7 +380,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    if(raw){
     const draft=JSON.parse(raw);
     if(draft?.baseUpdatedAt===part.updated_at&&typeof draft.body==='string'&&draft.savedAt>Date.parse(part.updated_at||'')){
-     if(window.confirm('A newer unsaved draft of this section was recovered from this device. Restore it?')){title=draft.title||title;body=draft.body;genre=draft.genre||genre;}
+     title=draft.title||title;body=draft.body;genre=draft.genre||genre;notify('A newer unsaved draft was restored from this device.');
     }else if(draft?.baseUpdatedAt!==part.updated_at){notify('An older device backup exists, but this section has changed on the server. It was not restored automatically.');}
    }
   }catch{notify('The local recovery copy could not be read. The saved manuscript remains unchanged.');}
@@ -363,28 +401,35 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
  }
  async function restoreRevision(revision:Revision){
   if(!supabase||!selected)return;
+  const db=supabase;
   const part=parts.find(item=>item.id===revision.part_id);
   if(!part){notify('This section is no longer in the current project. Refresh the project and try again.');return;}
-  if(!window.confirm('Restore this earlier version? The current version will first be saved in revision history.'))return;
-  setBusy(true);
-  const {data,error}=await supabase.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
-  if(error||!data){
-   notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');
-   setBusy(false);
-   return;
-  }
-  setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
-  const partIds=parts.map(item=>item.id);
-  const {data:history,error:historyError}=partIds.length?await supabase.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
-  if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
-  else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
-  setBusy(false);
+  setStudioConfirmation({
+   title:'Restore this earlier version?',
+   message:'The current version will first be saved in revision history. The selected earlier version will then become the current text.',
+   confirmLabel:'Restore version',
+   onConfirm:async()=>{
+    setBusy(true);
+    try{
+     const {data,error}=await db.from('studio_parts').update({title:revision.title,body:revision.body,genre:revision.genre||'',updated_at:new Date().toISOString()}).eq('id',part.id).eq('updated_at',part.updated_at).select('*').maybeSingle();
+     if(error||!data){notify(error?'Could not restore this version: '+error.message:'This section changed elsewhere. Refresh the project before restoring a version.');return;}
+     setParts(old=>old.map(item=>item.id===part.id?data as Part:item));
+     const partIds=parts.map(item=>item.id);
+     const {data:history,error:historyError}=partIds.length?await db.from('studio_part_revisions').select('*').in('part_id',partIds).order('created_at',{ascending:false}).limit(100):{data:[],error:null};
+     if(historyError)notify('Version restored, but revision history could not refresh: '+historyError.message);
+     else{setRevisions((history??[]) as Revision[]);notify('Earlier version restored. The version you replaced is preserved in revision history.');}
+    }finally{setBusy(false);}
+   }
+  });
  }
  async function deletePart(part:Part){
-  if(!supabase||!window.confirm('Delete this chapter or scene?'))return;
-  const {error}=await supabase.from('studio_parts').delete().eq('id',part.id);
-  if(error)notify('Could not delete section: '+error.message);
-  else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
+  if(!supabase)return;
+  const db=supabase;
+  setStudioConfirmation({title:'Delete this section?',message:'“'+(part.title||'Untitled section')+'” will be removed from this project. This action cannot be undone.',confirmLabel:'Delete section',destructive:true,onConfirm:async()=>{
+   const {error}=await db.from('studio_parts').delete().eq('id',part.id);
+   if(error)notify('Could not delete section: '+error.message);
+   else{setParts(old=>old.filter(p=>p.id!==part.id));notify('Section deleted. Other sections remain intact.');}
+  }});
  }
  async function saveAsset(){
   if(!supabase||!selected||assetFileBusy)return;
@@ -432,14 +477,17 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   finally{setAssetFileBusy(false);}
  }
  async function deleteAsset(asset:ProjectAsset){
-  if(!supabase||!window.confirm('Delete this project board entry?'))return;
-  const {error}=await supabase.from('studio_project_assets').delete().eq('id',asset.id);
-  if(error){notify('This board entry could not be deleted: '+error.message);return;}
-  setAssets(old=>old.filter(item=>item.id!==asset.id));
-  if(asset.attachment_path){
-   const {error:removeError}=await supabase.storage.from('manuscripts').remove([asset.attachment_path]);
-   if(removeError)notify('Board entry deleted, but its stored attachment could not be removed: '+removeError.message);
-  }
+  if(!supabase)return;
+  const db=supabase;
+  setStudioConfirmation({title:'Delete this project board entry?',message:'“'+asset.title+'” and its linked attachment will be removed from this private project board.',confirmLabel:'Delete entry',destructive:true,onConfirm:async()=>{
+   const {error}=await db.from('studio_project_assets').delete().eq('id',asset.id);
+   if(error){notify('This board entry could not be deleted: '+error.message);return;}
+   setAssets(old=>old.filter(item=>item.id!==asset.id));
+   if(asset.attachment_path){
+    const {error:removeError}=await db.storage.from('manuscripts').remove([asset.attachment_path]);
+    if(removeError)notify('Board entry deleted, but its stored attachment could not be removed: '+removeError.message);
+   }
+  }});
  }
  async function addComment(){
   if(!supabase||!selected||!comment.trim())return;
@@ -454,9 +502,12 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   else{setPrivateRecords(old=>[data as PrivateRecord,...old]);setPrivateTitle('');setPrivateBody('');notify('Saved privately to your writing desk.');}
  }
  async function deletePrivate(item:PrivateRecord){
-  if(!supabase||!window.confirm('Delete this private item?'))return;
-  const {error}=await supabase.from('studio').delete().eq('id',item.id).eq('user_id',userId);
-  if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
+  if(!supabase)return;
+  const db=supabase;
+  setStudioConfirmation({title:'Delete this private item?',message:'“'+item.title+'” will be permanently removed from your private writing desk.',confirmLabel:'Delete item',destructive:true,onConfirm:async()=>{
+   const {error}=await db.from('studio').delete().eq('id',item.id).eq('user_id',userId);
+   if(error)notify('Could not delete item: '+error.message);else setPrivateRecords(old=>old.filter(x=>x.id!==item.id));
+  }});
  }
  async function exportProjectDocx(){
   if(!selected||!parts.length||exportingDocx)return;
@@ -495,6 +546,15 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   downloadText(selected.title+'-manuscript',text);
  }
 
+ async function runStudioConfirmation(){
+  if(!studioConfirmation||studioConfirmationBusy)return;
+  const pending=studioConfirmation;
+  setStudioConfirmationBusy(true);
+  try{await pending.onConfirm();}
+  catch(error){notify(error instanceof Error?'That action could not be completed: '+error.message:'That action could not be completed.');}
+  finally{setStudioConfirmationBusy(false);setStudioConfirmation(null);}
+ }
+
  return <section className="creative-studio">
   <div className="creative-heading"><div><span className="eyebrow">YOUR WRITING DESK</span><h2>Creative <em>Studio.</em></h2><p>Keep your drafts, chapters, scenes, characters and research together, away from your published work.</p></div><div className="creative-heading-actions"><button type="button" className="screenplay-quickstart" onClick={()=>{setKind('film');setTitle('');setDescription('');setGenre('');setTarget('90');setPartTitle('');setPartBody('');setEditing(null);setFocusMode(null);setProjectId('new');}}><Clapperboard size={16}/> Create screenplay</button><span className="creative-private">PRIVATE UNTIL YOU SHARE</span></div></div>
   <div className="creative-columns">
@@ -502,6 +562,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
    <div className="creative-main">
     {projectId==='new'||(!selected&&projects.length===0)?<div className="creative-panel"><span className="eyebrow">START A PROJECT</span><h3>Start a new project</h3><div className="creative-kind"><button className={kind==='poetry'?'active':''} onClick={()=>{setKind('poetry');setGenre('');}}><BookOpen size={15}/> Poetry collection</button><button className={kind==='story_collection'?'active':''} onClick={()=>{setKind('story_collection');setGenre('');}}><BookOpen size={15}/> Short story collection</button><button className={kind==='story'?'active':''} onClick={()=>{setKind('story');setGenre('');}}><BookOpen size={15}/> Novel / story project</button><button className={kind==='play'?'active':''} onClick={()=>{setKind('play');setGenre('');}}><BookOpen size={15}/> Stage play</button><button className={kind==='film'?'active':''} onClick={()=>{setKind('film');setGenre('');}}><Clapperboard size={15}/> Film / screenplay</button></div><label>{isCollectionKind(kind)?'Collection name':'Project title'}<input value={title} onChange={e=>setTitle(e.target.value)} placeholder={isCollectionKind(kind)?'Name your collection':'Working title'}/></label>{!isCollectionKind(kind)&&<label>Project genre<input value={genre} onChange={e=>setGenre(e.target.value)} placeholder="Literary fiction, crime, drama…"/></label>}<label>{kind==='film'?'Logline':isCollectionKind(kind)?'Collection description':'Project description'}<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder={kind==='film'?'When [character] faces [problem], they must [take action] before [what is at stake].':kind==='poetry'?'What brings these poems together?':kind==='story_collection'?'What connects the stories in this collection?':'Premise, logline or development notes'}/>{kind==='film'&&<small>Protagonist + goal + central conflict + stakes. This becomes the screenplay logline.</small>}</label><label>Target {kind==='poetry'?'poems':kind==='story_collection'?'short stories':kind==='play'?'acts':kind==='film'?'scenes':'chapters'}<input type="number" min="1" max="1000" value={target} onChange={e=>setTarget(e.target.value)}/></label><button className="primary" onClick={createProject} disabled={busy}><Plus size={16}/> Create project</button></div>
     :selected?<><div className="creative-project-head"><div><span className="eyebrow">{projectLabel(selected.kind).toUpperCase()+' DEVELOPMENT'}</span><h3>{selected.title}</h3><p>{selected.description}</p><small>{parts.length} {partPlural(selected.kind)} · {totalWords.toLocaleString()} words</small></div><div className="creative-export-actions"><button className="quiet" onClick={exportProject} disabled={!parts.length}><Download size={15}/> Export TXT</button><button className="quiet" onClick={exportProjectDocx} disabled={!parts.length||exportingDocx}><Download size={15}/> {exportingDocx?'Preparing Word…':'Export DOCX'}</button></div></div>
+      {selected.kind==='film'&&<ScreenplayProductionWorkspace project={selected} parts={parts} userId={userId} notify={notify}/>}
       {selected.kind==='film'&&<section className="creative-panel screenplay-logline"><div className="creative-panel-top"><div><span className="eyebrow">SCREENPLAY DEVELOPMENT</span><h3>Logline</h3><p className="muted">Who is the story about, what do they want, what's in their way and what happens if they fail?</p></div><span>SCREENPLAY</span></div><textarea rows={3} value={loglineDraft} onChange={e=>setLoglineDraft(e.target.value)} placeholder="When [character] faces [problem], they must [take action] before [what is at stake]."/><button className="quiet" onClick={()=>void saveLogline()} disabled={busy||loglineDraft.trim()===(selected.description||'')}>Save logline</button><div className="screenplay-structure"><b>Screenplay workflow</b><span>Logline → Synopsis → Characters → Scene outline → Screenplay</span><small>Work out the story first. Then build it scene by scene in screenplay format.</small><button className="primary" onClick={()=>{setPartTitle('Opening Scene');setPartBody(screenplaySceneTemplate());setEditing(null);setFocusMode('new');}}><Clapperboard size={15}/> Start writing the opening scene</button></div></section>}
       {isCollectionKind(selected.kind)&&selected.owner_id===userId&&<PublishedWorkCollection projectId={selected.id} userId={userId} notify={notify}/> }
       <div className="creative-progress"><span style={{width:Math.min(100,parts.length/Math.max(1,selected.target_parts)*100)+'%'}}/></div>
@@ -535,7 +596,16 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
   {focusMode&&selected&&<div className="studio-focus-overlay" role="dialog" aria-modal="true" aria-label="Focus writing mode">
    <header className="studio-focus-header"><div><span className="eyebrow">WORDSMITH · FOCUSED WRITING</span><strong>{selected.title}</strong><small>{focusMode==='edit'?'Revising '+(editing?.title||'section'):'New '+partLabel(selected.kind)+' · '+nextSequence}</small></div><div className="studio-focus-controls"><label>Typeface<select value={focusFont} onChange={e=>setFocusFont(e.target.value as 'serif'|'sans'|'mono')}><option value="serif">Literary serif</option><option value="sans">Clean sans</option><option value="mono">Monospace</option></select></label><label>Text size<select value={focusSize} onChange={e=>setFocusSize(e.target.value)}><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="22">22 px</option><option value="24">24 px</option></select></label><button className="quiet" onClick={()=>setFocusMode(null)}><X size={16}/> Exit focus</button></div></header>
    <div className="studio-focus-paper"><input className="studio-focus-title" value={focusMode==='edit'?editTitle:partTitle} onChange={e=>focusMode==='edit'?setEditTitle(e.target.value):setPartTitle(e.target.value)} placeholder={'Title of this '+partLabel(selected.kind)}/>{selected.kind==='film'?<ScreenplayEditor autoFocus value={focusMode==='edit'?editBody:partBody} onChange={value=>focusMode==='edit'?setEditBody(value):setPartBody(value)}/>:<textarea autoFocus className="studio-focus-text" value={focusMode==='edit'?editBody:partBody} onChange={e=>focusMode==='edit'?setEditBody(e.target.value):setPartBody(e.target.value)} placeholder={selected.kind==='poetry'?'Start with a line…':'Start writing. Your draft is saved on this device as you go…'} style={{fontFamily:focusFont==='serif'?"Georgia, 'Times New Roman', serif":focusFont==='sans'?"'DM Sans', Arial, sans-serif":"'Courier New', monospace",fontSize:focusSize+'px'}}/>}</div>
-   <footer className="studio-focus-footer"><span>{words(focusMode==='edit'?editBody:partBody).toLocaleString()} words · {(focusMode==='edit'?editBody:partBody).length.toLocaleString()} characters</span><span>{focusMode==='edit'?editDraftStatus:'New section draft is backed up on this device'}</span><button className="primary" disabled={busy||!(focusMode==='edit'?editBody:partBody).trim()} onClick={()=>void(focusMode==='edit'?saveEdit():addPart())}><Save size={15}/> {focusMode==='edit'?'Save revision':'Save '+partLabel(selected.kind)}</button></footer>
+   <footer className="studio-focus-footer"><span>{words(focusMode==='edit'?editBody:partBody).toLocaleString()} words · {(focusMode==='edit'?editBody:partBody).length.toLocaleString()} characters</span><span>{focusMode==='edit'?editDraftStatus:newDraftStatus}</span><button className="primary" disabled={busy||!(focusMode==='edit'?editBody:partBody).trim()} onClick={()=>void(focusMode==='edit'?saveEdit():addPart())}><Save size={15}/> {focusMode==='edit'?'Save revision':'Save '+partLabel(selected.kind)}</button></footer>
+  </div>}
+  {studioConfirmation&&<div className="wordsmith-confirm-backdrop" role="presentation">
+   <section className="wordsmith-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="studio-confirm-title" aria-describedby="studio-confirm-description">
+    <div className="wordsmith-confirm-brand"><span className="wordsmith-confirm-mark">W</span><span>WORDSMITH<small>YOUR WRITING DESK</small></span></div>
+    <span className="wordsmith-confirm-kicker">PLEASE CONFIRM</span>
+    <h2 id="studio-confirm-title">{studioConfirmation.title}</h2>
+    <p id="studio-confirm-description">{studioConfirmation.message}</p>
+    <div className="wordsmith-confirm-actions"><button type="button" className="wordsmith-confirm-cancel" onClick={()=>{studioConfirmation.onCancel?.();setStudioConfirmation(null);}} disabled={studioConfirmationBusy}>Cancel</button><button type="button" className={studioConfirmation.destructive?'wordsmith-confirm-delete':'wordsmith-confirm-primary'} onClick={()=>void runStudioConfirmation()} disabled={studioConfirmationBusy}>{studioConfirmationBusy?'Working…':studioConfirmation.confirmLabel}</button></div>
+   </section>
   </div>}
  </section>;
 }

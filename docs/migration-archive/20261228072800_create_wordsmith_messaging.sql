@@ -1,3 +1,7 @@
+-- ARCHIVED DRAFT. DO NOT APPLY.
+-- Superseded by the production group-messaging migrations and subsequent RLS hardening.
+-- Kept for historical reference only; this v1 policy set is not safe to reapply.
+
 -- WORDSMITH messaging v1: private one-to-one conversations, groups and published-book references.
 create schema if not exists private;
 create table if not exists public.dm_conversations (

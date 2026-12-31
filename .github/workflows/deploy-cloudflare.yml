@@ -201,57 +201,50 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set +e
-          echo "Checking Cloudflare Pages custom-domain attachment for kiproo.dev"
+          domain_status="not reachable"
+          echo "Read-only check of the kiproo.dev Pages attachment and public DNS"
           api_code="$(curl -sS -o /tmp/wordsmith-pages-domains.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/kiproo/domains")"
           echo "Cloudflare Pages domains API HTTP: $api_code"
           if [ "$api_code" = "200" ]; then
-            python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Attached Pages domains:', ', '.join(x.get('name','?') for x in d.get('result',[]))); print('API success:', d.get('success'))"
+            python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Attached Pages domains:', ', '.join(x.get('name','?') for x in d.get('result',[])) or 'none')"
           else
-            python -c "import json; d=json.load(open('/tmp/wordsmith-pages-domains.json')); print('Cloudflare API error:', d.get('errors'))" 2>/dev/null || cat /tmp/wordsmith-pages-domains.json
+            echo "::warning::Cloudflare Pages custom-domain attachment could not be checked (HTTP $api_code)."
           fi
-          echo "Checking authoritative DNS delegation and Cloudflare zone for kiproo.dev"
-          for type in NS SOA; do
+
+          for type in NS SOA A CNAME; do
             curl -sS -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=$type" -o "/tmp/wordsmith-dns-$type.json"
             python -c "import json,sys; d=json.load(open(sys.argv[1])); print(sys.argv[2]+' records:', [x.get('data') for x in d.get('Answer',[])])" "/tmp/wordsmith-dns-$type.json" "$type"
           done
+
           zone_code="$(curl -sS -o /tmp/wordsmith-zone.json -w '%{http_code}' -G -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data-urlencode 'name=kiproo.dev' --data-urlencode "account.id=$CLOUDFLARE_ACCOUNT_ID" 'https://api.cloudflare.com/client/v4/zones')"
           echo "Cloudflare DNS zone lookup HTTP: $zone_code"
+          zone_id=""
+          zone_status="missing"
           if [ "$zone_code" = "200" ]; then
-            zone_id="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); print(d.get('result',[{}])[0].get('id',''))")"
-            zone_status="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); print(d.get('result',[{}])[0].get('status','missing'))")"
-            echo "Cloudflare zone status: $zone_status"
-            if [ -n "$zone_id" ] && [ "$zone_status" = "active" ]; then
-              records_code="$(curl -sS -o /tmp/wordsmith-zone-records.json -w '%{http_code}' -G -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --data-urlencode 'name=kiproo.dev' 'https://api.cloudflare.com/client/v4/zones/'"$zone_id"'/dns_records')"
-              echo "Existing apex DNS records API HTTP: $records_code"
-              if [ "$records_code" = "200" ]; then
-                record_count="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone-records.json')); print(len([r for r in d.get('result',[]) if r.get('type') in ('A','AAAA','CNAME')]))")"
-                if [ "$record_count" = "0" ]; then
-                  echo "No apex address record exists. Creating the missing Cloudflare Pages CNAME."
-                  create_code="$(curl -sS -o /tmp/wordsmith-create-record.json -w '%{http_code}' -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data '{"type":"CNAME","name":"kiproo.dev","content":"kiproo.pages.dev","ttl":1,"proxied":true}' "https://api.cloudflare.com/client/v4/zones/$zone_id/dns_records")"
-                  echo "DNS record creation HTTP: $create_code"
-                  python -c "import json; d=json.load(open('/tmp/wordsmith-create-record.json')); print('DNS record creation success:',d.get('success')); print('DNS record errors:',d.get('errors'))"
-                else
-                  echo "An apex A/AAAA/CNAME record already exists; leaving it unchanged."
-                fi
-              fi
-            else
-              echo "No active Cloudflare DNS zone is available; DNS must be repaired at the domain's authoritative provider."
-            fi
-          else
-            echo "Cloudflare DNS zone lookup failed; no DNS changes were attempted."
+            zone_id="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); r=d.get('result') or []; print(r[0].get('id','') if r else '')")"
+            zone_status="$(python -c "import json; d=json.load(open('/tmp/wordsmith-zone.json')); r=d.get('result') or []; print(r[0].get('status','missing') if r else 'missing')")"
           fi
-          echo "Checking public DNS for kiproo.dev"
-          curl -sS -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=A' -o /tmp/wordsmith-dns-a.json
-          python -c "import json; d=json.load(open('/tmp/wordsmith-dns-a.json')); print('A records:', [x.get('data') for x in d.get('Answer',[])])"
-          curl -sS -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=kiproo.dev&type=CNAME' -o /tmp/wordsmith-dns-cname.json
-          python -c "import json; d=json.load(open('/tmp/wordsmith-dns-cname.json')); print('CNAME records:', [x.get('data') for x in d.get('Answer',[])])"
+          echo "Cloudflare DNS zone status: $zone_status"
+          if [ -z "$zone_id" ]; then
+            echo "::warning::No Cloudflare DNS zone for kiproo.dev is available in the connected account. DNS must be configured at the domain's authoritative provider."
+          elif [ "$zone_status" != "active" ]; then
+            echo "::warning::The Cloudflare DNS zone for kiproo.dev is not active yet."
+          fi
+
           echo "Checking the custom-domain HTTP response"
-          curl -sS -L --max-time 20 -o /tmp/wordsmith-custom-domain.html -w 'kiproo.dev HTTP: %{http_code}; final URL: %{url_effective}; remote IP: %{remote_ip}\n' https://kiproo.dev/
+          http_code="$(curl -sS -L --max-time 20 -o /tmp/wordsmith-custom-domain.html -w '%{http_code}' https://kiproo.dev/)"
+          echo "kiproo.dev HTTP: $http_code"
+          if [ "$http_code" = "200" ] && [ -n "$zone_id" ] && [ "$zone_status" = "active" ]; then
+            domain_status="reachable"
+          else
+            echo "::warning::The custom domain is not verified. The Cloudflare Pages production URL remains the live address."
+          fi
           if [ -f /tmp/wordsmith-custom-domain.html ]; then
             grep -o '<title>[^<]*</title>' /tmp/wordsmith-custom-domain.html | head -n 1 || true
-            grep -oE 'assets/[^"]+[.]js' /tmp/wordsmith-custom-domain.html | head -n 1 || true
           fi
-          echo "Custom-domain diagnostics completed; this step does not modify DNS or domain settings."
+          echo "Custom-domain diagnostics are read-only; no DNS records or domain settings are changed."
+          echo "- Custom domain kiproo.dev: **$domain_status**. Production Pages URL: https://kiproo.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish deployment result summary
         if: always()
         env:
