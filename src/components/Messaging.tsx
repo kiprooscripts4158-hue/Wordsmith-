@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Check, CheckCheck, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X, Archive, Pin, BellOff, Trash2 } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void};
+type Props={userId:string|null;client:SupabaseClient|null;onSignIn:()=>void;onUnreadChange?:(count:number)=>void};
 type Profile={user_id:string;name:string;photo:string|null;bio?:string};
 type Work={work_id:string;title:string;author:string;category:string;cover:string|null;summary?:string};
 type Conversation={id:string;kind:'direct'|'group';title:string;description:string;created_by:string;book_work_id:string|null;updated_at:string;people:Profile[];myReadAt:string|null;last?:{body:string;created_at:string;sender_id:string;book_work_id:string|null}};
 type Message={id:string;conversation_id:string;sender_id:string;body:string;book_work_id:string|null;created_at:string;edited_at:string|null};
 const initials=(s:string)=>s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
 const stamp=(v:string)=>{const d=new Date(v);return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});};
-export default function Messaging({userId,client,onSignIn}:Props){
+export default function Messaging({userId,client,onSignIn,onUnreadChange}:Props){
  const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState<string|null>(null),[messages,setMessages]=useState<Message[]>([]);
  const [profiles,setProfiles]=useState<Profile[]>([]),[works,setWorks]=useState<Work[]>([]);
  const [draft,setDraft]=useState(''),[search,setSearch]=useState(''),[peopleSearch,setPeopleSearch]=useState(''),[bookSearch,setBookSearch]=useState('');
@@ -27,13 +27,13 @@ export default function Messaging({userId,client,onSignIn}:Props){
  };
  const selected=items.find(x=>x.id===active)??null;
  const loadInbox=useCallback(async()=>{
-  if(!client||!userId){setItems([]);setLoading(false);return;}
+  if(!client||!userId){setItems([]);onUnreadChange?.(0);setLoading(false);return;}
   setLoading(true);setError('');
   try{
    const {data:members,error:memberError}=await client.from('dm_participants').select('conversation_id').eq('user_id',userId);
    if(memberError)throw memberError;
    const ids=(members??[]).map((x:any)=>x.conversation_id);
-   if(!ids.length){setItems([]);setLoading(false);return;}
+   if(!ids.length){setItems([]);onUnreadChange?.(0);setLoading(false);return;}
    const [{data:convs,error:convError},{data:allMembers,error:peopleError},{data:recent,error:msgError}]=await Promise.all([
     client.from('dm_conversations').select('*').in('id',ids).order('updated_at',{ascending:false}),
     client.from('dm_participants').select('conversation_id,user_id,role,last_read_at').in('conversation_id',ids),
@@ -46,9 +46,10 @@ export default function Messaging({userId,client,onSignIn}:Props){
    const profileMap=new Map((people??[]).map((p:any)=>[p.user_id,p]));
    const mapped=(convs??[]).map((c:any)=>({...c,people:(allMembers??[]).filter((m:any)=>m.conversation_id===c.id).map((m:any)=>profileMap.get(m.user_id)).filter(Boolean),myReadAt:(allMembers??[]).find((m:any)=>m.conversation_id===c.id&&m.user_id===userId)?.last_read_at??null,last:(recent??[]).find((m:any)=>m.conversation_id===c.id)})) as Conversation[];
    setItems(mapped);
+   onUnreadChange?.(mapped.filter(isUnread).length);
   }catch(e){setError(e instanceof Error?e.message:'Your conversations could not be loaded. Try again.');}
   finally{setLoading(false);}
- },[client,userId]);
+ },[client,userId,onUnreadChange]);
  useEffect(()=>{void loadInbox();},[loadInbox]);
  useEffect(()=>{
   if(!client||!active)return;
@@ -59,8 +60,8 @@ export default function Messaging({userId,client,onSignIn}:Props){
   if(!client)return;
   const {data,error}=await client.from('dm_messages').select('*').eq('conversation_id',id).order('created_at',{ascending:true}).limit(300);
   if(error){setError(error.message);return;}setMessages((data??[]) as Message[]);
-  if(userId)await client.from('dm_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',userId);
- },[client,userId]);
+  if(userId){await client.from('dm_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',userId);void loadInbox();}
+ },[client,userId,loadInbox]);
  useEffect(()=>{if(active)void loadMessages(active);else setMessages([]);},[active,loadMessages]);
  useEffect(()=>{
   if(!client||!peopleSearch.trim()||peopleSearch.trim().length<2){setProfiles([]);return;}
