@@ -1,21 +1,21 @@
-.new-year-greeting{position:relative;isolation:isolate;display:block;overflow:hidden;padding:clamp(28px,4vw,48px) clamp(20px,6vw,76px);color:#f3ead8;background:radial-gradient(ellipse at 50% -42%,#9b754b55 0,transparent 62%),linear-gradient(115deg,#10110f 0%,#211d16 48%,#10110f 100%);border-top:1px solid #9b794d;border-bottom:1px solid #9b794d;box-shadow:inset 0 1px #e4c78a1c}
-.new-year-greeting:before,.new-year-greeting:after{content:"";position:absolute;z-index:-1;width:290px;height:290px;border:1px solid #c5a16a40;border-radius:50%;top:50%;transform:translateY(-50%);pointer-events:none}
-.new-year-greeting:before{left:-176px;box-shadow:0 0 0 16px #c5a16a0b,0 0 0 34px #c5a16a08}
-.new-year-greeting:after{right:-176px;box-shadow:0 0 0 16px #c5a16a0b,0 0 0 34px #c5a16a08}
-.new-year-greeting__frame{position:relative;width:min(100%,1040px);margin:0 auto}
-.new-year-greeting__masthead{display:flex;justify-content:space-between;gap:18px;padding-bottom:13px;border-bottom:1px solid #b99a694d;color:#c6a875;font-size:9px;font-weight:700;letter-spacing:2.2px}
-.new-year-greeting__content{max-width:900px;margin:25px auto 0}
-.new-year-greeting__kicker{margin:0 0 8px!important;color:#c7a36b!important;font-size:9px!important;font-weight:700;letter-spacing:3px;text-transform:uppercase}
-.new-year-greeting h2{margin:0 0 20px;color:#f7edda;font:500 clamp(30px,4.4vw,46px)/1.12 'Playfair Display',Georgia,serif;letter-spacing:-.8px}
-.new-year-greeting h2 em{color:#d8b779;font-style:normal}
-.new-year-greeting__content>p{max-width:850px;margin:0 0 15px;color:#d8cebd;font-size:clamp(13px,1.2vw,14px);line-height:1.9;letter-spacing:.01em}
-.new-year-greeting__content .new-year-greeting__signoff{margin:22px 0 0;padding-top:15px;border-top:1px solid #b99a694d;color:#c6a875;font-family:'Playfair Display',Georgia,serif;font-size:17px;font-style:italic}
+.new-year-greeting{position:fixed;inset:0;z-index:2147483000;isolation:isolate;display:grid;place-items:center;box-sizing:border-box;width:100%;height:100vh;height:100svh;min-height:0;overflow:hidden;padding:clamp(12px,2.5vh,28px) clamp(16px,4vw,54px);color:#f3ead8;background:radial-gradient(ellipse at 50% -18%,#a17b4c55 0,transparent 58%),radial-gradient(ellipse at 50% 120%,#9a713b20 0,transparent 55%),linear-gradient(115deg,#10110f 0%,#211d16 48%,#10110f 100%);border:0;box-shadow:inset 0 0 0 1px #b99a6966,inset 0 0 0 7px #b99a6912}
+.new-year-greeting:before,.new-year-greeting:after{content:"";position:absolute;z-index:-1;width:min(42vw,390px);aspect-ratio:1;border:1px solid #c5a16a38;border-radius:50%;top:50%;transform:translateY(-50%);pointer-events:none}
+.new-year-greeting:before{left:-24vw;box-shadow:0 0 0 15px #c5a16a0b,0 0 0 34px #c5a16a08,0 0 0 55px #c5a16a06}
+.new-year-greeting:after{right:-24vw;box-shadow:0 0 0 15px #c5a16a0b,0 0 0 34px #c5a16a08,0 0 0 55px #c5a16a06}
+.new-year-greeting__frame{position:relative;z-index:1;width:min(100%,920px);max-height:100%;margin:0 auto;display:flex;flex-direction:column;justify-content:center}
+.new-year-greeting__stars{position:absolute;top:clamp(10px,2vh,22px);left:0;right:0;text-align:center;color:#d8b775;font-size:clamp(12px,1.7vw,19px);letter-spacing:clamp(5px,2vw,20px);text-shadow:0 0 14px #e5c17c66;pointer-events:none}
+.new-year-greeting__masthead{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:0 0 10px;border-bottom:1px solid #b99a6960;color:#c6a875;font-size:9px;font-weight:700;letter-spacing:2px}
+.new-year-greeting__content{max-width:850px;margin:clamp(10px,2vh,20px) auto 0}
+.new-year-greeting__kicker{margin:0 0 4px!important;color:#c7a36b!important;font-size:8px!important;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+.new-year-greeting h1{margin:0 0 clamp(8px,1.5vh,15px);color:#f7edda;font:500 clamp(29px,4.3vw,46px)/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.8px;text-align:center}
+.new-year-greeting h1 em{color:#d8b779;font-style:normal}
+.new-year-greeting__content>p{max-width:840px;margin:0 auto clamp(7px,1.25vh,13px);color:#d8cebd;font-size:clamp(11px,.98vw,13px);line-height:1.58;letter-spacing:.005em;text-align:left}
+.new-year-greeting__content .new-year-greeting__intro{color:#e7ddcc}
+.new-year-greeting__content .new-year-greeting__readers:before,.new-year-greeting__content .new-year-greeting__writers:before{display:inline-block;margin-right:7px;color:#d6b477;font-size:11px;content:"✦"}
+.new-year-greeting__content .new-year-greeting__signoff{margin:clamp(7px,1.4vh,14px) 0 0;padding-top:8px;border-top:1px solid #b99a694d;color:#c6a875;font-family:'Playfair Display',Georgia,serif;font-size:15px;font-style:italic;text-align:center}
 .new-year-greeting__signoff strong{margin-left:5px;color:#f3e6ce;font-style:normal;font-weight:600}
-.new-year-greeting__ornament{position:absolute;color:#d8b775;text-shadow:0 0 14px #e5c17c66;pointer-events:none}
-.new-year-greeting__ornament--left{top:34px;left:3%;font-size:25px}
-.new-year-greeting__ornament--right{right:4%;bottom:36px;font-size:28px}
-.new-year-greeting__close{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:44px;height:44px;border:1px solid #d5bb8a66;border-radius:50%;background:#ffffff0a;color:#f0dfc0;cursor:pointer;transition:background .18s ease,border-color .18s ease}
-.new-year-greeting__close:hover{background:#ffffff18;border-color:#d5bb8a}
-.new-year-greeting__close:focus-visible{outline:2px solid #e4c78a;outline-offset:3px}
-@media(max-width:650px){.new-year-greeting{padding:26px 20px 30px}.new-year-greeting__masthead{padding-right:42px;flex-direction:column;gap:5px;font-size:8px;letter-spacing:1.7px}.new-year-greeting__content{margin-top:22px}.new-year-greeting h2{font-size:32px;margin-bottom:15px}.new-year-greeting__content>p{font-size:13px;line-height:1.8;margin-bottom:13px}.new-year-greeting__ornament--left{top:15px;left:auto;right:24px;font-size:17px}.new-year-greeting__ornament--right{right:15px;bottom:18px;font-size:18px}.new-year-greeting__close{top:12px;right:12px;width:40px;height:40px}}
-@media(prefers-reduced-motion:reduce){.new-year-greeting__close{transition:none}}
+.new-year-greeting__footer{position:absolute;bottom:clamp(9px,1.7vh,18px);left:0;right:0;color:#a98a5e;font-size:8px;font-weight:700;letter-spacing:3px;text-align:center}
+@media(max-width:650px){.new-year-greeting{padding:clamp(30px,5vh,42px) 19px clamp(27px,4.5vh,38px)}.new-year-greeting__frame{width:100%}.new-year-greeting__masthead{align-items:flex-start;flex-direction:column;gap:4px;padding-bottom:7px;font-size:7px;letter-spacing:1.5px}.new-year-greeting__content{margin-top:clamp(8px,1.3vh,12px)}.new-year-greeting__kicker{font-size:7px!important;letter-spacing:2.4px}.new-year-greeting h1{font-size:clamp(26px,8vw,33px);margin-bottom:clamp(7px,1.1vh,10px)}.new-year-greeting__content>p{font-size:clamp(9.4px,2.8vw,11.2px);line-height:1.43;margin-bottom:clamp(5px,.9vh,8px)}.new-year-greeting__content .new-year-greeting__signoff{font-size:13px;margin-top:7px;padding-top:6px}.new-year-greeting__stars{top:9px;font-size:12px;letter-spacing:8px}.new-year-greeting__footer{bottom:8px;font-size:7px;letter-spacing:2px}}
+@media(max-height:700px){.new-year-greeting{padding-top:22px;padding-bottom:22px}.new-year-greeting__content{margin-top:7px}.new-year-greeting h1{font-size:clamp(24px,4vw,34px);margin-bottom:6px}.new-year-greeting__content>p{font-size:clamp(9px,.95vw,11px);line-height:1.34;margin-bottom:5px}.new-year-greeting__content .new-year-greeting__signoff{margin-top:5px;padding-top:5px}.new-year-greeting__footer{bottom:5px}}
+@media(max-width:380px){.new-year-greeting{padding-left:15px;padding-right:15px}.new-year-greeting__content>p{font-size:9.3px;line-height:1.38}}
+@media(prefers-reduced-motion:reduce){.new-year-greeting{scroll-behavior:auto}}
