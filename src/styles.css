@@ -2735,3 +2735,10 @@ body{background:var(--ws-night)}
 .wordsmith-confirm-delete{border:1px solid #b28a69;background:#9b5144;color:#fff8ed}
 .wordsmith-confirm-actions button:focus-visible{outline:2px solid #d7b982;outline-offset:3px}
 @media(max-width:480px){.wordsmith-confirm-dialog{padding:23px 19px}.wordsmith-confirm-actions{display:grid;grid-template-columns:1fr}.wordsmith-confirm-actions button{width:100%}}
+
+
+/* Submission history retrieval failures must not look like empty timelines. */
+.submission-history-error{margin:12px 0;padding:12px 14px;border-left:3px solid #9b7445;background:#f2eee5;color:#5f5547;font:12px/1.65 'DM Sans',sans-serif}
+:root[data-theme="dark"] .submission-history-error{background:#292b24;color:#e5d9c4;border-color:#c29a61}
+.continue-reading-error{padding:18px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-panel)}
+.continue-reading-error>p{margin:12px 0 0;color:var(--ws-muted);font-size:13px;line-height:1.65}
