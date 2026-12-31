@@ -18,6 +18,7 @@ const css = readFileSync('src/styles.css', 'utf8');
 const mixedGenreMigration = readFileSync('supabase/migrations/20261224141039_mixed_genre_collections.sql', 'utf8');
 const publishedEditMigration = readFileSync('supabase/migrations/20261225032253_allow_authors_to_edit_published_works.sql', 'utf8');
 const revisionMigration = readFileSync('supabase/migrations/20261225032330_snapshot_every_published_content_revision.sql', 'utf8');
+const publishedDeleteMigration = readFileSync('supabase/migrations/20261231190000_allow_writers_to_delete_published_works.sql', 'utf8');
 
 const dashboardStart = app.indexOf('<section id="dashboard"');
 const studioHub = app.indexOf("{portal==='studio'&&writeView==='hub'&&<section className=\"destination-hub section\">");
@@ -67,6 +68,7 @@ const checks = [
   ['My manuscripts destination remains available', app.includes('<strong>My manuscripts</strong>')],
   ['Submission tracking destination remains available', app.includes('<strong>Submissions</strong>')],
   ['Writers can open and edit published manuscripts', app.includes("const openEdit=(w:Work)=>{setEditor({...w,series_new_title:''") && app.includes("w.status==='published'?'Edit published work':'Edit'") && !app.includes('Published edition · editing locked')],
+  ['Writers can permanently delete their own published editions from the manuscript desk with a clear confirmation', app.includes("const isPublished=work.status==='published'") && app.includes("'Delete published work':'Delete manuscript'") && app.includes(".delete().eq('id',work.id).eq('writer_id',uid).select('id').maybeSingle()") && publishedDeleteMigration.includes('CREATE POLICY delete_own_works') && publishedDeleteMigration.includes('OLD.writer_id IS DISTINCT FROM (SELECT auth.uid())')],
   ['Saving a published revision preserves status, checks the updated row and verifies the public edition sync', app.includes("isPublishedEdit?'published':submit?") && app.includes(".select('id,status,version').maybeSingle()") && app.includes("from('published_works').select('work_id,title,category,author,summary,body,cover,series_id,part_number')") && app.includes('Published work updated. Your changes are now live in the public library.') && publishedEditMigration.includes('private.sync_published_work')],
   ['Published edits do not offer a misleading resubmission action', app.includes("editor.status!=='published'&&<button className=\"primary\"")],
   ['Published-edit database migration is tracked in source control', publishedEditMigration.includes('private.sync_published_work') && publishedEditMigration.includes("new.status := 'published'")],
