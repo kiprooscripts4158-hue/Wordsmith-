@@ -63,6 +63,7 @@ export default function LaunchEdition({ onRead, onWrite }: Props) {
 
       <div className="launch-hero">
         <div className="launch-hero-copy">
+          <p className="launch-issue-label">IT'S NEW YEAR'S EVE</p>
           <p className="launch-kicker"><span className="launch-kicker-rule"/> THE 2027 OPENING EDITION</p>
           <p className="launch-issue-label">01 JANUARY 2027 <span>·</span> EAST AFRICAN TIME</p>
           <h1 id="launch-title">WORD<br/><em>SMITH.</em></h1>
