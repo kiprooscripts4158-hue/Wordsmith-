@@ -212,6 +212,14 @@ assert.match(creativeStudio,/Draft backed up on this device/, 'new-section edito
 assert.match(creativeStudio,/localStorage\\.removeItem\\(key\\)/, 'clearing the new-section editor removes stale recovery text');
 assert.match(creativeStudio,/focusMode==='edit'\\?editDraftStatus:newDraftStatus/, 'new-section backup status is visible while writing');
 assert.doesNotMatch(creativeStudio,/window\\.confirm\\(/, 'Studio recovery does not use browser-native confirmation prompts');
+const screenplayProduction = readFileSync('src/components/ScreenplayProductionWorkspace.tsx','utf8');
+assert.match(creativeStudio,/import ScreenplayProductionWorkspace from '\.\/ScreenplayProductionWorkspace'/, 'film projects load the dedicated screenplay production workspace');
+assert.match(creativeStudio,/<ScreenplayProductionWorkspace project=\{selected\}/, 'the production workspace is mounted only inside an active film project');
+assert.match(screenplayProduction,/from\('studio_project_assets'\)/, 'production records use the existing private project-assets table');
+assert.match(screenplayProduction,/role="alertdialog"/, 'production-item deletion uses a Wordsmith confirmation dialog');
+assert.doesNotMatch(screenplayProduction,/window\\.confirm\\(/, 'production-item deletion does not use browser-native confirmation');
+assert.match(screenplayProduction,/loadError/, 'production workspace retrieval failures have a visible recoverable state');
+
 
 assert.match(appNav,/const \\[submissionEventsError,setSubmissionEventsError\\]=useState\\(''\\)/, 'submission history retrieval failures have a separate state');
 assert.match(appNav,/submissionEventsError\\?\s*<p className="submission-history-error" role="alert">/, 'submission history failures are not shown as an empty timeline');
