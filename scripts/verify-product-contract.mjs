@@ -37,9 +37,12 @@ assert.ok(mobileNav.indexOf('<span>Read</span>')<mobileNav.indexOf('<span>Messag
 assert.ok(mobileNav.includes('<span>Editorial</span>')&&mobileNav.includes('<span>Beta</span>'), 'Editorial and Beta are visible in the mobile navigation row');
 assert.match(mobileNav,/unreadMessageCount>0/, 'Messages shows the unread-conversation badge in the mobile navigation');
 const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
-assert.match(appNav,/const \\[unreadMessageCount,setUnreadMessageCount\\]=useState\\(0\\)/, 'the app owns a separate unread conversation count for Messages');
-assert.match(messagingSource,/onUnreadChange\\?\\.\\(mapped\\.filter\\(isUnread\\)\\.length\\)/, 'Messages reports unread conversations from each member read timestamp');
-assert.match(appNav,/onUnreadChange=\\{setUnreadMessageCount\\}/, 'the unread conversation count is wired to the mobile navigation');
+assert.match(appNav,/const \[unreadMessageCount,setUnreadMessageCount\]=useState\(0\)/, 'the app owns a separate unread conversation count for Messages');
+assert.match(messagingSource,/onUnreadChange\?\.\(mapped\.filter\(isUnread\)\.length\)/, 'Messages reports unread conversations from each member read timestamp');
+assert.match(appNav,/onUnreadChange=\{setUnreadMessageCount\}/, 'the unread conversation count is wired to the mobile navigation');
+assert.match(messagingSource,/role="alertdialog"/, 'inbox removal uses a Wordsmith-branded confirmation');
+assert.doesNotMatch(messagingSource,/window\.confirm\(/, 'inbox removal does not use browser-native confirmation');
+
 
 assert.match(finalMobileNavRule,/flex-wrap:nowrap!important/, 'mobile navigation stays on one row');
 assert.match(finalMobileNavRule,/overflow-x:auto!important/, 'all destinations remain reachable through horizontal scrolling on narrow screens');
