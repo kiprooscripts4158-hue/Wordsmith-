@@ -253,6 +253,18 @@ assert.match(communityStyles, /\.portal-messages \.dm-app\{width:100%;max-width:
 assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(100dvh - 190px\)/, 'Community destinations occupy the available viewport height');
 
 const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
+const confirmationDialogSource = readFileSync('src/components/WordsmithConfirmDialog.tsx','utf8');
+const betaReadingSource = readFileSync('src/components/BetaReading.tsx','utf8');
+const forbiddenPanelSource = readFileSync('src/components/ForbiddenPanel.tsx','utf8');
+const magazineSource = readFileSync('src/components/Magazine.tsx','utf8');
+const collectionSource = readFileSync('src/components/PublishedWorkCollection.tsx','utf8');
+assert.match(confirmationDialogSource,/role="alertdialog"/, 'shared Wordsmith confirmation dialog is accessible');
+assert.match(confirmationDialogSource,/aria-modal="true"/, 'shared Wordsmith confirmation dialog is modal to assistive technology');
+for (const [label,source] of [['Beta Reading',betaReadingSource],['owner promotion panel',forbiddenPanelSource],['Magazine',magazineSource],['published-work collection',collectionSource]]) {
+ assert.match(source,/WordsmithConfirmDialog/, label+' uses the branded confirmation dialog');
+ assert.doesNotMatch(source,/window\.confirm\(/, label+' does not use browser-native confirmation');
+}
+
 assert.match(messagingSource,/onUnreadChange\?\.\(mapped\.filter\(isUnread\)\.length\)/, 'Messages reports unread conversations from each member read timestamp');
 assert.match(app,/hidden=\{portal!=='messages'\}/, 'the Messages workspace stays mounted while other portals are active');
 assert.match(messagingSource,/table:'dm_messages'/, 'unread conversation counts refresh from realtime message events');
