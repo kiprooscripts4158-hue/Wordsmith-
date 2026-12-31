@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const app = readFileSync('src/App.tsx', 'utf8');
+const component = readFileSync('src/components/LaunchEdition.tsx', 'utf8');
+const styles = readFileSync('src/launch-edition.css', 'utf8');
+const docs = readFileSync('docs/ISSUE-01-LAUNCH-PACK.md', 'utf8');
+
+assert.match(app, /import LaunchEdition from '\.\/components\/LaunchEdition'/);
+assert.match(app, /portal==='home'&&<LaunchEdition onRead=/);
+assert.match(app, /<NewYearGreeting\/><section id="library"/, 'New Year banner remains directly above the collection');
+assert.match(component, /Africa does not need permission to publish/);
+assert.match(component, /Issue No\. 01|ISSUE NO\. 01/);
+assert.match(component, /2027-01-01T00:00:00\+03:00/);
+assert.match(component, /setInterval\(\(\) => setNow\(Date\.now\(\)\), 1000\)/);
+assert.match(component, /onClick=\{onRead\}/);
+assert.match(component, /onClick=\{onWrite\}/);
+assert.match(component, /onClick=\{onCommunity\}/);
+assert.match(component, /THE COURTROOM/);
+assert.match(component, /THE PROSECUTION/);
+assert.match(component, /THE DEFENCE/);
+assert.match(component, /The Uninvited/);
+assert.match(component, /Ex nihilo, nihil fit/);
+assert.match(component, /navigator\.clipboard/);
+assert.match(component, /shareNavigator\.share/);
+assert.match(component, /will open in stages/);
+assert.match(styles, /\.launch-edition/);
+assert.match(styles, /@media\(max-width:620px\)/);
+assert.match(docs, /First Line Wars/);
+assert.match(docs, /Pen Duels/);
+assert.match(docs, /The Rejected Shelf/);
+assert.match(docs, /Masked Week/);
+assert.match(docs, /Jan 30/);
+assert.match(docs, /fake poll/);
+assert.doesNotMatch(component, /\.from\(['"](?:works|published_works|community_posts|dm_messages)/, 'launch editorial does not write to existing user data tables');
+console.log('PASS: Issue No. 1 homepage, EAT countdown, Courtroom, writing challenge, native sharing, staged feature disclosure and launch pack.');
