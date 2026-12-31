@@ -254,6 +254,11 @@ assert.match(communityStyles, /\.community-workspace\{[\s\S]*?min-height:calc\(1
 
 const messagingSource = readFileSync('src/components/Messaging.tsx','utf8');
 assert.match(messagingSource,/onUnreadChange\?\.\(mapped\.filter\(isUnread\)\.length\)/, 'Messages reports unread conversations from each member read timestamp');
+assert.match(app,/hidden=\{portal!=='messages'\}/, 'the Messages workspace stays mounted while other portals are active');
+assert.match(messagingSource,/table:'dm_messages'/, 'unread conversation counts refresh from realtime message events');
+assert.match(messagingSource,/table:'dm_participants',filter:'user_id=eq.'\+userId/, 'unread conversation counts refresh when the member read timestamp changes');
+assert.match(messagingSource,/if\(active&&!hidden\)void loadMessages\(active\)/, 'hidden conversations are not silently marked as read');
+
 assert.match(messagingSource,/role="alertdialog"/, 'inbox removal uses a Wordsmith-branded confirmation');
 assert.doesNotMatch(messagingSource,/window\.confirm\(/, 'inbox removal does not use browser-native confirmation');
 assert.match(messagingSource, /dm-bulk-toolbar/, 'DM supports multi-select bulk actions');
