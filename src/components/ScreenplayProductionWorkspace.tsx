@@ -6,18 +6,18 @@ type Project = { id:string; title:string; description:string; owner_id:string };
 type Part = { id:string; sequence:number; title:string; body:string };
 type AssetType = 'beat'|'character'|'location'|'breakdown'|'shot'|'storyboard'|'schedule'|'budget'|'crew'|'research';
 type RecordItem = { id:string; project_id:string; created_by:string; asset_type:AssetType; title:string; details:string; sort_order:number; created_at:string; updated_at:string };
-const sections:{id:string;label:string;type:AssetType;hint:string;icon:any}[]=[
- {id:'overview',label:'Overview',type:'research',hint:'Production snapshot',icon:Activity},
- {id:'story',label:'Story',type:'beat',hint:'Acts, beats and story structure',icon:BookOpen},
- {id:'characters',label:'Characters',type:'character',hint:'Cast of characters and arcs',icon:Users},
- {id:'locations',label:'Locations',type:'location',hint:'Sets, places and location notes',icon:MapPin},
- {id:'breakdown',label:'Breakdown',type:'breakdown',hint:'Props, wardrobe, vehicles, VFX and scene needs',icon:ClipboardList},
- {id:'shots',label:'Shot list',type:'shot',hint:'Camera coverage and shot planning',icon:Camera},
- {id:'storyboard',label:'Storyboard',type:'storyboard',hint:'Visual panels and sequence notes',icon:Layers3},
- {id:'schedule',label:'Schedule',type:'schedule',hint:'Shoot days and scene scheduling',icon:CalendarDays},
- {id:'budget',label:'Budget',type:'budget',hint:'Estimated and actual production costs',icon:Coins},
- {id:'crew',label:'Cast & crew',type:'crew',hint:'People and production departments',icon:Users},
- {id:'research',label:'Research',type:'research',hint:'Sources, references and continuity',icon:Search}
+const sections:{id:string;label:string;singular:string;type:AssetType;hint:string;icon:any}[]=[
+ {id:'overview',label:'Overview',singular:'overview',type:'research',hint:'Production snapshot',icon:Activity},
+ {id:'story',label:'Story',singular:'story beat',type:'beat',hint:'Acts, beats and story structure',icon:BookOpen},
+ {id:'characters',label:'Characters',singular:'character',type:'character',hint:'Cast of characters and arcs',icon:Users},
+ {id:'locations',label:'Locations',singular:'location',type:'location',hint:'Sets, places and location notes',icon:MapPin},
+ {id:'breakdown',label:'Breakdown',singular:'breakdown item',type:'breakdown',hint:'Props, wardrobe, vehicles, VFX and scene needs',icon:ClipboardList},
+ {id:'shots',label:'Shot list',singular:'shot',type:'shot',hint:'Camera coverage and shot planning',icon:Camera},
+ {id:'storyboard',label:'Storyboard',singular:'storyboard panel',type:'storyboard',hint:'Visual panels and sequence notes',icon:Layers3},
+ {id:'schedule',label:'Schedule',singular:'shoot-day entry',type:'schedule',hint:'Shoot days and scene scheduling',icon:CalendarDays},
+ {id:'budget',label:'Budget',singular:'budget line',type:'budget',hint:'Estimated and actual production costs',icon:Coins},
+ {id:'crew',label:'Cast & crew',singular:'crew record',type:'crew',hint:'People and production departments',icon:Users},
+ {id:'research',label:'Research',singular:'research note',type:'research',hint:'Sources, references and continuity',icon:Search}
 ];
 const prompts:Record<AssetType,string>={
  beat:'Act, sequence, story beat, page range and what changes in this moment.',
@@ -54,7 +54,7 @@ export default function ScreenplayProductionWorkspace({project,parts,userId,noti
   }catch(error){const message=error instanceof Error?error.message:'Production records could not load.';setLoadError(message);notify('Production workspace could not load: '+message);}
   finally{setLoading(false);}
  },[project.id,notify]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{setRecords([]);setActive('overview');setEditing(null);setTitle('');setDetails('');void load();},[project.id,load]);
  const rows=useMemo(()=>records.filter(r=>r.asset_type===section.type&&(!query.trim()||(r.title+' '+r.details).toLowerCase().includes(query.toLowerCase()))),[records,section.type,query]);
  const counts=useMemo(()=>Object.fromEntries(sections.map(s=>[s.id,records.filter(r=>r.asset_type===s.type).length])),[records]);
  const save=async()=>{
@@ -97,7 +97,7 @@ export default function ScreenplayProductionWorkspace({project,parts,userId,noti
   </div>:<div className="screenplay-production-workarea">
    <div className="screenplay-production-sectionhead"><div><span className="eyebrow">PRODUCTION TOOL</span><h4>{section.label}</h4><p>{section.hint}. These records are saved to this project and shared only with its authorised members.</p></div><div className="screenplay-production-actions"><input aria-label={'Search '+section.label} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search saved items"/><button type="button" onClick={()=>{setEditing(null);setTitle('');setDetails('');}}><Plus size={15}/> Add item</button></div></div>
    <div className="screenplay-production-columns"><div className="screenplay-production-list">{loading?<p role="status">Loading project records…</p>:loadError?<p role="alert">The saved records are unavailable. Use Retry above to load them again.</p>:rows.length?rows.map(item=><article key={item.id} className={editing?.id===item.id?'selected':''}><button className="screenplay-production-record" type="button" onClick={()=>edit(item)}><b>{item.title}</b><small>{new Date(item.updated_at||item.created_at).toLocaleDateString()}</small><p>{item.details.length>180?item.details.slice(0,180)+'…':item.details||'No details yet.'}</p></button><button className="screenplay-production-delete" type="button" title="Delete item" onClick={()=>void remove(item)}><Trash2 size={14}/></button></article>):<div className="screenplay-production-empty"><Film size={26}/><b>No {section.label.toLowerCase()} yet</b><p>{section.hint}. Add your first item to start building this part of the production.</p></div>}</div>
-    <form className="screenplay-production-form" onSubmit={e=>{e.preventDefault();void save();}}><div className="screenplay-production-formhead"><div><b>{editing?'Edit item':'New '+section.label.slice(0,-1)}</b><small>Saved in this project</small></div>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('');setDetails('');}} aria-label="Close editor"><X size={16}/></button>}</div><label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder={section.id==='shots'?'e.g. CU - Silvester at the door':section.id==='storyboard'?'e.g. Opening sequence, panel 1':'Give this item a clear title'} required/></label><label>Details<textarea value={details} onChange={e=>setDetails(e.target.value)} rows={9} maxLength={12000} placeholder={prompts[section.type]}/></label><small className="screenplay-production-tip">{prompts[section.type]}</small><button className="primary" type="submit" disabled={busy||!title.trim()}><Save size={15}/>{busy?'Saving…':editing?'Save changes':'Save item'}</button></form>
+    <form className="screenplay-production-form" onSubmit={e=>{e.preventDefault();void save();}}><div className="screenplay-production-formhead"><div><b>{editing?'Edit item':'New '+section.singular}</b><small>Saved in this project</small></div>{editing&&<button type="button" onClick={()=>{setEditing(null);setTitle('');setDetails('');}} aria-label="Close editor"><X size={16}/></button>}</div><label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder={section.id==='shots'?'e.g. CU - Silvester at the door':section.id==='storyboard'?'e.g. Opening sequence, panel 1':'Give this item a clear title'} required/></label><label>Details<textarea value={details} onChange={e=>setDetails(e.target.value)} rows={9} maxLength={12000} placeholder={prompts[section.type]}/></label><small className="screenplay-production-tip">{prompts[section.type]}</small><button className="primary" type="submit" disabled={busy||!title.trim()}><Save size={15}/>{busy?'Saving…':editing?'Save changes':'Save item'}</button></form>
    </div>
   </div>}
   <footer className="screenplay-production-footer"><span><Clapperboard size={14}/> WORDSMITH FILM STUDIO</span><small>Project data is stored in your private WORDSMITH workspace. Export and advanced production automation can be added as the workflow grows.</small></footer>
