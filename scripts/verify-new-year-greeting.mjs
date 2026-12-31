@@ -15,7 +15,7 @@ assert.match(component, /Explore Wordsmith/);
 assert.match(component, /setExplored\(true\)/);
 assert.match(component, /Readers, join Wordsmith/);
 assert.match(component, /Writers, bring your poems/);
-assert.match(component, /Kiprotich Aron's Digispace/);
+assert.match(component, /literature Digispace where writers meet readers, criticism, and opportunities/);
 assert.match(component, /Ex nihilo, nihil fit/);
 assert.match(component, /is my mantra/);
 assert.match(component, /new-year-banner/);
@@ -32,4 +32,5 @@ assert.doesNotMatch(app, /<NewYearGreeting\s*\/>\s*\n\s*\{isOwner/, 'the greetin
 assert.equal(manifest.theme_color, '#11120f');
 assert.equal(manifest.background_color, '#11120f');
 
-console.log('PASS: welcome escape, persistent collection invitation, reader/writer invitation, creator identity, mantra, date window and conditional scroll lock.');
+assert.doesNotMatch(component, /Kiprotich Aron's Digispace/);
+console.log('PASS: welcome escape, persistent collection invitation, reader/writer invitation, Digispace description, mantra, date window and conditional scroll lock.');

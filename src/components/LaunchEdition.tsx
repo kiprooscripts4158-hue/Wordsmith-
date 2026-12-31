@@ -33,7 +33,7 @@ export default function LaunchEdition({ onRead, onWrite, onCommunity }: Props) {
   }, [now]);
 
   const shareManifesto = async () => {
-    const text = 'AFRICA DOES NOT NEED PERMISSION TO PUBLISH.\n\nIssue No. 1: The Uninvited. Wordsmith is a literary home for readers and writers. Read without an account. Bring your words. Join the conversation.\n\nEx nihilo, nihil fit.';
+    const text = 'There is no established writing industry in Africa right now. What if we created one from scratch?\n\nWe can build it ourselves, brick by brick. Wordsmith is a literature Digispace where writers meet readers, criticism and opportunities. Join as a reader. Publish as a writer.\n\nEx nihilo, nihil fit.';
     const url = window.location.origin;
     try {
       const shareNavigator = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
@@ -66,8 +66,8 @@ export default function LaunchEdition({ onRead, onWrite, onCommunity }: Props) {
           <p className="launch-kicker"><span className="launch-kicker-rule"/> THE 2027 OPENING EDITION</p>
           <p className="launch-issue-label">ISSUE NO. 01 <span>·</span> 01 JANUARY 2027</p>
           <h1 id="launch-title">THE<br/><em>UNINVITED.</em></h1>
-          <p className="launch-manifesto-line">Africa does not need permission to publish.</p>
-          <p className="launch-deck">A literary arena for ideas that deserve an argument, and a home for the writers who make them. Read freely. Think boldly. Bring your work.</p>
+          <p className="launch-manifesto-line">There is no established writing industry in Africa right now. What if we created one from scratch?</p>
+          <p className="launch-deck">We are bringing you a literature Digispace where writers meet readers, criticism, and opportunities.</p>
           <div className="launch-actions">
             <button type="button" className="launch-button launch-button-primary" onClick={onRead}><BookOpen size={16}/> Enter the reading room <ArrowRight size={16}/></button>
             <button type="button" className="launch-button launch-button-quiet" onClick={onWrite}><Feather size={16}/> Bring your words</button>
@@ -98,19 +98,21 @@ export default function LaunchEdition({ onRead, onWrite, onCommunity }: Props) {
       </div>
 
       <div className="launch-promise" aria-label="What visitors can do on Wordsmith">
-        <div><BookOpen size={17}/><span>READ WITHOUT AN ACCOUNT</span></div>
-        <div><Users size={17}/><span>JOIN AS A READER</span></div>
+        <div><BookOpen size={17}/><span>JOIN AS A READER</span></div>
+        <div><Users size={17}/><span>MEET OTHER READERS</span></div>
         <div><Feather size={17}/><span>PUBLISH AS A WRITER</span></div>
       </div>
 
       <div className="launch-editorial-grid">
         <article className="launch-manifesto" id="launch-manifesto">
           <div className="launch-section-index">01 / THE MANIFESTO</div>
-          <h2>We are not<br/><em>waiting to be invited.</em></h2>
-          <p>For too long, the question has been who will read us, approve us, translate us, fund us or make room for us. Those doors matter. They are not the only doors.</p>
-          <p>We can write for our neighbours, our languages, our cities, our villages, our arguments, our contradictions and the worlds we have not yet imagined. We can read one another seriously. We can disagree without reducing one another.</p>
-          <p>Wordsmith exists to make more room for the work: a place to discover writing, publish ideas, meet readers and keep literature in motion.</p>
-          <div className="launch-signature"><span>EX NIHILO, NIHIL FIT.</span><small>KIPROTICH ARON'S DIGISPACE · BUILT FOR THE LOVE OF LITERATURE</small></div>
+          <h2>We can build it ourselves,<br/><em>brick by brick.</em></h2>
+          <p>It doesn't matter where it begins or who starts it. We can build it ourselves, brick by brick.</p>
+          <p>From words to phrases, sentences to paragraphs, and paragraphs to a complete prose work. From lines to verses, verses to stanzas, and stanzas to a complete poem.</p>
+          <p>From loglines to dialogue, dialogue to scenes, and scenes to a complete screenplay. From ideas to dialogue, dialogue to scenes, and scenes to acts, until we have a complete play.</p>
+          <p>Ask yourselves: where will you take your pieces? Are you waiting for an already established institution?</p>
+          <p>It is 2027. Let's make Wordsmith a reality. Tell a friend to tell a friend.</p>
+          <div className="launch-signature"><span>EX NIHILO, NIHIL FIT.</span><small>WORDSMITH · A LITERATURE DIGISPACE</small></div>
           <button type="button" className="launch-text-action" onClick={() => void shareManifesto()}><Share2 size={15}/> Share the manifesto <ArrowRight size={15}/></button>
           <p className="launch-share-status" aria-live="polite">{shareStatus}</p>
         </article>
@@ -124,7 +126,7 @@ export default function LaunchEdition({ onRead, onWrite, onCommunity }: Props) {
             <div><b>THE PROSECUTION</b><p>Publishing markets, prizes and distribution still influence which stories travel. The pressure to be legible to distant gatekeepers can shape what gets written and celebrated.</p></div>
             <div><b>THE DEFENCE</b><p>African literature is not one audience or one tradition. Its writers already speak to many readers, in many languages and forms. External recognition can be a route, not the measure.</p></div>
           </div>
-          <p className="launch-jury-note">The jury is open. Challenge the argument, not the person. No ethnic attacks, personal targeting or invented evidence.</p>
+          <p className="launch-jury-note">Bring your argument. Challenge the argument, not the person. No ethnic attacks, personal targeting or invented evidence.</p>
           <button type="button" className="launch-card-action" onClick={onCommunity}>Bring your argument <ArrowRight size={16}/></button>
         </article>
 
@@ -153,7 +155,7 @@ export default function LaunchEdition({ onRead, onWrite, onCommunity }: Props) {
 
       <div className="launch-quote-card" aria-label="Shareable Wordsmith launch quote">
         <span>WORDSMITH · ISSUE 001</span>
-        <blockquote>“Africa does not need permission to publish.”</blockquote>
+        <blockquote>“We can build it ourselves, brick by brick.”</blockquote>
         <div><span>THE UNINVITED</span><span>01 JANUARY 2027</span></div>
       </div>
     </section>

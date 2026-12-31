@@ -54,7 +54,7 @@ export default function NewYearGreeting() {
               <h1>Happy New Year <em>2027</em></h1>
               <p className="new-year-greeting__invitation">Readers, join Wordsmith to discover new voices, explore literature, share interpretations and take part in thoughtful conversations.</p>
               <p className="new-year-greeting__invitation">Writers, bring your poems, stories, plays, screenplays and ideas. Give your work a place to meet readers, find conversation and grow.</p>
-              <p className="new-year-greeting__identity">Wordsmith is Kiprotich Aron's Digispace, built for the love of literature.</p>
+              <p className="new-year-greeting__identity">We are bringing you a literature Digispace where writers meet readers, criticism, and opportunities.</p>
               <p className="new-year-greeting__mantra"><em>Ex nihilo, nihil fit.</em> It is my mantra: nothing comes from nothing. What we build begins with what we create.</p>
             </div>
             <div className="new-year-greeting__action">
@@ -69,7 +69,7 @@ export default function NewYearGreeting() {
         <div className="new-year-banner__copy">
           <p className="new-year-banner__eyebrow">WORDSMITH · 2027</p>
           <h2>A place for readers. A home for writers.</h2>
-          <p>Readers, join us to discover new voices and share your thoughts. Writers, bring your poems, stories, plays, screenplays and ideas. Wordsmith is Kiprotich Aron's Digispace, built for the love of literature. <em>Ex nihilo, nihil fit</em> is my mantra.</p>
+          <p>Readers, join us to discover new voices and share your thoughts. Writers, bring your poems, stories, plays, screenplays and ideas. Wordsmith brings writers and readers together through literature, criticism and opportunities. <em>Ex nihilo, nihil fit</em> is my mantra.</p>
         </div>
         <div className="new-year-banner__ornament" aria-hidden="true">✧</div>
       </aside>
