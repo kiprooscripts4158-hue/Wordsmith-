@@ -2742,3 +2742,7 @@ body{background:var(--ws-night)}
 :root[data-theme="dark"] .submission-history-error{background:#292b24;color:#e5d9c4;border-color:#c29a61}
 .continue-reading-error{padding:18px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-panel)}
 .continue-reading-error>p{margin:12px 0 0;color:var(--ws-muted);font-size:13px;line-height:1.65}
+
+.wordsmith-confirm-primary{border:1px solid #b99a64;background:#b99a64;color:#171a15}
+.wordsmith-confirm-primary:hover{background:#d0b27a;border-color:#d0b27a}
+.wordsmith-confirm-mark{font:600 18px 'Playfair Display',serif;color:#e0c89e}
