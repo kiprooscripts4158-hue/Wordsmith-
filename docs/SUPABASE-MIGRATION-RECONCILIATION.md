@@ -4,7 +4,7 @@ Reviewed: 31 December 2026
 
 ## Current state
 
-The live Supabase project reports 65 applied migrations. The active repository migration directory contains 43 migration files after reconciliation. Every active local migration now matches a recorded production migration by name and version.
+The live Supabase project reports 66 applied migrations. The active repository migration directory contains 44 migration files after reconciliation. Every active local migration now matches a recorded production migration by name and version.
 
 Twenty-two older migrations are recorded in production but their original SQL files are not present in the current repository. They are listed below for traceability. Their absence does not mean they are pending: Supabase reports them as already applied.
 
@@ -39,6 +39,7 @@ The missing historical source files were not recreated from guesses. Do not rese
 
 - Six active migration filenames were aligned with their exact production version numbers without changing their SQL.
 - Two idempotent permissions migrations were applied and recorded in production, then added to the repository with matching version numbers.
+- The private `dm_participants` table was added to the Supabase Realtime publication so a member's own read-receipt changes can refresh unread badges across devices. Its existing RLS policy remains in force.
 - The obsolete v1 messaging draft was moved out of the active migration directory. Reapplying it could overwrite later, stricter messaging policies.
 - Two duplicate, pre-production copies of the permissions migrations were archived outside the active migration directory.
 - No tables, user rows, manuscripts, messages or policies were deleted or reset during this reconciliation.
