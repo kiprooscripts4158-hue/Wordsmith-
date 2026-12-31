@@ -14,7 +14,7 @@ type Revision = { id:number; part_id:string; editor_id:string; title:string; bod
 type PrivateRecord = { id:string; kind:string; title:string; body:string; updated_at:string };
 type ProjectInvite = { id:string; project_id:string; invitee_id:string; project_title:string; status:string; created_at:string; invitee_name?:string; invitee_photo?:string };
 type ProfileMatch = { user_id:string; name:string; bio:string; photo:string };
-type StudioConfirmation = {title:string;message:string;confirmLabel:string;destructive?:boolean;onConfirm:()=>Promise<void>|void};
+type StudioConfirmation = {title:string;message:string;confirmLabel:string;destructive?:boolean;onConfirm:()=>Promise<void>|void;onCancel?:()=>void};
 
 function words(value:string){return value.trim()?value.trim().split(/\s+/).length:0;}
 async function extractPdfManuscript(file:File,preserveVerse:boolean):Promise<string>{
@@ -357,7 +357,8 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     title:'Replace the text in this editor?',
     message:'The imported manuscript will replace the text currently in this editor. Your saved version remains unchanged until you save this edit.',
     confirmLabel:'Replace text',
-    onConfirm:()=>processImportedFile(file,target,input)
+    onConfirm:()=>processImportedFile(file,target,input),
+    onCancel:()=>{input.value='';}
    });
    return;
   }
@@ -599,7 +600,7 @@ export default function CreativeStudio({userId,notify}:{userId:string;notify:(me
     <span className="wordsmith-confirm-kicker">PLEASE CONFIRM</span>
     <h2 id="studio-confirm-title">{studioConfirmation.title}</h2>
     <p id="studio-confirm-description">{studioConfirmation.message}</p>
-    <div className="wordsmith-confirm-actions"><button type="button" className="wordsmith-confirm-cancel" onClick={()=>setStudioConfirmation(null)} disabled={studioConfirmationBusy}>Cancel</button><button type="button" className={studioConfirmation.destructive?'wordsmith-confirm-delete':'wordsmith-confirm-primary'} onClick={()=>void runStudioConfirmation()} disabled={studioConfirmationBusy}>{studioConfirmationBusy?'Working…':studioConfirmation.confirmLabel}</button></div>
+    <div className="wordsmith-confirm-actions"><button type="button" className="wordsmith-confirm-cancel" onClick={()=>{studioConfirmation.onCancel?.();setStudioConfirmation(null);}} disabled={studioConfirmationBusy}>Cancel</button><button type="button" className={studioConfirmation.destructive?'wordsmith-confirm-delete':'wordsmith-confirm-primary'} onClick={()=>void runStudioConfirmation()} disabled={studioConfirmationBusy}>{studioConfirmationBusy?'Working…':studioConfirmation.confirmLabel}</button></div>
    </section>
   </div>}
  </section>;
