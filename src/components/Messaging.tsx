@@ -16,8 +16,7 @@ export default function Messaging({userId,client,onSignIn}:Props){
  const [picked,setPicked]=useState<Profile[]>([]),[pickedBook,setPickedBook]=useState<Work|null>(null);
  const [mode,setMode]=useState<'direct'|'group'>('direct'),[groupTitle,setGroupTitle]=useState(''),[groupDescription,setGroupDescription]=useState('');
  const [creating,setCreating]=useState(false),[loading,setLoading]=useState(true),[sending,setSending]=useState(false),[error,setError]=useState(''),[showCreate,setShowCreate]=useState(false),[showBook,setShowBook]=useState(false),[filter,setFilter]=useState<'all'|'groups'|'unread'|'archived'>('all');
- const [selectedIds,setSelectedIds]=useState<string[]>([]),[chatPrefs,setChatPrefs]=useState<Record<string,{pinned?:boolean;archived?:boolean;muted?:boolean}>>({});
- useEffect(()=>{try{const raw=localStorage.getItem('wordsmith-dm-preferences:'+userId);if(raw)setChatPrefs(JSON.parse(raw));}catch{}},[userId]);
+ const [selectedIds,setSelectedIds]=useState<string[]>([]),[chatPrefs,setChatPrefs]=useState<Record<string,{pinned?:boolean;archived?:boolean;muted?:boolean}>>(()=>{try{const raw=localStorage.getItem('wordsmith-dm-preferences:'+userId);return raw?JSON.parse(raw):{};}catch{return {};}});
  useEffect(()=>{if(userId)try{localStorage.setItem('wordsmith-dm-preferences:'+userId,JSON.stringify(chatPrefs));}catch{}},[chatPrefs,userId]);
  const isUnread=(c:Conversation)=>!!(c.last&&c.last.sender_id!==userId&&(!c.myReadAt||new Date(c.last.created_at)>new Date(c.myReadAt)));
  const toggleSelected=(id:string)=>setSelectedIds(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
