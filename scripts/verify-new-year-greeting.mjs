@@ -19,7 +19,9 @@ assert.match(component, /With gratitude,/);
 assert.doesNotMatch(component, /dismiss|Dismiss|<button|<X/);
 assert.doesNotMatch(component, /localStorage/);
 assert.match(component, /✦|✧|✺/);
+assert.match(component, /useEffect\(\(\) => \{\s*if \(!visible\) return;/, 'scroll lock is active only while the greeting is visible');
 assert.match(component, /document\.body\.style\.overflow = 'hidden'/);
+assert.doesNotMatch(component, /EX NIHILO/, 'the greeting footer uses decoration only and adds no message copy');
 assert.match(styles, /position:fixed/);
 assert.match(styles, /overflow:hidden/);
 assert.match(styles, /100svh/);
@@ -28,4 +30,4 @@ assert.match(styles, /new-year-greeting__footer/);
 assert.equal(manifest.theme_color, '#11120f');
 assert.equal(manifest.background_color, '#11120f');
 
-console.log('PASS: mandatory full-screen greeting, reader/writer paragraphs, decorations, date window and PWA branding.');
+console.log('PASS: mandatory full-screen greeting, reader/writer paragraphs, decorations, date window, conditional scroll lock and PWA branding.');
