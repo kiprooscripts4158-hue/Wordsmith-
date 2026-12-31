@@ -1,45 +1,54 @@
 # WORDSMITH · ISSUE NO. 1: THE UNINVITED
 ## Launch pack · 1–30 January 2027
 
-**Campaign line:** Africa does not need permission to publish.  
-**Identity:** Kiprotich Aron's Digispace, built for the love of literature.  
 **Mantra:** *Ex nihilo, nihil fit.*  
-**Promise:** Read without an account. Join as a reader. Publish as a writer.
+**Promise:** Join as a reader. Publish as a writer.
 
 ---
 
 ## 1. Homepage and launch-day copy
 
-**THE UNINVITED.**  
-**Africa does not need permission to publish.**
+**THE UNINVITED.**
 
-A literary arena for ideas that deserve an argument, and a home for the writers who make them. Read freely. Think boldly. Bring your work.
+There is no established writing industry in Africa right now. What if we created one from scratch?
+
+We are bringing you a literature Digispace where writers meet readers, criticism and opportunities.
 
 **Issue No. 1 · 1 January 2027**
 
-Wordsmith is Kiprotich Aron's Digispace, built for the love of literature. *Ex nihilo, nihil fit.*
+It is 2027. Let's make Wordsmith a reality. Tell a friend to tell a friend. *Ex nihilo, nihil fit.*
 
 ### Launch-day opening
 
 The doors are open.
 
-Read a poem. Find a story. Enter the argument. Bring a piece of your own writing into the world. You do not need an account to read. You do need to respect the work and the people behind it.
+Read a poem. Find a story. Enter the argument. Bring a piece of your own writing into the world. Join as a reader. Publish as a writer. Respect the work and the people behind it.
 
-Africa does not need permission to publish.
+We can build it ourselves, brick by brick.
 
 ---
 
 ## 2. The opening manifesto
 
-We are not waiting to be invited.
+There is no established writing industry in Africa right now. What if we created one from scratch?
 
-For too long, the question has been who will read us, approve us, translate us, fund us or make room for us. Those doors matter. They are not the only doors.
+It doesn't matter where it begins or who starts it. We can build it ourselves, brick by brick.
 
-We can write for our neighbours, our languages, our cities, our villages, our arguments, our contradictions and the worlds we have not yet imagined. We can read one another seriously. We can disagree without reducing one another.
+From words to phrases, sentences to paragraphs, and paragraphs to a complete prose work.
 
-Wordsmith exists to make more room for the work: a place to discover writing, publish ideas, meet readers and keep literature in motion.
+From lines to verses, verses to stanzas, and stanzas to a complete poem.
 
-**Ex nihilo, nihil fit.** Nothing comes from nothing. A literary culture is built by people who read, write, argue, revise, publish and return.
+From loglines to dialogue, dialogue to scenes, and scenes to a complete screenplay.
+
+From ideas to dialogue, dialogue to scenes, and scenes to acts, until we have a complete play.
+
+Ask yourselves: where will you take your pieces? Are you waiting for an already established institution?
+
+We are bringing you a literature Digispace where writers meet readers, criticism and opportunities.
+
+It is 2027. Let's make Wordsmith a reality. Tell a friend to tell a friend.
+
+**Ex nihilo, nihil fit.**
 
 ---
 
@@ -81,11 +90,11 @@ It could be a person entering a room, a family, a country, a memory or a future.
 
 ### Instagram / Facebook
 
-Africa does not need permission to publish.
+There is no established writing industry in Africa right now. What if we created one from scratch?
 
-Introducing WORDSMITH: a literary home for readers and writers, built around the work, the arguments and the voices worth hearing.
+Introducing WORDSMITH: a literature Digispace where writers meet readers, criticism and opportunities.
 
-Read without an account. Discover new writing. Join the conversation. Bring your own work.
+Join as a reader. Publish as a writer.
 
 **ISSUE NO. 1: THE UNINVITED**  
 Launching 1 January 2027.
@@ -96,11 +105,11 @@ Launching 1 January 2027.
 
 ### X / Threads
 
-Africa does not need permission to publish.
+It is 2027. Let's make Wordsmith a reality.
 
-Wordsmith is opening a literary home for readers, writers and ideas that deserve an argument.
+We are bringing you a literature Digispace where writers meet readers, criticism and opportunities.
 
-Read freely. Write boldly. Disagree intelligently.
+Join as a reader. Publish as a writer.
 
 Issue No. 1: The Uninvited. 1 January 2027.
 
@@ -117,9 +126,7 @@ THE COURTROOM IS OPEN.
 
 Does African literature still write for Western approval?
 
-Prosecution has a case. Defence has a case. The jury needs to read before it speaks.
-
-Bring evidence. Leave personal attacks outside.
+Prosecution has a case. Defence has a case. Bring your argument, challenge the claims and leave personal attacks outside.
 
 ---
 
@@ -131,7 +138,7 @@ I'm inviting you to Wordsmith, a new literary home opening on 1 January 2027. It
 
 You can bring your own work, build a readership and join the first writing challenge, **The Uninvited**.
 
-Reading is free and does not require an account. If you write, I would love to see you there.
+Join as a reader. Publish as a writer. If you write, I would love to see you there.
 
 https://kiproo.pages.dev
 
@@ -139,13 +146,13 @@ https://kiproo.pages.dev
 
 Wordsmith opens on 1 January 2027. It is a literary space for discovering African and global writing, reading new voices and taking part in conversations about literature.
 
-You do not need an account to read. Come explore the first edition, **The Uninvited**, and join the debate.
+Join as a reader. Come explore the first edition, **The Uninvited**, and join the debate.
 
 https://kiproo.pages.dev
 
 ### Personal invitation
 
-I'm building Wordsmith as Kiprotich Aron's Digispace, for the love of literature. Tomorrow we open the doors. I would value your presence, your reading and your honest thoughts.
+I'm building Wordsmith as a literature Digispace where writers meet readers, criticism and opportunities. It is 2027. Let's make Wordsmith a reality. I would value your presence, your reading and your honest thoughts.
 
 https://kiproo.pages.dev
 
