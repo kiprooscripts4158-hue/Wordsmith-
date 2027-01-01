@@ -45,3 +45,13 @@ Last updated: 2026-12-31
 - Beta Reading.
 - Industry pathways.
 - Revisit any outstanding Owner Centre checks only after the other major features have been reviewed.
+
+
+## 2027-01-01: Homepage catalogue gallery
+
+- Branch: `maintenance/homepage-catalogue-gallery-2027-01-01`
+- Scope: remove the opening-edition hero and its countdown/manifesto/share panel; make the published catalogue the first content on Home; replace the long-form list with a compact, image-led gallery; retain catalogue search, reading actions, series status, and the existing Read/other portals.
+- Presentation: short catalogue label, compact search, work count, cover image, title and author only. Responsive two-column mobile and four-column desktop gallery.
+- No database changes, migrations, production data changes, secrets or destructive actions.
+- Verification: a dedicated homepage-gallery regression test replaces the retired launch-edition test. Build and preview verification are pending.
+- Production deployment requires explicit approval after verification.
