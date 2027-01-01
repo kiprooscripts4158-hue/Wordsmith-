@@ -2775,3 +2775,12 @@ body{background:var(--ws-night)}
 }
 
 .dm-app-hidden{display:none!important}
+
+
+/* Owner Centre: persistent, responsive recovery feedback */
+.forbidden-load-error{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0;padding:16px 18px;border:1px solid #b88b55;background:#f3ede1;color:#39372f}
+.forbidden-load-error p{margin:5px 0;font-size:12px;overflow-wrap:anywhere}
+.forbidden-load-error small{font-size:10px;color:#776b58}
+.forbidden-load-error button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;padding:10px 13px;border:1px solid #9a7650;background:transparent;color:#55432e;cursor:pointer}
+.forbidden-load-error button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.forbidden-load-error{align-items:stretch;flex-direction:column}.forbidden-load-error button{width:100%}}
