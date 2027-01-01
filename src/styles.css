@@ -1585,57 +1585,6 @@ body{background:var(--ws-night)}
 .home-portals-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:650px){.home-portal-launcher{padding:10px 14px;gap:7px}.home-portal-launcher>span{font-size:8px;letter-spacing:1px}.home-portal-launcher>button{flex:1;min-width:0;padding:8px 9px;font-size:10px;gap:5px}.home-portals{padding:34px 6vw 54px}.home-portals-grid{grid-template-columns:1fr}}
 
-/* Homepage is a vertical published catalogue, not a promotional landing page. */
-.portal-home #library{padding-top:clamp(34px,5vw,68px)}
-.portal-home #library .section-head{align-items:end;margin-bottom:30px}
-.portal-home #library .section-head h2{font-size:clamp(36px,5vw,58px);letter-spacing:-1.2px}
-.catalogue-deck{max-width:520px;margin:10px 0 0;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
-.home-catalogue-list{grid-template-columns:minmax(0,1fr);gap:52px;max-width:1040px;margin:0 auto}
-.home-catalogue-list .work-card{display:block;width:100%;text-align:left}
-.home-catalogue-list .cover{width:100%;height:auto;aspect-ratio:16/9;max-height:620px;min-height:250px;background:#ddd5c5}
-.home-catalogue-list .cover img{display:block;width:100%;height:100%;object-fit:cover}
-.home-catalogue-list .cover-placeholder{min-height:250px}
-.home-catalogue-list .work-meta{padding:0 2px}
-.home-catalogue-list .work-meta h3{font-size:clamp(25px,3.4vw,38px);margin:18px 0 6px}
-.home-catalogue-list .work-meta p{font-size:12px;margin-bottom:10px}
-.home-catalogue-list .work-meta small{font-size:13px;line-height:1.75;max-width:850px}
-@media(max-width:760px){
- .portal-home #library{padding:30px 16px 54px}
- .portal-home #library .section-head{display:block;margin-bottom:24px}
- .portal-home #library .searchbox{width:100%;margin-top:18px}
- .home-catalogue-list{gap:34px}
- .home-catalogue-list .cover{aspect-ratio:4/3;min-height:220px}
- .home-catalogue-list .work-meta h3{font-size:27px;margin-top:14px}
- .home-catalogue-list .work-meta small{font-size:12px}
-}
-
-/* On the homepage, published works are large editorial entries stacked vertically. */
-.portal-home #library{padding-top:clamp(34px,5vw,68px)}
-.portal-home #library .section-head{align-items:end;margin-bottom:30px}
-.portal-home #library .section-head h2{font-size:clamp(36px,5vw,58px);letter-spacing:-1.2px}
-.catalogue-deck{max-width:520px;margin:10px 0 0;color:var(--muted,#817a6d);font:13px/1.7 'DM Sans',sans-serif}
-.home-catalogue-list{display:flex;flex-direction:column;gap:52px;max-width:1040px;margin:0 auto;border:0}
-.home-catalogue-list .editorial-contents-row{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0 0 34px;border-bottom:1px solid #ded6c9}
-.home-catalogue-list .editorial-contents-number{display:none}
-.home-catalogue-list .editorial-contents-cover{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:620px;min-height:250px;margin:0;background:#ddd5c5}
-.home-catalogue-list .editorial-contents-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.home-catalogue-list .editorial-contents-copy{padding:0 2px;margin-top:16px}
-.home-catalogue-list .editorial-contents-copy>button{font-size:clamp(25px,3.4vw,38px);margin:4px 0}
-.home-catalogue-list .editorial-contents-copy>small{font-size:12px}
-.home-catalogue-list .editorial-contents-copy p{font-size:13px;line-height:1.75;max-width:850px}
-.home-catalogue-list .editorial-contents-open{display:none}
-@media(max-width:760px){
- .portal-home #library{padding:30px 16px 54px}
- .portal-home #library .section-head{display:block;margin-bottom:24px}
- .portal-home #library .searchbox{width:100%;margin-top:18px}
- .home-catalogue-list{gap:34px}
- .home-catalogue-list .editorial-contents-cover{aspect-ratio:4/3;min-height:220px}
- .home-catalogue-list .editorial-contents-copy{margin-top:13px}
- .home-catalogue-list .editorial-contents-copy>button{font-size:27px}
- .home-catalogue-list .editorial-contents-copy p{font-size:12px}
-}
-
-
 /* Final mobile navigation layout: six workspaces fit without horizontal scrolling. */
 @media(max-width:760px){
  .mobile-bottom-nav,
@@ -2775,3 +2724,45 @@ body{background:var(--ws-night)}
 }
 
 .dm-app-hidden{display:none!important}
+
+
+/* WORDSMITH homepage: concise, image-led catalogue gallery. */
+.portal-home #library{padding:18px clamp(16px,4vw,56px) 88px;max-width:1600px;margin:0 auto}
+.portal-home #library .home-gallery-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid var(--line,rgba(160,140,105,.28))}
+.portal-home .home-gallery-toolbar>.eyebrow{font-size:9px;letter-spacing:1.8px}
+.portal-home .home-gallery-toolbar .searchbox{width:min(320px,48vw);margin:0}
+.portal-home .home-gallery-toolbar .searchbox input{font-size:13px}
+.portal-home .home-gallery-count{margin:0 0 16px;color:var(--muted,#8a806e);font-size:10px;letter-spacing:.04em}
+.portal-home .home-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px;max-width:none;margin:0}
+.portal-home .home-gallery-card{display:block;min-width:0;width:100%;padding:0;text-align:left;background:transparent;border:0;color:inherit;cursor:pointer}
+.portal-home .home-gallery-card .cover{width:100%;height:auto;aspect-ratio:3/4;min-height:0;overflow:hidden;background:var(--surface-2,#e4ded1);border:1px solid var(--line,rgba(160,140,105,.22))}
+.portal-home .home-gallery-card .cover img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .28s ease}
+.portal-home .home-gallery-card:hover .cover img{transform:scale(1.035)}
+.portal-home .home-gallery-card .cover-placeholder{min-height:0;height:100%;gap:9px}
+.portal-home .home-gallery-card .cover-placeholder svg{width:24px;height:24px}
+.portal-home .home-gallery-card .cover-placeholder span{font-size:8px;letter-spacing:2px}
+.portal-home .home-gallery-caption{display:grid;gap:4px;min-width:0;padding:9px 1px 0}
+.portal-home .home-gallery-caption h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:var(--text,#292a24);font:500 clamp(14px,1.45vw,18px)/1.2 'Playfair Display',Georgia,serif;overflow-wrap:anywhere}
+.portal-home .home-gallery-caption>span{overflow:hidden;color:var(--muted,#8a806e);font:10px/1.4 'DM Sans',sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.portal-home .home-gallery-caption .series-inline-status{font-size:8px;margin-top:2px}
+.site-shell.theme-dark .portal-home .home-gallery-toolbar{border-color:var(--ws-line-dark,#393a31)}
+.site-shell.theme-dark .portal-home .home-gallery-card .cover{background:#252b24;border-color:#393a31}
+.site-shell.theme-dark .portal-home .home-gallery-caption h3{color:var(--ws-ivory,#eee5d3)}
+.site-shell.theme-dark .portal-home .home-gallery-caption>span,.site-shell.theme-dark .portal-home .home-gallery-count{color:#aaa18e}
+@media(max-width:760px){
+ .portal-home #library{padding:14px 14px calc(78px + env(safe-area-inset-bottom))}
+ .portal-home #library .home-gallery-toolbar{align-items:center;gap:10px;margin-bottom:10px}
+ .portal-home .home-gallery-toolbar>.eyebrow{flex:none;font-size:8px;letter-spacing:1.2px}
+ .portal-home .home-gallery-toolbar .searchbox{width:min(68%,280px);gap:7px;padding:7px 0}
+ .portal-home .home-gallery-toolbar .searchbox input{font-size:12px}
+ .portal-home .home-gallery-count{margin-bottom:12px;font-size:9px}
+ .portal-home .home-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ .portal-home .home-gallery-caption{gap:3px;padding-top:7px}
+ .portal-home .home-gallery-caption h3{font-size:15px}
+ .portal-home .home-gallery-caption>span{font-size:9px}
+}
+@media(max-width:360px){
+ .portal-home #library{padding-left:11px;padding-right:11px}
+ .portal-home .home-gallery-grid{gap:15px 9px}
+ .portal-home .home-gallery-caption h3{font-size:14px}
+}

@@ -1,0 +1,25 @@
+import { readFileSync, existsSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const app=readFileSync('src/App.tsx','utf8');
+const main=readFileSync('src/main.tsx','utf8');
+const styles=readFileSync('src/styles.css','utf8');
+assert.doesNotMatch(app,/LaunchEdition|launch-edition/,'the opening-edition hero is removed from the homepage');
+assert.doesNotMatch(main,/launch-edition\.css/,'the launch-edition stylesheet is no longer loaded');
+assert.equal(existsSync('src/components/LaunchEdition.tsx'),false,'the retired launch-edition component is removed');
+assert.equal(existsSync('src/launch-edition.css'),false,'the retired launch-edition stylesheet is removed');
+assert.match(app,/className=\{portal==='home'\?'home-gallery-toolbar':'section-head'\}/,'Home starts with a compact catalogue toolbar');
+assert.match(app,/home-gallery-grid"/,'Home renders a dedicated gallery grid');
+assert.match(app,/home-gallery-card"/,'gallery entries are image-led work cards');
+assert.match(app,/loading="lazy"/,'gallery cover images are lazy-loaded');
+assert.match(app,/className="home-gallery-caption"/,'gallery captions contain concise work metadata');
+const galleryStart=app.indexOf('home-gallery-grid"');
+const galleryEnd=app.indexOf('className="work-grid"',galleryStart);
+const galleryMarkup=app.slice(galleryStart,galleryEnd);
+assert.ok(galleryMarkup.length>0,'the homepage gallery markup can be isolated');
+assert.doesNotMatch(galleryMarkup,/w\.summary/,'homepage gallery cards do not print full summaries');
+assert.ok(styles.includes('.portal-home .home-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'),'desktop gallery uses four columns');
+assert.ok(styles.includes('@media(max-width:760px){')&&styles.includes('home-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile gallery uses two columns');
+assert.match(app,/onClick=\{\(\)=>openWork\(w\)\}/,'opening a gallery item still opens the existing reader');
+assert.match(app,/placeholder="Search titles, writers, genres"/,'catalogue search remains available');
+console.log('PASS: Home opens directly to a concise, responsive published-work gallery; reader and search remain connected.');
