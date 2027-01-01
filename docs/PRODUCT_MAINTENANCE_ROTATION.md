@@ -38,7 +38,7 @@ Last updated: 2026-12-31
 - Scope: remove the retired New Year greeting/banner and its unused assets; preload lazy destinations before activation; keep cached catalogue content visible during background refresh; serve content-hashed production assets cache-first.
 - Files: `src/App.tsx`, `src/main.tsx`, `public/sw.js`, `package.json`, `scripts/verify-banner-removal.mjs`, `scripts/verify-performance-contract.mjs`, `scripts/verify-product-contract.mjs`, and this log. Removed `src/components/NewYearGreeting.tsx`, `src/new-year.css`, and the obsolete greeting test.
 - No database changes, migrations, production data changes, secrets or production deployment.
-- Verification: source-contract checks added; full build and preview verification are still pending. Production remains unchanged.
+- Verification: the first GitHub Actions run exposed two stale assertions for the old service-worker and catalogue behaviour; both expectations were updated in commit `1186647`. A fresh full build and preview verification are still pending. Production remains unchanged.
 
 ## Next in rotation
 
