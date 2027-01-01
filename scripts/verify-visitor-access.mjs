@@ -10,6 +10,9 @@ assert.match(app, /You can browse the public catalogue and read published work w
 assert.match(app, /\{\['home','read','collection'\]\.includes\(portal\)&&/, 'Home, Read and catalogue collections render independently of authentication');
 assert.match(app, /const openWork=\(work:PublishedWork\)=>\{[^}]*setSelected\(work\)/, 'opening a published work does not require a signed-in user');
 assert.match(app, /\{user&&\(\['community','library','account'\]/, 'private account workspaces remain behind authentication');
+assert.match(app, /portal==='community'&&!user&&<section className="visitor-gate/, 'visitors receive a clear Community gate instead of a blank page');
+const messaging = readFileSync('src/components/Messaging.tsx', 'utf8');
+assert.match(messaging, /if\(!userId\)return <section className=\{'dm-gate'/, 'private messages remain behind sign-in with a clear explanation');
 assert.match(publicCatalogueTest, /anon cannot read published_works/, 'CI verifies anonymous access to published works');
 assert.match(publicCatalogueTest, /anon unexpectedly read public\.works/, 'CI verifies anonymous visitors cannot read private drafts');
 
