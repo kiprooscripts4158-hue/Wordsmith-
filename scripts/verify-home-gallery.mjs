@@ -13,7 +13,7 @@ assert.match(app,/className="home-gallery-grid"/,'Home renders a dedicated galle
 assert.match(app,/className="home-gallery-card"/,'gallery entries are image-led work cards');
 assert.match(app,/loading="lazy"/,'gallery cover images are lazy-loaded');
 assert.match(app,/className="home-gallery-caption"/,'gallery captions contain concise work metadata');
-assert.doesNotMatch(app,/home-gallery-caption[\\s\\S]{0,300}w\.summary/,'homepage gallery cards do not print full summaries');
+assert.doesNotMatch(app,/className="home-gallery-caption"[^<]*[\\s\\S]{0,600}w\.summary/,'homepage gallery cards do not print full summaries');
 assert.match(styles,/\.home-gallery-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'desktop gallery uses four columns');
 assert.match(styles,/@media\(max-width:760px\)[\\s\\S]*?\.home-gallery-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'mobile gallery uses two columns');
 assert.match(app,/onClick=\{\(\)=>openWork\(w\)\}/,'opening a gallery item still opens the existing reader');
