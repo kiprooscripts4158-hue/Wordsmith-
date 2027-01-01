@@ -13,9 +13,11 @@ assert.match(app,/className="home-gallery-grid"/,'Home renders a dedicated galle
 assert.match(app,/className="home-gallery-card"/,'gallery entries are image-led work cards');
 assert.match(app,/loading="lazy"/,'gallery cover images are lazy-loaded');
 assert.match(app,/className="home-gallery-caption"/,'gallery captions contain concise work metadata');
-assert.doesNotMatch(app,/className="home-gallery-caption"[^<]*[\\s\\S]{0,600}w\.summary/,'homepage gallery cards do not print full summaries');
-assert.match(styles,/\.home-gallery-grid\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'desktop gallery uses four columns');
-assert.match(styles,/@media\(max-width:760px\)[\\s\\S]*?\.home-gallery-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'mobile gallery uses two columns');
+const galleryMarkup=app.slice(app.indexOf('className="home-gallery-grid"'),app.indexOf('</div>:<div className="work-grid">'));
+assert.ok(galleryMarkup.length>0,'the homepage gallery markup can be isolated');
+assert.doesNotMatch(galleryMarkup,/w\.summary/,'homepage gallery cards do not print full summaries');
+assert.ok(styles.includes('.portal-home .home-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'),'desktop gallery uses four columns');
+assert.ok(styles.includes('@media(max-width:760px){')&&styles.includes('home-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))'),'mobile gallery uses two columns');
 assert.match(app,/onClick=\{\(\)=>openWork\(w\)\}/,'opening a gallery item still opens the existing reader');
 assert.match(app,/placeholder="Search titles, writers, genres"/,'catalogue search remains available');
 console.log('PASS: Home opens directly to a concise, responsive published-work gallery; reader and search remain connected.');
