@@ -12,7 +12,7 @@ assert.match(app, /const openWork=\(work:PublishedWork\)=>\{[^}]*setSelected\(wo
 assert.match(app, /\{user&&\(\['community','library','account'\]/, 'private account workspaces remain behind authentication');
 assert.match(app, /portal==='community'&&!user&&<section className="visitor-gate/, 'visitors receive a clear Community gate instead of a blank page');
 const messaging = readFileSync('src/components/Messaging.tsx', 'utf8');
-assert.match(messaging, /if\(!userId\)return <section className=\{'dm-gate'/, 'private messages remain behind sign-in with a clear explanation');
+assert.ok(messaging.includes("if(!userId)return <section className={'dm-gate"), 'private messages remain behind sign-in with a clear explanation');
 assert.match(publicCatalogueTest, /anon cannot read published_works/, 'CI verifies anonymous access to published works');
 assert.match(publicCatalogueTest, /anon unexpectedly read public\.works/, 'CI verifies anonymous visitors cannot read private drafts');
 
