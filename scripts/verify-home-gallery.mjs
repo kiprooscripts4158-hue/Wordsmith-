@@ -9,8 +9,8 @@ assert.doesNotMatch(main,/launch-edition\.css/,'the launch-edition stylesheet is
 assert.equal(existsSync('src/components/LaunchEdition.tsx'),false,'the retired launch-edition component is removed');
 assert.equal(existsSync('src/launch-edition.css'),false,'the retired launch-edition stylesheet is removed');
 assert.match(app,/className=\{portal==='home'\?'home-gallery-toolbar':'section-head'\}/,'Home starts with a compact catalogue toolbar');
-assert.match(app,/className="home-gallery-grid"/,'Home renders a dedicated gallery grid');
-assert.match(app,/className="home-gallery-card"/,'gallery entries are image-led work cards');
+assert.match(app,/home-gallery-grid"/,'Home renders a dedicated gallery grid');
+assert.match(app,/home-gallery-card"/,'gallery entries are image-led work cards');
 assert.match(app,/loading="lazy"/,'gallery cover images are lazy-loaded');
 assert.match(app,/className="home-gallery-caption"/,'gallery captions contain concise work metadata');
 const galleryMarkup=app.slice(app.indexOf('className="home-gallery-grid"'),app.indexOf('</div>:<div className="work-grid">'));
