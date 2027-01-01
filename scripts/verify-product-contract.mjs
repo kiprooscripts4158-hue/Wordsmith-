@@ -259,6 +259,9 @@ const forbiddenPanelSource = readFileSync('src/components/ForbiddenPanel.tsx','u
 const magazineSource = readFileSync('src/components/Magazine.tsx','utf8');
 const collectionSource = readFileSync('src/components/PublishedWorkCollection.tsx','utf8');
 assert.match(confirmationDialogSource,/role="alertdialog"/, 'shared Wordsmith confirmation dialog is accessible');
+assert.match(forbiddenPanelSource,/const \[loadError,setLoadError\]=useState\(''\)/, 'Owner Centre retains a visible load-error state');
+assert.match(forbiddenPanelSource,/role="alert"/, 'Owner Centre exposes persistent load failures accessibly');
+assert.match(forbiddenPanelSource,/onClick=\{\(\)=>void load\(\)\}/, 'Owner Centre offers an in-place retry without losing existing records');
 assert.match(confirmationDialogSource,/aria-modal="true"/, 'shared Wordsmith confirmation dialog is modal to assistive technology');
 for (const [label,source] of [['Beta Reading',betaReadingSource],['owner promotion panel',forbiddenPanelSource],['Magazine',magazineSource],['published-work collection',collectionSource]]) {
  assert.match(source,/WordsmithConfirmDialog/, label+' uses the branded confirmation dialog');
