@@ -21,6 +21,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
  const [analytics,setAnalytics]=useState<Analytics[]>([]);
  const [activity,setActivity]=useState<ActivityRow[]>([]);
  const [loading,setLoading]=useState(true);
+ const [loadError,setLoadError]=useState('');
  const [busy,setBusy]=useState('');
  const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;onConfirm:()=>Promise<void>}|null>(null),[confirmationBusy,setConfirmationBusy]=useState(false);
  const [campaignTitle,setCampaignTitle]=useState('');
@@ -40,8 +41,9 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
  const [publishNow,setPublishNow]=useState(false);
 
  const load=useCallback(async()=>{
-  if(!supabase){setLoading(false);return;}
+  if(!supabase){setLoadError('The owner tools are not connected to the data service. Your saved records have not been changed.');setLoading(false);return;}
   setLoading(true);
+  setLoadError('');
   try{
    const [c,p,po,w,a,h]=await Promise.all([
     supabase.from('promotion_campaigns').select('*').order('created_at',{ascending:false}),
@@ -71,7 +73,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
    }
    setAnalytics([...aggregated.values()]);
    setActivity((h.data??[]) as ActivityRow[]);
-  }catch(error){notify(error instanceof Error?error.message:'The owner panel could not load. Try again.');}
+  }catch(error){const message=error instanceof Error?error.message:'The owner panel could not load. Try again.';setLoadError(message);notify(message);}
   finally{setLoading(false);}
  },[notify]);
 
@@ -148,7 +150,7 @@ export default function ForbiddenPanel({notify}:{notify:(message:string)=>void})
 
  return <section className="forbidden-panel">
   <header className="forbidden-heading"><div><span className="eyebrow">OWNER ONLY · PRIVATE TOOLS</span><h2><ShieldAlert size={25}/> Forbidden <em>Panel.</em></h2><p>Manage campaigns, clearly labelled promotional characters and their performance.</p></div><span className="forbidden-lock">PRIVATE OWNER AREA</span></header>
-  <div className="forbidden-principle"><b>A note on honesty</b><span>Promotional personas are fictional characters, not real members. Their posts are labelled. This space does not create fake reviews, followers, likes or pretend engagement.</span></div>
+  {loadError&&<div className="forbidden-load-error" role="alert"><div><b>Some owner records could not be loaded.</b><p>{loadError}</p><small>Existing records remain untouched. Retry when the connection is available.</small></div><button type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Retry</button></div> <div className="forbidden-principle"><b>A note on honesty</b><span>Promotional personas are fictional characters, not real members. Their posts are labelled. This space does not create fake reviews, followers, likes or pretend engagement.</span></div>
   <nav className="forbidden-tabs">{tabs.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={14}/>{label}</button>)}</nav>
 
   {tab==='campaigns'&&<div className="forbidden-layout"><div className="forbidden-form-panel"><h3><Plus size={17}/> New campaign</h3><form onSubmit={createCampaign}><label>Campaign title<input value={campaignTitle} onChange={e=>setCampaignTitle(e.target.value)} maxLength={160} required placeholder="e.g. December literary spotlight"/></label><label>Objective<textarea value={campaignObjective} onChange={e=>setCampaignObjective(e.target.value)} rows={3} maxLength={1200} placeholder="What should this campaign help readers discover?"/></label><label>Featured work<div className="form-choice-row"><button type="button" className={!featuredWork?'form-choice active':'form-choice'} onClick={()=>setFeaturedWork('')}>No featured work</button>{works.map(work=><button type="button" key={work.work_id} className={featuredWork===work.work_id?'form-choice active':'form-choice'} onClick={()=>setFeaturedWork(work.work_id)}>{work.title} · {work.author}</button>)}</div></label><div className="forbidden-two-fields"><label>Starts<input type="date" value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label><label>Ends<input type="date" value={endsAt} onChange={e=>setEndsAt(e.target.value)}/></label></div><label>Initial status<div className="form-choice-row"><button type="button" className={campaignStatus==='draft'?'form-choice active':'form-choice'} onClick={()=>setCampaignStatus('draft')}>Draft</button><button type="button" className={campaignStatus==='active'?'form-choice active':'form-choice'} onClick={()=>setCampaignStatus('active')}>Active</button></div></label><button className="forbidden-primary" disabled={busy==='campaign'}>{busy==='campaign'?'Saving…':'Create campaign'}</button></form></div><div className="forbidden-list-panel"><div className="forbidden-list-heading"><h3>Campaigns</h3><span>{campaigns.length} TOTAL</span></div>{campaigns.length?campaigns.map(item=><article className="forbidden-record" key={item.id}><div><small className={'forbidden-status '+item.status}>{item.status}</small><h4>{item.title}</h4><p>{item.objective||'No objective added.'}</p><small>{item.featured_work_id?workMap.get(item.featured_work_id)||'Featured work':''}</small></div><button onClick={()=>updateCampaignStatus(item)} disabled={busy===item.id}>{item.status==='active'?'Pause':'Activate'}</button></article>):<p className="forbidden-empty">No campaigns yet. You can start one here.</p>}</div></div>}
