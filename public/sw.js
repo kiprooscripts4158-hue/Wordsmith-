@@ -1,4 +1,4 @@
-const CACHE_NAME='wordsmith-shell-v12';
+const CACHE_NAME='wordsmith-shell-v13';
 const SHELL_URLS=['/','/manifest.webmanifest','/icon.svg','/WORDSMITH%20App%20Icon.png'];
 
 self.addEventListener('install',event=>{
@@ -55,22 +55,30 @@ self.addEventListener('fetch',event=>{
   return;
  }
 
- if(url.pathname.startsWith('/assets/')||/\.(?:css|js|svg|woff2?)$/i.test(url.pathname)){
-  // Network first: a stale cached JavaScript bundle must never hide a production fix.
-  // Keep a cached copy only as an offline fallback.
+ if(url.pathname.startsWith('/assets/')){
+  // Vite production assets are content-hashed: an exact URL is immutable.
+  // Serve the cached bundle immediately; a new deployment gets a new URL.
+  event.respondWith((async()=>{
+   const cache=await caches.open(CACHE_NAME);
+   const cached=await cache.match(request);
+   if(cached)return cached;
+   const response=await fetch(request);
+   if(response&&response.ok)await cache.put(request,response.clone());
+   return response;
+  })());
+  return;
+ }
+
+ if(/\.(?:css|js|svg|woff2?)$/i.test(url.pathname)){
+  // Non-hashed public assets stay network-first so changed files are not pinned.
   event.respondWith((async()=>{
    try{
     const response=await fetch(request,{cache:'no-cache'});
-    if(response&&response.ok){
-     const cache=await caches.open(CACHE_NAME);
-     await cache.put(request,response.clone());
-    }
+    if(response&&response.ok){const cache=await caches.open(CACHE_NAME);await cache.put(request,response.clone());}
     if(response&&response.ok)return response;
     if(response&&response.status<500)return response;
     return (await caches.match(request))||response||Response.error();
-   }catch{
-    return (await caches.match(request))||Response.error();
-   }
+   }catch{return (await caches.match(request))||Response.error();}
   })());
  }
 });
