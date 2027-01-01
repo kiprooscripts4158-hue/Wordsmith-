@@ -9,7 +9,8 @@ const metadata = readFileSync('index.html', 'utf8');
 
 assert.match(app, /import LaunchEdition from '\.\/components\/LaunchEdition'/);
 assert.match(app, /portal==='home'&&<LaunchEdition onRead=/);
-assert.match(app, /<NewYearGreeting\/><section id="library"/, 'New Year banner remains directly above the collection');
+assert.doesNotMatch(app, /NewYearGreeting|new-year-banner|new-year-greeting/, 'retired New Year greeting is absent while the launch edition remains independent');
+assert.match(app, /<section id="library"/, 'the published collection remains mounted after the launch edition');
 assert.match(component, /There is no established writing industry in Africa right now/);
 assert.match(component, /We can build it ourselves,\s*brick by brick/);
 assert.match(component, /Ask yourselves: where will you take your pieces/);
